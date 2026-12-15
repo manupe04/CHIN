@@ -1,0 +1,171 @@
+import { canDraw, canPlay, isChin, isJoker, other, visibleTops } from '../engine/rules';
+import type { Command, GameState, PlayerIndex, PowerId } from '../engine/types';
+
+export interface RivalProfile {
+  id: 'valentin' | 'roxy' | 'alistair';
+  name: string;
+  stars: number;
+  /** Milisegundos que tarda en tirar una carta. */
+  play: [number, number];
+  /** Milisegundos que tarda en cantar un Chin que vio. */
+  chin: [number, number];
+  /** Probabilidad de no ver un Chin real. */
+  missChin: number;
+  /** Probabilidad de caer en un Espejismo. */
+  mirageFall: number;
+  draw: [number, number];
+  /** Cartas que debe tener el montón más grande para que use la Estocada. */
+  estocadaMin: number;
+}
+
+export const RIVALS: RivalProfile[] = [
+  {
+    id: 'valentin',
+    name: 'Valentin Vane',
+    stars: 1.5,
+    play: [1700, 3000],
+    chin: [1300, 2300],
+    missChin: 0.3,
+    mirageFall: 0.85,
+    draw: [600, 1100],
+    estocadaMin: 3,
+  },
+  {
+    id: 'roxy',
+    name: 'Roxy Lux',
+    stars: 2.5,
+    play: [1050, 1900],
+    chin: [800, 1400],
+    missChin: 0.12,
+    mirageFall: 0.5,
+    draw: [400, 750],
+    estocadaMin: 6,
+  },
+  {
+    id: 'alistair',
+    name: 'Alistair Stirling',
+    stars: 3.5,
+    play: [600, 1150],
+    chin: [480, 850],
+    missChin: 0.03,
+    mirageFall: 0.2,
+    draw: [250, 450],
+    estocadaMin: 9,
+  },
+];
+
+/**
+ * Un rival: mira la mesa y devuelve los comandos que decide emitir. No toca el estado;
+ * compite por el mismo camino que el jugador humano.
+ */
+export class Bot {
+  private plan: { key: string; at: number; cmd: Command } | null = null;
+  private chinKey = '';
+  private chinAt = Infinity;
+  private powerAt: number[] = [];
+  private nextPower = 0;
+
+  constructor(
+    private profile: RivalProfile,
+    private p: PlayerIndex = 1,
+    private rnd: () => number = Math.random,
+  ) {}
+
+  private between([a, b]: [number, number]) {
+    return a + this.rnd() * (b - a);
+  }
+
+  update(state: GameState): Command[] {
+    const t = state.t;
+    if (state.phase !== 'playing') {
+      this.plan = null;
+      this.chinKey = '';
+      this.chinAt = Infinity;
+      return [];
+    }
+    const me = state.players[this.p];
+    const out: Command[] = [];
+
+    // Chin: real o aparente (Espejismo).
+    const real = isChin(state);
+    const seen = visibleTops(state, this.p);
+    const fake = !real && !!seen[0] && !!seen[1] && seen[0].v === seen[1].v && !isJoker(seen[0]);
+    const eye = t < me.eyeUntil;
+    const key = real || fake ? `${real}:${seen[0]!.id}:${seen[1]!.id}` : '';
+    if (key !== this.chinKey) {
+      this.chinKey = key;
+      this.chinAt = Infinity;
+      if (key) {
+        const notices = real ? eye || this.rnd() > this.profile.missChin : !eye && this.rnd() < this.profile.mirageFall;
+        if (notices) this.chinAt = t + this.between(this.profile.chin) * (eye ? 0.6 : 1);
+      }
+    }
+    if (t >= this.chinAt) {
+      this.chinAt = Infinity;
+      return [{ t, type: 'chin', p: this.p }];
+    }
+
+    // Tirar o reponer.
+    const options: { key: string; cmd: Command; delay: [number, number] }[] = [];
+    if (t >= me.lockedUntil) {
+      me.hand.forEach((card, slot) => {
+        if (!card) return;
+        for (const pile of [0, 1] as const) {
+          if (canPlay(card, state.piles[pile])) {
+            options.push({
+              key: `p${card.id}:${pile}:${state.piles[pile].at(-1)?.id}`,
+              cmd: { t, type: 'play', p: this.p, slot, pile },
+              delay: this.profile.play,
+            });
+          }
+        }
+      });
+    }
+    if (!options.length && canDraw(state, this.p)) {
+      options.push({ key: `d${me.deck.length}`, cmd: { t, type: 'draw', p: this.p }, delay: this.profile.draw });
+    }
+    if (this.plan && !options.some((o) => o.key === this.plan!.key)) this.plan = null;
+    if (!this.plan && options.length) {
+      const pick = options[Math.floor(this.rnd() * options.length)];
+      const fog = t < me.fogUntil ? 1.8 : 1;
+      this.plan = { key: pick.key, cmd: pick.cmd, at: t + this.between(pick.delay) * fog };
+    }
+    if (this.plan && t >= this.plan.at) {
+      out.push({ ...this.plan.cmd, t });
+      this.plan = null;
+    }
+
+    // Power ups.
+    if (state.options.powerUps) {
+      if (!this.powerAt.length) this.powerAt = me.powers.map(() => t + 6000 + this.rnd() * 50000);
+      me.powers.forEach((pw, index) => {
+        if (pw.used || t < this.powerAt[index] || t < this.nextPower) return;
+        if (this.wants(state, pw.id)) {
+          out.push({ t, type: 'power', p: this.p, index });
+          this.nextPower = t + 2500;
+        } else this.powerAt[index] = t + 1500;
+      });
+    }
+    return out;
+  }
+
+  private wants(state: GameState, id: PowerId): boolean {
+    const me = state.players[this.p];
+    const foe = state.players[other(this.p)];
+    const tops = [state.piles[0].at(-1), state.piles[1].at(-1)];
+    switch (id) {
+      case 'estocada':
+        return Math.max(state.piles[0].length, state.piles[1].length) >= this.profile.estocadaMin;
+      case 'escudo':
+        return !me.shield;
+      case 'servicio':
+        return me.deck.length > 0 && me.hand.filter((c) => !c).length >= 2;
+      case 'cerrojo':
+        return foe.hand.some((c) => c && (canPlay(c, state.piles[0]) || canPlay(c, state.piles[1])));
+      case 'espejismo':
+        return !isChin(state) && tops.every((c) => c && !isJoker(c));
+      default:
+        return true;
+    }
+  }
+}

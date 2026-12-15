@@ -1,0 +1,98 @@
+<script lang="ts">
+  import type { Snippet } from 'svelte';
+  import { sfx } from '../lib/sound';
+
+  let {
+    onclick,
+    children,
+    small = false,
+    disabled = false,
+  }: { onclick: () => void; children: Snippet; small?: boolean; disabled?: boolean } = $props();
+</script>
+
+<button
+  class="btn display"
+  class:small
+  {disabled}
+  onclick={() => {
+    sfx('click');
+    onclick();
+  }}
+>
+  <svg viewBox="0 0 388.148 83.5" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="btn-fill" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#916B32" />
+        <stop offset="0.55" stop-color="#705327" />
+        <stop offset="1" stop-color="#2B200F" />
+      </linearGradient>
+      <linearGradient id="btn-line" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#F3D88C" />
+        <stop offset="1" stop-color="#C2AD70" />
+      </linearGradient>
+    </defs>
+    <path
+      d="M351.293 2H37.5284V13L3.11928 41.5L37.5284 70.5V81.5H351.293V71L385.119 41.5L351.293 11.5V2Z"
+      fill="url(#btn-fill)"
+      stroke="url(#btn-line)"
+      stroke-width="3"
+      vector-effect="non-scaling-stroke"
+    />
+    <path d="M363 7.5H25V75.5H363V7.5Z" fill="url(#btn-fill)" stroke="url(#btn-line)" stroke-width="2" vector-effect="non-scaling-stroke" />
+    <path d="M21 41.5L12 34L3.5 41.5L12 49Z M384.5 41.5L376 34L367 41.5L376 49Z" fill="#2B200F" stroke="#F3D88C" stroke-width="1.5" vector-effect="non-scaling-stroke" />
+  </svg>
+  <span class="goldtext">{@render children()}</span>
+</button>
+
+<style>
+  .btn {
+    position: relative;
+    width: calc(var(--u) * 34);
+    height: calc(var(--u) * 7.2);
+    font-size: calc(var(--u) * 3);
+    display: grid;
+    place-items: center;
+    transition: transform 0.12s, filter 0.12s;
+    flex: none;
+  }
+  .btn.small {
+    width: calc(var(--u) * 22);
+    height: calc(var(--u) * 5.4);
+    font-size: calc(var(--u) * 2.1);
+  }
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  span {
+    position: relative;
+    white-space: nowrap;
+  }
+  @media (hover: hover) {
+    .btn:hover:not(:disabled) {
+      transform: scale(1.04);
+      filter: brightness(1.2);
+    }
+  }
+  .btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  @media (orientation: portrait) {
+    .btn {
+      width: calc(var(--u) * 58);
+      height: calc(var(--u) * 12);
+      font-size: calc(var(--u) * 4.8);
+    }
+    .btn.small {
+      width: calc(var(--u) * 36);
+      height: calc(var(--u) * 9);
+      font-size: calc(var(--u) * 3.4);
+    }
+  }
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+</style>

@@ -1,0 +1,204 @@
+import { Bot, type RivalProfile, RIVALS } from '../bot/bot';
+import { createGame, step } from '../engine/game';
+import type { Command, GameEvent, GameState, Options, PowerId } from '../engine/types';
+import { TIMING } from '../engine/types';
+import { loadHistory, loadSettings, saveHistory, saveSettings, type History, type Settings } from '../lib/storage';
+import { i18n } from '../lib/i18n.svelte';
+import { setVolume, sfx } from '../lib/sound';
+
+type Order =
+  | { type: 'play'; slot: number; pile: 0 | 1 }
+  | { type: 'draw' }
+  | { type: 'chin' }
+  | { type: 'power'; index: number };
+
+export interface MatchStats {
+  won: boolean;
+  ms: number;
+  cards: number;
+  chinOk: number;
+  chinBad: number;
+  powers: number;
+}
+
+export interface Notice {
+  n: number;
+  who: 0 | 1;
+  power: PowerId;
+  blocked: boolean;
+}
+
+/** Ajustes y progreso guardados en el navegador. */
+export const app = new (class {
+  settings = $state<Settings>(loadSettings());
+  history = $state<History>(loadHistory());
+
+  constructor() {
+    i18n.lang = this.settings.lang;
+    setVolume(this.settings.volume);
+  }
+  save() {
+    i18n.lang = this.settings.lang;
+    setVolume(this.settings.volume);
+    saveSettings($state.snapshot(this.settings));
+  }
+  get name() {
+    return this.settings.name.trim() || i18n.t.guest;
+  }
+  saveHistory() {
+    saveHistory($state.snapshot(this.history));
+  }
+})();
+
+/**
+ * Une el motor con el reloj, el rival y la pantalla. La mesa nunca se modifica desde acá:
+ * todo pasa por comandos al motor, en el orden en que llegan.
+ */
+export const session = new (class {
+  /** Copia de la mesa para dibujar; cambia cada vez que el motor emite algo. */
+  view = $state.raw<GameState | null>(null);
+  now = $state(0);
+  paused = $state(false);
+  running = $state(false);
+  rival = $state.raw<RivalProfile>(RIVALS[0]);
+  chin = $state.raw<Extract<GameEvent, { type: 'chin' }> | null>(null);
+  rejected = $state.raw<{ n: number; slot: number } | null>(null);
+  notice = $state.raw<Notice | null>(null);
+  result = $state.raw<MatchStats | null>(null);
+
+  #state: GameState | null = null;
+  #bot: Bot | null = null;
+  #raf = 0;
+  #last = 0;
+  #clock = 0;
+  #count = 0;
+  #stats = { cards: 0, chinOk: 0, chinBad: 0, powers: 0 };
+  #lastSecond = -1;
+
+  /** Reparte una partida nueva y la deja lista, sin arrancar el reloj. */
+  prepare(rival: RivalProfile, options: Options) {
+    this.stop();
+    this.rival = rival;
+    this.#state = createGame((Math.random() * 2 ** 31) | 0, options);
+    this.#bot = new Bot(rival, 1);
+    this.#clock = 0;
+    this.#stats = { cards: 0, chinOk: 0, chinBad: 0, powers: 0 };
+    this.#lastSecond = -1;
+    this.chin = this.rejected = this.notice = this.result = null;
+    this.paused = false;
+    this.now = 0;
+    this.#publish();
+  }
+
+  begin() {
+    if (!this.#state || this.running) return;
+    this.running = true;
+    this.#last = performance.now();
+    const frame = (time: number) => {
+      this.#raf = requestAnimationFrame(frame);
+      const dt = Math.min(time - this.#last, 100);
+      this.#last = time;
+      if (this.paused) return;
+      this.#clock += dt;
+      this.#run({ t: this.#clock, type: 'tick' });
+      for (const cmd of this.#bot!.update(this.#state!)) this.#run(cmd);
+      this.now = this.#clock;
+      this.#beeps();
+    };
+    this.#raf = requestAnimationFrame(frame);
+  }
+
+  stop() {
+    cancelAnimationFrame(this.#raf);
+    this.running = false;
+  }
+
+  pause(on: boolean) {
+    if (this.#state?.phase === 'over') return;
+    this.paused = on;
+    this.#last = performance.now();
+  }
+
+  /** Una orden del jugador humano: entra al motor con la hora exacta en que se dio. */
+  send(order: Order) {
+    if (!this.#state || !this.running || this.paused) return;
+    this.#clock += Math.min(performance.now() - this.#last, 100);
+    this.#last = performance.now();
+    this.#run({ ...order, t: this.#clock, p: 0 } as Command);
+    this.now = this.#clock;
+  }
+
+  #run(cmd: Command) {
+    const events = step(this.#state!, cmd);
+    if (!events.length) return;
+    for (const e of events) this.#react(e);
+    this.#publish();
+  }
+
+  #publish() {
+    this.view = structuredClone(this.#state);
+  }
+
+  #beeps() {
+    const s = this.#state!;
+    const until = s.phase === 'countdown' ? s.phaseUntil : s.phase === 'playing' ? s.stallUntil : 0;
+    if (!until) {
+      this.#lastSecond = -1;
+      return;
+    }
+    const left = Math.ceil((until - s.t) / 1000);
+    if (left !== this.#lastSecond && left > 0) sfx('tick');
+    this.#lastSecond = left;
+  }
+
+  #react(e: GameEvent) {
+    const mine = 'p' in e && e.p === 0;
+    switch (e.type) {
+      case 'play':
+        if (mine) this.#stats.cards++;
+        sfx(mine ? 'card' : 'rival');
+        break;
+      case 'draw':
+        if (mine) sfx('draw');
+        break;
+      case 'flip':
+        sfx(e.reason === 'start' ? 'go' : 'flip');
+        this.chin = null;
+        break;
+      case 'reject':
+        if (mine) {
+          sfx('reject');
+          if (e.slot !== undefined) this.rejected = { n: ++this.#count, slot: e.slot };
+        }
+        break;
+      case 'chin':
+        this.chin = e;
+        if (mine) e.ok ? this.#stats.chinOk++ : this.#stats.chinBad++;
+        sfx(e.ok === mine ? 'chin' : 'bad');
+        break;
+      case 'power':
+        if (mine) this.#stats.powers++;
+        sfx('power');
+        this.notice = { n: ++this.#count, who: e.p, power: e.id, blocked: e.blocked };
+        break;
+      case 'win':
+        this.#finish(e.p === 0);
+        break;
+    }
+  }
+
+  #finish(won: boolean) {
+    this.stop();
+    const ms = Math.max(0, this.#clock - TIMING.countdown);
+    this.result = { won, ms, ...this.#stats };
+    sfx(won ? 'win' : 'lose');
+    const h = app.history;
+    const r = (h.rivals[this.rival.id] ??= { w: 0, l: 0 });
+    won ? r.w++ : r.l++;
+    h.chinOk += this.#stats.chinOk;
+    h.chinBad += this.#stats.chinBad;
+    h.powers += this.#stats.powers;
+    h.playMs += ms;
+    app.saveHistory();
+  }
+})();
