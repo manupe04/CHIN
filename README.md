@@ -39,3 +39,9 @@ Otros comandos:
 - `src/game`: une el motor con el reloj, el rival, el sonido y el historial.
 - `src/ui`: las pantallas, en Svelte.
 - `GLOSSARY.md`: el vocabulario del juego. `docs/adr`: las decisiones de arquitectura.
+
+## Ramas
+
+- `main`: lo que está publicado. Cada cambio que llega acá se publica en GitHub Pages.
+- `develop`: donde se junta el trabajo. Los cambios entran por pull request y, cuando están
+  probados, se pasan de `develop` a `main`.

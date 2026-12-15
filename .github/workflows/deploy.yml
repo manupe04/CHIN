@@ -2,7 +2,7 @@ name: Publicar en GitHub Pages
 
 on:
   push:
-    branches: [main, claude/practical-mendel-u7nomc]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
