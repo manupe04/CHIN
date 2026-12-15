@@ -1,0 +1,43 @@
+name: PR de publicación
+
+# Cada vez que entra algo a develop, deja abierto un PR de develop a main.
+# Publicar a producción es mergear ese PR (con "Create a merge commit").
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: release-pr
+  cancel-in-progress: false
+
+jobs:
+  open:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Abrir el PR si hace falta
+        run: |
+          ahead=$(gh api "repos/$GH_REPO/compare/main...develop" --jq .ahead_by)
+          if [ "$ahead" -eq 0 ]; then
+            echo "develop no tiene nada nuevo para main."
+            exit 0
+          fi
+          open=$(gh pr list --base main --head develop --state open --json number --jq '.[0].number')
+          if [ -n "$open" ]; then
+            echo "Ya está abierto el PR #$open; se actualiza solo con los commits nuevos."
+            exit 0
+          fi
+          gh pr create --base main --head develop \
+            --title "Publicar develop en producción" \
+            --body "PR automático: reúne lo que está en \`develop\` y todavía no se publicó.
+
+          Probalo antes en el sitio de pruebas (\`/dev/\`). Al mergear se publica en producción.
+
+          Mergear con **Create a merge commit**, no con squash, para que las dos ramas no se separen."
