@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { crossfade, fade, scale, type TransitionConfig } from 'svelte/transition';
+  import { crossfade, fade, fly, scale, type TransitionConfig } from 'svelte/transition';
   import { backOut, cubicIn, cubicOut } from 'svelte/easing';
   import { canStack, isChin, isJoker, neededValues, visibleTops } from '../engine/rules';
-  import { TIMING, type Card as CardT } from '../engine/types';
+  import { TIMING, type Card as CardT, type PowerId } from '../engine/types';
   import { app, session } from '../game/session.svelte';
   import { i18n } from '../lib/i18n.svelte';
   import Btn from './Btn.svelte';
@@ -53,6 +53,9 @@
     if (c) taker = c.shielded ? null : c.taker;
   });
   function leave(node: Element): TransitionConfig {
+    // Una Estocada recién clavada: las cartas del montón vuelan al mazo de quien las recibe.
+    const n = session.notice;
+    if (n && n.n !== seen && n.power === 'estocada' && !n.blocked) taker = n.who === 0 ? 1 : 0;
     const deck = taker === null ? null : deckOf(taker);
     setTimeout(() => (taker = null));
     if (!deck) return fade(node, { duration: 120 });
@@ -81,6 +84,46 @@
   let shake = $state<number | null>(null);
   let confirmQuit = $state(false);
   let toast = $state<typeof session.notice>(null);
+  let root = $state<HTMLElement>();
+  /** El power up recién usado, que cruza la mesa desde quien lo usó hasta donde pega. */
+  let fx = $state<{ n: number; power: PowerId; who: 0 | 1; blocked: boolean; x0: number; y0: number; x1: number; y1: number } | null>(
+    null,
+  );
+  /** La mano que se acaba de mezclar con Barajar. */
+  let mixed = $state<0 | 1 | null>(null);
+  let seen = 0;
+
+  /** Dónde pega cada power up: en quien lo sufre, en quien lo usa o en el centro de la mesa. */
+  function aim(n: NonNullable<typeof session.notice>): Element | null {
+    const victim = n.who === 0 ? 1 : 0;
+    const plate = (who: 0 | 1) => root!.querySelector(who === 0 ? '.plate.mine' : '.plate.foe');
+    if (n.blocked) return plate(victim);
+    switch (n.power) {
+      case 'escudo':
+        return plate(n.who);
+      case 'servicio':
+        return deckOf(n.who);
+      case 'cerrojo':
+      case 'niebla':
+      case 'barajar':
+        return root!.querySelector(victim === 0 ? '.myhand' : '.foehand');
+      default:
+        return root!.querySelector('.center');
+    }
+  }
+  /** La niebla se disipa: se abre y se desvanece. */
+  function lift(_: Element): TransitionConfig {
+    return { duration: 520, easing: cubicOut, css: (t, u) => `opacity: ${t}; scale: ${1 + u * 0.3}` };
+  }
+  const PUFFS = [
+    { x: 2, y: 30, s: 1.1, d: 4.6 },
+    { x: 24, y: 72, s: 1.3, d: 5.8 },
+    { x: 40, y: 22, s: 1, d: 3.9 },
+    { x: 58, y: 66, s: 1.25, d: 5.1 },
+    { x: 76, y: 28, s: 1.15, d: 4.3 },
+    { x: 98, y: 70, s: 1.05, d: 6.2 },
+    { x: 50, y: 48, s: 1.5, d: 7 },
+  ];
 
   $effect(() => {
     const r = session.rejected;
@@ -91,10 +134,25 @@
   });
   $effect(() => {
     const n = session.notice;
-    if (!n) return;
+    if (!n || !root) return;
     toast = n;
-    const id = setTimeout(() => (toast = null), 2600);
-    return () => clearTimeout(id);
+    seen = n.n;
+    mixed = n.power === 'barajar' ? (n.who === 0 ? 1 : 0) : null;
+    const from = root.querySelector(n.who === 0 ? `.power[data-id="${n.power}"]` : '.plate.foe');
+    const to = aim(n);
+    if (from && to) {
+      const o = root.getBoundingClientRect();
+      const [a, b] = [from, to].map((el) => el.getBoundingClientRect());
+      fx = {
+        ...n,
+        x0: a.left + a.width / 2 - o.left,
+        y0: a.top + a.height / 2 - o.top,
+        x1: b.left + b.width / 2 - o.left,
+        y1: b.top + b.height / 2 - o.top,
+      };
+    }
+    const ids = [setTimeout(() => (toast = null), 2600), setTimeout(() => (fx = null), 1300), setTimeout(() => (mixed = null), 700)];
+    return () => ids.forEach(clearTimeout);
   });
   $effect(() => {
     if (selected !== null && !me.hand[selected]) selected = null;
@@ -117,6 +175,10 @@
   const glow = $derived(eyeOn && view.phase === 'playing' && isChin(view));
   const locked = $derived(now < me.lockedUntil);
   const fogged = $derived(now < me.fogUntil);
+  const foeFogged = $derived(now < foe.fogUntil);
+  const foeLocked = $derived(now < foe.lockedUntil);
+  /** Mi Espejismo sigue engañando al rival. */
+  const haze = $derived(!!foe.mirage && now < foe.mirage.until);
   const count = (until: number) => Math.max(1, Math.ceil((until - now) / 1000));
   const left = (until: number, total: number) => `${Math.max(0, Math.min(1, (until - now) / total)) * 100}%`;
   const lean = (id: number) => `${((Math.abs(id) * 37) % 9) - 4}deg`;
@@ -226,18 +288,31 @@
 <svelte:window onkeydown={key} />
 <svelte:document onvisibilitychange={autoPause} />
 
-<div class="table" class:manual class:hit={view.phase === 'chin'}>
+{#snippet fogbank()}
+  <div class="fogbank" in:fade|global={{ duration: 200 }} out:lift|global>
+    {#each PUFFS as p, k}
+      <i style:--x="{p.x}%" style:--y="{p.y}%" style:--s={p.s} style:--d="{p.d}s" style:--from={k % 2 ? 1 : -1}></i>
+    {/each}
+  </div>
+{/snippet}
+{#snippet cage()}
+  <div class="cage" out:fly|global={{ y: -50, duration: 220 }}>
+    {#each Array(9) as _, k}<i style:--k={k}></i>{/each}
+  </div>
+{/snippet}
+
+<div class="table" class:manual class:hit={view.phase === 'chin'} bind:this={root}>
   <div class="plate foe">
     <span class="display name">{session.rival.name}</span>
     {#if foe.powers.length || foe.shield}
       <span class="chips">
         {#each foe.powers as pw}<i class:used={pw.used}></i>{/each}
-        {#if foe.shield}<b class="mini"><PowerIcon id="escudo" /></b>{/if}
+        {#if foe.shield}<b class="mini beat" in:scale={{ duration: 300, start: 0.2, easing: backOut }}><PowerIcon id="escudo" /></b>{/if}
       </span>
     {/if}
   </div>
 
-  <div class="hand foehand" class:fog={now < foe.fogUntil} class:lock={now < foe.lockedUntil}>
+  <div class="hand foehand" class:fog={foeFogged} class:lock={foeLocked} class:mix={mixed === 1}>
     {#each foe.hand as card, slot (slot)}
       <div class="slot" style:--i={slot}>
         {#each card ? [...foe.under[slot], card] : [] as c, k (c.id)}
@@ -247,11 +322,13 @@
             in:receive={{ key: c.id, delay: view.phase === 'countdown' ? slot * 70 : 0 }}
             out:send={{ key: c.id }}
           >
-            <div class="face"><Card card={c} back={now < foe.fogUntil} /></div>
+            <div class="face"><Card card={c} back={foeFogged} /></div>
           </div>
         {/each}
       </div>
     {/each}
+    {#if foeLocked}{@render cage()}{/if}
+    {#if foeFogged}{@render fogbank()}{/if}
   </div>
   <div class="deck foedeck">
     {#if foe.deck.length}
@@ -259,7 +336,7 @@
     {/if}
   </div>
 
-  <div class="center" class:glow class:armed={selected !== null || (drag?.moved && !drag.done)}>
+  <div class="center" class:glow class:eye={eyeOn} class:haze class:armed={selected !== null || (drag?.moved && !drag.done)}>
     {#each [0, 1] as const as i}
       <button class="pile" class:over={over === i} data-pile={i} onclick={() => tapPile(i)} aria-label="montón {i + 1}">
         {#key view.piles[i].length}<i class="ring"></i>{/key}
@@ -302,11 +379,13 @@
         <button
           class="power"
           class:used={pw.used}
+          data-id={pw.id}
+          style:--i={index}
           disabled={pw.used}
           title={i18n.power(pw.id).name + ': ' + i18n.power(pw.id).short}
           onclick={() => session.send({ type: 'power', index })}
         >
-          <PowerIcon id={pw.id} />
+          <PowerIcon id={pw.id} still={pw.used} />
           <kbd>{'QWE'[index]}</kbd>
         </button>
       {/each}
@@ -322,7 +401,7 @@
     {/if}
   </div>
 
-  <div class="hand myhand" class:lock={locked}>
+  <div class="hand myhand" class:lock={locked} class:fog={fogged} class:mix={mixed === 0}>
     {#each me.hand as card, slot (slot)}
       <div class="slot" data-slot={slot} class:selected={selected === slot} class:shake={shake === slot} style:--i={slot}>
         {#each card ? [...me.under[slot], card] : [] as c, k (c.id)}
@@ -353,13 +432,24 @@
         <kbd>{slot + 1}</kbd>
       </div>
     {/each}
-    {#if locked}
-      <div class="lockbar" transition:fade={{ duration: 120 }}>
-        <b class="mini"><PowerIcon id="cerrojo" /></b>
-        <span class="display">{t.locked}</span>
-        <em style:width={left(me.lockedUntil, TIMING.lock)}></em>
-      </div>
-    {/if}
+    {#if locked}{@render cage()}{/if}
+    {#if fogged}{@render fogbank()}{/if}
+    <div class="notices">
+      {#if locked}
+        <div class="lockbar" in:scale={{ duration: 320, start: 2.4, easing: backOut }} out:fade={{ duration: 120 }}>
+          <b class="mini"><PowerIcon id="cerrojo" /></b>
+          <span class="display">{t.locked}</span>
+          <em style:width={left(me.lockedUntil, TIMING.lock)}></em>
+        </div>
+      {/if}
+      {#if fogged}
+        <div class="lockbar mist" in:scale={{ duration: 320, start: 2.4, easing: backOut }} out:fade={{ duration: 120 }}>
+          <b class="mini"><PowerIcon id="niebla" /></b>
+          <span class="display">{i18n.power('niebla').name}</span>
+          <em style:width={left(me.fogUntil, TIMING.fog)}></em>
+        </div>
+      {/if}
+    </div>
   </div>
   <button
     class="deck mydeck"
@@ -381,10 +471,29 @@
   {#if toast}
     {#key toast.n}
       <div class="toast" class:foe={toast.who === 1} in:scale={{ duration: 260, start: 0.7, easing: backOut }} out:fade={{ duration: 200 }}>
-        <b class="mini big"><PowerIcon id={toast.power} /></b>
-        <div>
+        <b class="mini big medal"><i class="rays"></i><PowerIcon id={toast.power} /></b>
+        <div class="says">
           <strong class="display">{t.used(toast.who === 0 ? app.name : session.rival.name, i18n.power(toast.power).name)}</strong>
           <small>{toast.blocked ? t.blocked : i18n.power(toast.power).short}</small>
+        </div>
+      </div>
+    {/key}
+  {/if}
+
+  {#if fx}
+    {#key fx.n}
+      <div class="fx" class:foe={fx.who === 1} style:--x0="{fx.x0}px" style:--y0="{fx.y0}px" style:--x1="{fx.x1}px" style:--y1="{fx.y1}px">
+        <b class="shot"><PowerIcon id={fx.power} still /></b>
+        <div class="boom">
+          <i class="wave"></i><i class="wave late"></i>
+          {#each Array(8) as _, k}<i class="spark" style:--a="{k * 45}deg"></i>{/each}
+          {#if fx.blocked}
+            <b class="guard"><PowerIcon id="escudo" still /></b>
+          {:else if fx.power === 'estocada'}
+            <i class="slash"></i>
+          {:else if fx.power === 'ojo'}
+            <i class="beam"></i>
+          {/if}
         </div>
       </div>
     {/key}
@@ -405,6 +514,7 @@
     <div class="veil" transition:fade={{ duration: 160 }}>
       <span class="shout display creamtext" class:wrong={!c.ok} in:scale={{ duration: 380, start: 2.6, easing: backOut }}>¡Chin!</span>
       <div class="banner display goldtext">{c.ok ? t.chinCalled(caller) : t.chinWrong(caller)}</div>
+      {#if c.shielded}<b class="mini big saved"><PowerIcon id="escudo" /></b>{/if}
       <p class="display sub">{c.shielded ? t.shieldSaved(taker) : t.takesPiles(taker)}</p>
     </div>
   {/if}
@@ -611,6 +721,20 @@
       rotate: 0.7deg;
     }
   }
+  /* Con Niebla las cartas se dan vuelta; al disiparse vuelven a girar solas (cambia la animación). */
+  .foehand.fog .face {
+    animation: veil 0.34s backwards;
+  }
+  .myhand.fog .face {
+    animation:
+      veil 0.34s backwards,
+      float 4.2s ease-in-out calc(var(--i) * -1.1s) infinite;
+  }
+  @keyframes veil {
+    from {
+      transform: perspective(calc(var(--cw) * 5)) rotateY(80deg);
+    }
+  }
   .mover.mine {
     cursor: grab;
     touch-action: none;
@@ -680,13 +804,122 @@
     filter: grayscale(0.7) brightness(0.65);
   }
   .hand.fog .slot {
-    filter: blur(calc(var(--u) * 0.15)) brightness(0.8);
+    filter: brightness(0.8);
   }
-  .lockbar {
+  /* Barajar: las cartas saltan mientras cambian de lugar. */
+  .hand.mix .slot {
+    animation: hop 0.5s calc(var(--i) * 45ms) var(--spring);
+  }
+  @keyframes hop {
+    30% {
+      transform: translateY(calc(var(--u) * -3)) rotate(calc((var(--i) - 1.5) * 7deg));
+    }
+    65% {
+      transform: translateY(calc(var(--u) * 0.6));
+    }
+  }
+  /* Niebla del Lobby: un banco de bruma que entra por los costados y queda flotando sobre la mano. */
+  .fogbank {
+    position: absolute;
+    inset: calc(var(--cw) * -0.2) calc(var(--cw) * -0.3);
+    z-index: 6;
+    pointer-events: none;
+  }
+  .fogbank i {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    width: calc(var(--cw) * 1.7);
+    height: calc(var(--cw) * 1);
+    margin: calc(var(--cw) * -0.5) calc(var(--cw) * -0.85);
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(232, 240, 247, 0.85), rgba(169, 198, 224, 0.45) 55%, transparent);
+    filter: blur(calc(var(--u) * 0.5));
+    scale: var(--s);
+    animation:
+      roll 0.55s cubic-bezier(0.2, 0.8, 0.3, 1) backwards,
+      drift var(--d) ease-in-out infinite alternate;
+  }
+  @keyframes roll {
+    from {
+      opacity: 0;
+      translate: calc(var(--cw) * 2.2 * var(--from)) 0;
+    }
+  }
+  @keyframes drift {
+    from {
+      transform: translate(calc(var(--cw) * -0.18), calc(var(--cw) * 0.04));
+    }
+    to {
+      transform: translate(calc(var(--cw) * 0.18), calc(var(--cw) * -0.06)) scale(1.12);
+    }
+  }
+  /* Cerrojo: una reja que cae de golpe sobre la mano. */
+  .cage {
+    position: absolute;
+    inset: calc(var(--cw) * -0.1) calc(var(--cw) * -0.12);
+    z-index: 5;
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+  .cage::before,
+  .cage::after {
+    content: '';
+    position: absolute;
+    left: calc(var(--cw) * -0.05);
+    right: calc(var(--cw) * -0.05);
+    height: calc(var(--cw) * 0.05);
+    background: linear-gradient(180deg, #f3d88c, #6c5a40);
+    box-shadow: 0 calc(var(--u) * 0.2) calc(var(--u) * 0.5) rgba(0, 0, 0, 0.6);
+    animation: rail 0.25s 0.2s backwards;
+  }
+  .cage::before {
+    top: 0;
+  }
+  .cage::after {
+    bottom: 0;
+  }
+  .cage i {
+    width: calc(var(--cw) * 0.045);
+    background: linear-gradient(90deg, #6c5a40, #f3d88c 45%, #8d7d51);
+    box-shadow: 0 0 calc(var(--u) * 0.5) rgba(0, 0, 0, 0.6);
+    animation: drop 0.34s calc(var(--k) * 22ms) var(--spring) backwards;
+  }
+  @keyframes drop {
+    from {
+      translate: 0 -130%;
+      opacity: 0;
+    }
+  }
+  @keyframes rail {
+    from {
+      opacity: 0;
+      scale: 0 1;
+    }
+  }
+  .notices {
     position: absolute;
     left: 50%;
     top: 50%;
     transform: translate(-50%, -50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: calc(var(--u) * 0.8);
+    pointer-events: none;
+    z-index: 7;
+  }
+  .lockbar.mist {
+    border-color: #a9c6e0;
+    color: #cfdcea;
+  }
+  .lockbar.mist em {
+    background: #a9c6e0;
+  }
+  .lockbar {
+    position: relative;
+    white-space: nowrap;
     display: flex;
     align-items: center;
     gap: calc(var(--u) * 1);
@@ -694,8 +927,6 @@
     background: rgba(20, 18, 14, 0.92);
     border: calc(var(--u) * 0.2) solid var(--gold);
     color: var(--gold);
-    pointer-events: none;
-    z-index: 5;
   }
   .lockbar em,
   .pill em {
@@ -897,6 +1128,55 @@
   }
   .center.glow .pile {
     box-shadow: 0 0 calc(var(--u) * 4) calc(var(--u) * 1) rgba(243, 216, 140, 0.9);
+    animation: alarm 0.42s ease-in-out infinite alternate;
+  }
+  @keyframes alarm {
+    to {
+      box-shadow: 0 0 calc(var(--u) * 7) calc(var(--u) * 2) rgba(255, 244, 200, 1);
+    }
+  }
+  /* Ojo del Croupier activo: una luz recorre la mesa buscando coincidencias. */
+  .center.eye::after,
+  .center.haze::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: calc(var(--u) * 3);
+    pointer-events: none;
+  }
+  .center.eye::after {
+    background: linear-gradient(90deg, transparent, rgba(243, 216, 140, 0.2), transparent) no-repeat;
+    background-size: 18% 100%;
+    animation: scan 2.4s ease-in-out infinite alternate;
+  }
+  @keyframes scan {
+    from {
+      background-position: 0% 0;
+    }
+    to {
+      background-position: 100% 0;
+    }
+  }
+  /* Mi Espejismo sigue en pie: la mesa tiembla como aire caliente. */
+  .center.haze::after {
+    background: repeating-linear-gradient(0deg, transparent 0 calc(var(--u) * 1.2), rgba(199, 80, 92, 0.09) calc(var(--u) * 1.2) calc(var(--u) * 2.4));
+    animation: heat 0.7s linear infinite;
+  }
+  .center.haze .pile {
+    animation: wobble 0.5s ease-in-out infinite alternate;
+  }
+  @keyframes heat {
+    to {
+      background-position: 0 calc(var(--u) * 2.4);
+    }
+  }
+  @keyframes wobble {
+    from {
+      transform: skewX(-1.6deg);
+    }
+    to {
+      transform: skewX(1.6deg);
+    }
   }
   .needs {
     position: absolute;
@@ -995,6 +1275,49 @@
       translate 0.18s var(--spring),
       opacity 0.3s,
       filter 0.3s;
+    animation:
+      arrive 0.5s calc(0.25s + var(--i) * 0.1s) var(--spring) backwards,
+      bob 2.8s ease-in-out calc(var(--i) * -0.9s) infinite;
+  }
+  /* Aro de luz que gira alrededor de cada power up disponible. */
+  .power::before {
+    content: '';
+    position: absolute;
+    inset: calc(var(--u) * -0.9);
+    border-radius: 50%;
+    background: conic-gradient(transparent 0 55%, var(--gold) 85%, #fff 94%, transparent);
+    -webkit-mask: radial-gradient(closest-side, transparent calc(100% - var(--u) * 0.5), #000 calc(100% - var(--u) * 0.45));
+    mask: radial-gradient(closest-side, transparent calc(100% - var(--u) * 0.5), #000 calc(100% - var(--u) * 0.45));
+    animation: spin 2.2s linear calc(var(--i) * -0.7s) infinite;
+    pointer-events: none;
+  }
+  .power.used::before {
+    display: none;
+  }
+  .power.used::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: calc(var(--u) * 0.5) solid var(--gold);
+    opacity: 0;
+    animation: wave 0.5s ease-out;
+  }
+  @keyframes arrive {
+    from {
+      scale: 0;
+      rotate: -140deg;
+    }
+  }
+  @keyframes bob {
+    50% {
+      transform: translateY(calc(var(--u) * -0.7));
+    }
+  }
+  @keyframes spin {
+    to {
+      rotate: 1turn;
+    }
   }
   @media (hover: hover) and (pointer: fine) {
     .power:hover:not(:disabled) {
@@ -1036,6 +1359,22 @@
   .pill .mini {
     width: calc(var(--u) * 5);
     height: calc(var(--u) * 5);
+  }
+  .pill {
+    animation: aura 1.5s ease-in-out infinite;
+  }
+  @keyframes aura {
+    50% {
+      box-shadow: 0 0 calc(var(--u) * 2.4) rgba(243, 216, 140, 0.75);
+    }
+  }
+  .beat {
+    animation: beat 1.2s ease-in-out infinite;
+  }
+  @keyframes beat {
+    50% {
+      scale: 1.25;
+    }
   }
 
   .pausebtn {
@@ -1079,13 +1418,239 @@
     gap: calc(var(--u) * 1.4);
     align-items: center;
     padding: calc(var(--u) * 1.4);
-    background: rgba(26, 24, 19, 0.95);
-    border: calc(var(--u) * 0.25) solid var(--green);
+    --tint: var(--green);
+    background:
+      linear-gradient(110deg, transparent 40%, rgba(243, 216, 140, 0.3) 50%, transparent 60%) 0 0 / 250% 100% no-repeat,
+      rgba(26, 24, 19, 0.95);
+    border: calc(var(--u) * 0.25) solid var(--tint);
+    box-shadow: 0 0 calc(var(--u) * 3) color-mix(in srgb, var(--tint) 55%, transparent);
     z-index: 20;
     pointer-events: none;
+    animation: sheen 0.9s 0.2s backwards;
   }
   .toast.foe {
-    border-color: var(--red);
+    --tint: var(--red);
+  }
+  @keyframes sheen {
+    from {
+      background-position:
+        100% 0,
+        0 0;
+    }
+  }
+  .medal {
+    position: relative;
+    isolation: isolate;
+    animation: medal 0.55s var(--spring) backwards;
+  }
+  @keyframes medal {
+    from {
+      scale: 0;
+      rotate: -200deg;
+    }
+  }
+  .rays {
+    position: absolute;
+    inset: -45%;
+    z-index: -1;
+    border-radius: 50%;
+    background: repeating-conic-gradient(color-mix(in srgb, var(--tint) 45%, var(--gold)) 0 9deg, transparent 9deg 30deg);
+    -webkit-mask: radial-gradient(closest-side, #000 50%, transparent);
+    mask: radial-gradient(closest-side, #000 50%, transparent);
+    animation: spin 5s linear infinite;
+  }
+  .says {
+    animation: rise 0.35s 0.12s var(--spring) backwards;
+  }
+
+  /* El power up viaja como un proyectil desde quien lo usa y estalla donde pega. */
+  .fx {
+    --tint: var(--green);
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 25;
+    pointer-events: none;
+  }
+  .fx.foe {
+    --tint: var(--red);
+  }
+  .shot {
+    position: absolute;
+    width: calc(var(--u) * 7);
+    height: calc(var(--u) * 7);
+    margin: calc(var(--u) * -3.5);
+    border-radius: 50%;
+    box-shadow:
+      0 0 0 calc(var(--u) * 0.3) var(--gold),
+      0 0 calc(var(--u) * 3) calc(var(--u) * 0.8) var(--tint);
+    animation: shot 0.34s cubic-bezier(0.5, 0, 0.9, 0.7) both;
+  }
+  @keyframes shot {
+    from {
+      translate: var(--x0) var(--y0);
+      scale: 0.7;
+      rotate: -240deg;
+    }
+    80% {
+      opacity: 1;
+    }
+    to {
+      translate: var(--x1) var(--y1);
+      scale: 1.7;
+      opacity: 0;
+    }
+  }
+  .boom {
+    position: absolute;
+    left: var(--x1);
+    top: var(--y1);
+  }
+  .wave {
+    position: absolute;
+    width: calc(var(--u) * 10);
+    height: calc(var(--u) * 10);
+    margin: calc(var(--u) * -5);
+    border-radius: 50%;
+    border: calc(var(--u) * 0.5) solid var(--gold);
+    opacity: 0;
+    animation: wave 0.55s 0.28s ease-out;
+  }
+  .wave.late {
+    border-color: var(--tint);
+    animation-delay: 0.4s;
+  }
+  @keyframes wave {
+    from {
+      opacity: 0.9;
+      scale: 0.3;
+    }
+    to {
+      opacity: 0;
+      scale: 2.6;
+    }
+  }
+  .spark {
+    position: absolute;
+    width: calc(var(--u) * 1.2);
+    height: calc(var(--u) * 1.2);
+    margin: calc(var(--u) * -0.6);
+    background: var(--gold);
+    rotate: var(--a);
+    opacity: 0;
+    animation: spark 0.5s 0.3s ease-out;
+  }
+  @keyframes spark {
+    from {
+      opacity: 1;
+      transform: translateY(calc(var(--u) * -2)) rotate(45deg);
+    }
+    to {
+      opacity: 0;
+      transform: translateY(calc(var(--u) * -14)) rotate(45deg) scale(0.2);
+    }
+  }
+  /* Estocada: un tajo que cruza el centro. */
+  .slash {
+    position: absolute;
+    width: calc(var(--u) * 60);
+    height: calc(var(--u) * 1.2);
+    margin: calc(var(--u) * -0.6) calc(var(--u) * -30);
+    border-radius: 50%;
+    background: linear-gradient(90deg, transparent, #fff 30%, #a9cfe0 70%, transparent);
+    filter: drop-shadow(0 0 calc(var(--u) * 1) #a9cfe0);
+    rotate: -18deg;
+    opacity: 0;
+    animation: slash 0.42s 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @keyframes slash {
+    0% {
+      opacity: 1;
+      clip-path: inset(0 100% 0 0);
+    }
+    45% {
+      opacity: 1;
+      clip-path: inset(0 0 0 0);
+    }
+    100% {
+      opacity: 0;
+      clip-path: inset(0 0 0 100%);
+    }
+  }
+  /* Ojo del Croupier: un barrido de luz al activarse. */
+  .beam {
+    position: absolute;
+    width: calc(var(--u) * 1);
+    height: calc(var(--u) * 30);
+    margin: calc(var(--u) * -15) calc(var(--u) * -0.5);
+    background: linear-gradient(180deg, transparent, var(--gold), transparent);
+    box-shadow: 0 0 calc(var(--u) * 3) var(--gold);
+    opacity: 0;
+    animation: beam 0.7s 0.28s ease-in-out;
+  }
+  @keyframes beam {
+    from {
+      opacity: 1;
+      translate: calc(var(--u) * -34) 0;
+    }
+    80% {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+      translate: calc(var(--u) * 34) 0;
+    }
+  }
+  /* El Escudo frena el golpe. */
+  .guard,
+  .saved {
+    animation: guard 0.8s 0.26s var(--spring) backwards;
+  }
+  .guard {
+    position: absolute;
+    width: calc(var(--u) * 12);
+    height: calc(var(--u) * 12);
+    margin: calc(var(--u) * -6);
+    animation-fill-mode: both;
+  }
+  @keyframes guard {
+    0% {
+      opacity: 0;
+      scale: 0.3;
+    }
+    25% {
+      opacity: 1;
+      scale: 1.3;
+    }
+    70% {
+      opacity: 1;
+      scale: 1;
+    }
+    100% {
+      opacity: 0;
+      scale: 1.6;
+    }
+  }
+  .saved {
+    animation-name: medal;
+    animation-duration: 0.55s;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .power,
+    .power::before,
+    .pill,
+    .beat,
+    .rays,
+    .fogbank i,
+    .center.eye::after,
+    .center.haze::after,
+    .center.haze .pile,
+    .center.glow .pile {
+      animation: none;
+    }
+    .fx {
+      display: none;
+    }
   }
   .toast strong {
     display: block;
