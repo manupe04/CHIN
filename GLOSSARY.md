@@ -40,12 +40,19 @@ _Avoid_: Movimiento, tirada, descarte
 El 1 y el 12 se consideran valores inmediatos entre sí.
 
 **Comodín**:
-Carta sin valor propio que se tira sobre cualquier carta y desplaza un paso más el valor exigido; nunca cuenta para un **Chin**.
+Carta sin valor propio que se tira sobre cualquier carta numerada y salta un valor: sobre un 8 exige después un 6 o un 10. Un **Montón** con un comodín arriba nunca cuenta para un **Chin**.
 _Avoid_: Joker, espejo
 
 **Reposición**:
 Pasar una carta del **Mazo** a un hueco libre de la **Mano**.
 _Avoid_: Robar, reponer mano, draw
+
+**Reposición automática**:
+Modo de **Partida** en el que cada **Reposición** ocurre sola apenas queda un hueco en la **Mano**.
+
+**Reposición manual**:
+Modo de **Partida** en el que el **Jugador** debe tocar su **Mazo** para cada **Reposición**, una carta por toque.
+_Avoid_: Servicio express (ese nombre es solo del **Power up**)
 
 **Bloqueo**:
 Situación en la que ningún **Jugador** tiene una **Jugada** posible ni huecos por reponer; se resuelve con ambos volteando una carta de su **Mazo** a un **Montón**.
