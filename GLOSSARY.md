@@ -19,7 +19,7 @@ Un **Jugador** controlado por la máquina, con nombre y nivel de dificultad prop
 _Avoid_: Bot, CPU, IA, máquina
 
 **Mano**:
-Las hasta cuatro cartas visibles de un **Jugador**, las únicas que puede tirar.
+Las cuatro posiciones de cartas visibles de un **Jugador**, las únicas desde las que puede tirar; una posición puede tener varias cartas si se usó **Apilar**.
 _Avoid_: Cartas visibles, tablero propio
 
 **Baraja**:
@@ -47,6 +47,10 @@ El 1 y el 12 se consideran valores inmediatos entre sí.
 Carta sin valor propio que se tira sobre cualquier carta numerada y salta un valor: sobre un 8 exige después un 6 o un 10. Un **Montón** con un comodín arriba nunca cuenta para un **Chin**.
 _Avoid_: Joker, espejo
 
+**Apilar**:
+Juntar en una misma posición de la **Mano** dos cartas del mismo valor, lo que deja un hueco para una **Reposición**. Las cartas apiladas se tiran de a una y los **Comodines** no se apilan.
+_Avoid_: Acumular, combinar, stackear
+
 **Reposición**:
 Pasar una carta del **Mazo** a un hueco libre de la **Mano**.
 _Avoid_: Robar, reponer mano, draw
@@ -63,11 +67,11 @@ Situación en la que ningún **Jugador** tiene una **Jugada** posible ni huecos 
 _Avoid_: Empate, trabado, stall
 
 **Chin**:
-Canto que hace un **Jugador** cuando los dos **Montones** muestran el mismo valor; el primero en cantarlo obliga al otro a **Llevarse los montones**.
+Canto que hace un **Jugador** cuando los dos **Montones** muestran el mismo valor y suman al menos 4 cartas entre los dos; el primero en cantarlo obliga al otro a **Llevarse los montones**.
 _Avoid_: Snap, coincidencia
 
 **Chin mal cantado**:
-Un **Chin** cantado cuando los **Montones** no coinciden; quien lo canta debe **Llevarse los montones**.
+Un **Chin** cantado cuando los **Montones** no coinciden o todavía suman menos de 4 cartas; quien lo canta debe **Llevarse los montones**.
 _Avoid_: Chin falso, error de chin
 
 **Llevarse los montones**:

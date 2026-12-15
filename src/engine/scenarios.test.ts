@@ -17,6 +17,7 @@ const show = (c: Card | null | undefined) => (!c ? null : c.v === 0 ? 'J' : `${c
 
 interface PlayerSetup {
   hand: (string | null)[];
+  under?: string[][];
   deck: string[];
   powers?: PowerId[];
   shield?: boolean;
@@ -33,6 +34,7 @@ function build(sc: Scenario): GameState {
   nextId = 1;
   const player = (p: PlayerSetup): PlayerState => ({
     hand: p.hand.map(parse),
+    under: p.hand.map((_, i) => (p.under?.[i] ?? []).map((c) => parse(c)!)),
     deck: p.deck.map((c) => parse(c)!),
     powers: (p.powers ?? []).map((id) => ({ id, used: false })),
     shield: !!p.shield,
@@ -71,6 +73,7 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith('.json'))) {
             .filter((e) => e !== 'stall' || wantsStall),
           tops: state.piles.map((p) => show(p.at(-1))),
           hands: state.players.map((p) => p.hand.map(show)),
+          stacks: state.players.map((p) => p.hand.map((c, i) => (c ? 1 : 0) + p.under[i].length)),
           deckSizes: state.players.map((p) => p.deck.length),
           pileSizes: state.piles.map((p) => p.length),
           phase: state.phase,
@@ -144,6 +147,8 @@ describe('partidas completas', () => {
               ? { t, type: 'power', p, index: rnd(3) }
               : kind < 8
                 ? { t, type: 'draw', p }
+                : kind < 14
+                  ? { t, type: 'stack', p, from: rnd(4), to: rnd(4) }
                 : { t, type: 'play', p, slot: rnd(4), pile: rnd(2) as 0 | 1 };
         for (const e of step(g, cmd)) {
           if (e.type === 'chin' && e.shielded) pending = g.piles[0].length + g.piles[1].length;

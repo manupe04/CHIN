@@ -1,7 +1,7 @@
 <script lang="ts">
   import { crossfade, fade, scale, type TransitionConfig } from 'svelte/transition';
   import { backOut, cubicIn, cubicOut } from 'svelte/easing';
-  import { isChin, isJoker, neededValues, visibleTops } from '../engine/rules';
+  import { canStack, isChin, isJoker, neededValues, visibleTops } from '../engine/rules';
   import { TIMING, type Card as CardT } from '../engine/types';
   import { app, session } from '../game/session.svelte';
   import { i18n } from '../lib/i18n.svelte';
@@ -126,6 +126,20 @@
     selected = null;
   }
 
+  /** Elegir una carta; si ya hay elegida otra del mismo valor, se apilan. */
+  function pick(slot: number) {
+    if (selected !== null && canStack(me, selected, slot)) {
+      session.send({ type: 'stack', from: selected, to: slot });
+      selected = null;
+    } else selected = selected === slot || !me.hand[slot] ? null : slot;
+  }
+
+  function slotAt(x: number, y: number, except: number): number | null {
+    const el = (document.elementsFromPoint(x, y) as HTMLElement[]).find(
+      (el) => el.dataset?.slot !== undefined && +el.dataset.slot !== except,
+    );
+    return el ? +el.dataset.slot! : null;
+  }
   function pileAt(x: number, y: number): 0 | 1 | null {
     const el = document.elementsFromPoint(x, y).find((el) => (el as HTMLElement).dataset?.pile !== undefined);
     return el ? (Number((el as HTMLElement).dataset.pile) as 0 | 1) : null;
@@ -155,12 +169,18 @@
     over = null;
     if (!d.moved) {
       drag = null;
-      selected = selected === d.slot ? null : d.slot;
+      pick(d.slot);
       return;
     }
     const pile = pileAt(e.clientX, e.clientY);
+    const other = pile === null ? slotAt(e.clientX, e.clientY, d.slot) : null;
     if (pile !== null) play(d.slot, pile);
-    if (me.hand[d.slot]?.id === d.id) {
+    else if (other !== null) {
+      // Soltada sobre otra carta de la mano: se apilan si valen lo mismo.
+      session.send({ type: 'stack', from: d.slot, to: other });
+      selected = null;
+    }
+    if (other !== null || me.hand[d.slot]?.id === d.id) {
       drag = null;
       return;
     }
@@ -188,7 +208,7 @@
       return;
     }
     if (session.paused) return;
-    if (k >= '1' && k <= '4') selected = me.hand[+k - 1] ? +k - 1 : null;
+    if (k >= '1' && k <= '4') pick(+k - 1);
     else if ((k === 'arrowleft' || k === 'a') && selected !== null) play(selected, 0);
     else if ((k === 'arrowright' || k === 'd') && selected !== null) play(selected, 1);
     else if (k === ' ') session.send({ type: 'chin' });
@@ -218,13 +238,16 @@
   <div class="hand foehand" class:fog={now < foe.fogUntil} class:lock={now < foe.lockedUntil}>
     {#each foe.hand as card, slot (slot)}
       <div class="slot" style:--i={slot}>
-        {#if card}
-          {#key card.id}
-            <div class="mover" in:receive={{ key: card.id, delay: view.phase === 'countdown' ? slot * 70 : 0 }} out:send={{ key: card.id }}>
-              <div class="face"><Card {card} back={now < foe.fogUntil} /></div>
-            </div>
-          {/key}
-        {/if}
+        {#each card ? [...foe.under[slot], card] : [] as c, k (c.id)}
+          <div
+            class="mover"
+            style:--depth={foe.under[slot].length - k}
+            in:receive={{ key: c.id, delay: view.phase === 'countdown' ? slot * 70 : 0 }}
+            out:send={{ key: c.id }}
+          >
+            <div class="face"><Card card={c} back={now < foe.fogUntil} /></div>
+          </div>
+        {/each}
       </div>
     {/each}
   </div>
@@ -299,29 +322,31 @@
 
   <div class="hand myhand" class:lock={locked}>
     {#each me.hand as card, slot (slot)}
-      <div class="slot" class:selected={selected === slot} class:shake={shake === slot} style:--i={slot}>
-        {#if card}
-          {#key card.id}
-            {@const held = drag?.id === card.id && drag.moved}
-            <div
-              class="mover mine"
-              class:dragging={held && !drag!.done}
-              class:dropped={held && drag!.done}
-              style:translate={held ? `${drag!.x}px ${drag!.y}px` : null}
-              style:rotate={held ? `${drag!.rot}deg` : null}
-              role="button"
-              tabindex="-1"
-              use:tilt
-              onpointerdown={(e) => down(e, slot)}
-              onpointermove={move}
-              onpointerup={up}
-              onpointercancel={cancel}
-              in:receive={{ key: card.id, delay: view.phase === 'countdown' ? slot * 70 : 0 }}
-              out:send={{ key: card.id }}
-            >
-              <div class="face"><Card {card} back={fogged} /></div>
-            </div>
-          {/key}
+      <div class="slot" data-slot={slot} class:selected={selected === slot} class:shake={shake === slot} style:--i={slot}>
+        {#each card ? [...me.under[slot], card] : [] as c, k (c.id)}
+          {@const held = drag?.id === c.id && drag.moved}
+          <div
+            class="mover mine"
+            class:dragging={held && !drag!.done}
+            class:dropped={held && drag!.done}
+            style:--depth={me.under[slot].length - k}
+            style:translate={held ? `${drag!.x}px ${drag!.y}px` : null}
+            style:rotate={held ? `${drag!.rot}deg` : null}
+            role="button"
+            tabindex="-1"
+            use:tilt
+            onpointerdown={(e) => down(e, slot)}
+            onpointermove={move}
+            onpointerup={up}
+            onpointercancel={cancel}
+            in:receive={{ key: c.id, delay: view.phase === 'countdown' ? slot * 70 : 0 }}
+            out:send={{ key: c.id }}
+          >
+            <div class="face"><Card card={c} back={fogged} /></div>
+          </div>
+        {/each}
+        {#if me.under[slot].length}
+          {#key me.under[slot].length}<span class="many display">×{me.under[slot].length + 1}</span>{/key}
         {/if}
         <kbd>{slot + 1}</kbd>
       </div>
@@ -518,6 +543,23 @@
     position: absolute;
     inset: 0;
     border-radius: var(--r);
+  }
+  /* Cartas apiladas en la mano: las de abajo asoman por arriba de la visible. */
+  .hand .mover {
+    transform: translateY(calc(var(--u) * -1.3 * var(--depth, 0)));
+  }
+  .many {
+    position: absolute;
+    right: calc(var(--u) * -1);
+    bottom: calc(var(--u) * -1);
+    padding: calc(var(--u) * 0.5) calc(var(--u) * 0.8) calc(var(--u) * 0.2);
+    font: 700 calc(var(--u) * 1.8) / 1 var(--num);
+    color: #2d2a23;
+    background: var(--gold);
+    border-radius: calc(var(--u) * 0.4);
+    pointer-events: none;
+    z-index: 4;
+    animation: bump 0.3s var(--spring);
   }
   /* La cara es lo que se inclina, flota y brilla; el `mover` es lo que viaja por la mesa. */
   .face {

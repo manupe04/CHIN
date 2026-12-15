@@ -11,13 +11,15 @@ Un escenario tiene:
   ya armada, así que no la usan.
 - `setup`: la mesa inicial, ya en juego en `t = 0`.
   - `players`: dos jugadores con `hand` (4 posiciones, `null` para un hueco), `deck` (el tope
-    es el último) y opcionalmente `powers` y `shield`.
+    es el último) y opcionalmente `under` (por posición, las cartas apiladas debajo de la visible),
+    `powers` y `shield`.
   - `piles`: los dos montones (el tope es el último).
 - `commands`: comandos en orden, con `t` en milisegundos y `p` el jugador (0 o 1).
 - `expect`: lo que debe cumplirse al final. Todos los campos son opcionales.
   - `events`: tipos de evento emitidos, en orden (`reject:<motivo>` para los rechazos).
     Los eventos `stall` solo se comparan si el escenario espera alguno.
   - `tops`: carta de arriba de cada montón.
+  - `stacks`: cuántas cartas hay en cada posición de cada mano.
   - `hands`, `deckSizes`, `pileSizes`, `phase`, `winner`, `shields`.
 
 Notación de cartas: valor más inicial del palo (`7o` oro, `7c` copa, `7e` espada, `7b` basto) y

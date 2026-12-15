@@ -78,6 +78,7 @@ const es = {
         'Solo va una carta de valor inmediato mayor o menor: sobre un 7 va un 6 o un 8.',
         'Regla circular: el 1 se conecta con el 12.',
         'Al tirar una carta, la reponés desde tu mazo (sola o tocando el mazo, según el modo).',
+        'Si tenés dos cartas del mismo valor en la mano podés apilarlas: arrastrá una sobre la otra (o elegí una y después la otra) y el lugar libre se repone con otra carta del mazo. Los comodines no se apilan.',
         'Si nadie puede jugar hay bloqueo: tras una cuenta de 3, ambos voltean una carta nueva al centro.',
       ],
     ],
@@ -93,7 +94,8 @@ const es = {
       '¡Chin!',
       [
         'Cuando los dos montones muestran el mismo valor, cantá ¡Chin! El primero en cantar gana y el rival se lleva los dos montones a su mazo.',
-        'Si cantás cuando no coinciden, es Chin mal cantado y los montones te los llevás vos.',
+        'Solo vale si entre los dos montones hay al menos 4 cartas: con las dos cartas recién volteadas todavía no se canta.',
+        'Si cantás cuando no coinciden o todavía no vale, es Chin mal cantado y los montones te los llevás vos.',
       ],
     ],
     [
@@ -185,6 +187,7 @@ const en: Dict = {
         'Only a card one higher or one lower fits: on a 7 you can play a 6 or an 8.',
         'Circular rule: the 1 connects with the 12.',
         'After playing a card you refill from your deck (by itself or by tapping the deck, depending on the mode).',
+        'If you hold two cards of the same value you can stack them: drag one onto the other (or pick one and then the other) and the free spot refills with another card from your deck. Jokers do not stack.',
         'If nobody can play it is a deadlock: after a count of 3, both players flip a new card to the centre.',
       ],
     ],
@@ -200,7 +203,8 @@ const en: Dict = {
       'Chin!',
       [
         'When both piles show the same value, call Chin! The first to call wins and the rival takes both piles into their deck.',
-        'If you call when they do not match, it is a wrong call and you take the piles yourself.',
+        'It only counts when the two piles hold at least 4 cards between them: you cannot call on the two freshly flipped cards.',
+        'If you call when they do not match or it does not count yet, it is a wrong call and you take the piles yourself.',
       ],
     ],
     ['Power ups', ['When enabled, each player gets 3 at random per match and can use each one only once.']],
