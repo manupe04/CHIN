@@ -229,10 +229,12 @@
 <div class="table" class:manual class:hit={view.phase === 'chin'}>
   <div class="plate foe">
     <span class="display name">{session.rival.name}</span>
-    <span class="chips">
-      {#each foe.powers as pw}<i class:used={pw.used}></i>{/each}
-      {#if foe.shield}<b class="mini"><PowerIcon id="escudo" /></b>{/if}
-    </span>
+    {#if foe.powers.length || foe.shield}
+      <span class="chips">
+        {#each foe.powers as pw}<i class:used={pw.used}></i>{/each}
+        {#if foe.shield}<b class="mini"><PowerIcon id="escudo" /></b>{/if}
+      </span>
+    {/if}
   </div>
 
   <div class="hand foehand" class:fog={now < foe.fogUntil} class:lock={now < foe.lockedUntil}>
