@@ -1,0 +1,74 @@
+# CHIN Grand Hotel
+
+Juego de cartas de velocidad para dos jugadores, sin turnos, con baraja española. Este glosario fija el vocabulario del juego.
+
+## Language
+
+### Mesa
+
+**Partida**:
+Un enfrentamiento completo entre dos **Jugadores**, desde el reparto hasta que uno se queda sin cartas.
+_Avoid_: Juego, match, ronda
+
+**Jugador**:
+Cada uno de los dos participantes de una **Partida**; puede ser una persona o un **Rival**.
+_Avoid_: Usuario, player
+
+**Rival**:
+Un **Jugador** controlado por la máquina, con nombre y nivel de dificultad propios.
+_Avoid_: Bot, CPU, IA, máquina
+
+**Mano**:
+Las hasta cuatro cartas visibles de un **Jugador**, las únicas que puede tirar.
+_Avoid_: Cartas visibles, tablero propio
+
+**Mazo**:
+La pila boca abajo de un **Jugador**, de donde salen las cartas para la **Reposición**.
+_Avoid_: Pila, deck, pozo
+
+**Montón**:
+Cada una de las dos pilas boca arriba del centro de la mesa sobre las que se hacen las **Jugadas**.
+_Avoid_: Pozo, pila central, centro
+
+### Reglas
+
+**Jugada**:
+Tirar una carta de la **Mano** sobre un **Montón** cuya carta superior tenga el valor inmediato mayor o menor.
+_Avoid_: Movimiento, tirada, descarte
+
+**Regla circular**:
+El 1 y el 12 se consideran valores inmediatos entre sí.
+
+**Comodín**:
+Carta sin valor propio que se tira sobre cualquier carta y desplaza un paso más el valor exigido; nunca cuenta para un **Chin**.
+_Avoid_: Joker, espejo
+
+**Reposición**:
+Pasar una carta del **Mazo** a un hueco libre de la **Mano**.
+_Avoid_: Robar, reponer mano, draw
+
+**Bloqueo**:
+Situación en la que ningún **Jugador** tiene una **Jugada** posible ni huecos por reponer; se resuelve con ambos volteando una carta de su **Mazo** a un **Montón**.
+_Avoid_: Empate, trabado, stall
+
+**Chin**:
+Canto que hace un **Jugador** cuando los dos **Montones** muestran el mismo valor; el primero en cantarlo obliga al otro a **Llevarse los montones**.
+_Avoid_: Snap, coincidencia
+
+**Chin mal cantado**:
+Un **Chin** cantado cuando los **Montones** no coinciden; quien lo canta debe **Llevarse los montones**.
+_Avoid_: Chin falso, error de chin
+
+**Llevarse los montones**:
+Recibir todas las cartas de ambos **Montones**, que pasan mezcladas debajo del **Mazo** propio.
+_Avoid_: Absorber, comerse el pozo
+
+### Progreso
+
+**Power up**:
+Habilidad de un solo efecto que un **Jugador** equipa antes de la **Partida** y activa durante ella.
+_Avoid_: Abalorio, ítem, habilidad
+
+**Historial**:
+El registro acumulado de un **Jugador**: partidas ganadas y perdidas por **Rival**, **Chines** y **Power ups** usados.
+_Avoid_: Puntaje, score, ranking
