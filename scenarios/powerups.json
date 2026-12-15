@@ -130,6 +130,64 @@
     "expect": { "events": ["power", "chin", "take", "flip"], "deckSizes": [0, 3] }
   },
   {
+    "name": "chin: bien cantado devuelve un power up gastado",
+    "options": { "powerUps": true, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["2o", "2c", "2e", "2b"], "deck": ["3o"], "powers": ["escudo"] },
+        { "hand": ["8c", "4o", "4e", "4b"], "deck": ["5o"] }
+      ],
+      "piles": [["9c", "7c"], ["6e", "7e"]]
+    },
+    "commands": [
+      { "t": 100, "type": "power", "p": 0, "index": 0 },
+      { "t": 500, "type": "chin", "p": 0 },
+      { "t": 3000, "type": "tick" }
+    ],
+    "expect": {
+      "events": ["power", "chin", "recover", "take", "flip"],
+      "powersLeft": [["escudo"], []],
+      "deckSizes": [0, 4]
+    }
+  },
+  {
+    "name": "chin: mal cantado no devuelve ningún power up",
+    "options": { "powerUps": true, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["2o", "2c", "2e", "2b"], "deck": ["3o"], "powers": ["escudo"] },
+        { "hand": ["9b", "4o", "4e", "4b"], "deck": ["5o"] }
+      ],
+      "piles": [["9c", "8c"], ["6e", "7e"]]
+    },
+    "commands": [
+      { "t": 100, "type": "power", "p": 0, "index": 0 },
+      { "t": 500, "type": "chin", "p": 0 },
+      { "t": 3000, "type": "tick" }
+    ],
+    "expect": { "events": ["power", "chin", "take", "flip"], "powersLeft": [[], []], "deckSizes": [4, 0] }
+  },
+  {
+    "name": "chin: solo recupera quien lo cantó, y nada si no gastó ninguno",
+    "options": { "powerUps": true, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["2o", "2c", "2e", "2b"], "deck": ["3o"], "powers": ["cerrojo"] },
+        { "hand": ["8c", "4o", "4e", "4b"], "deck": ["5o"], "powers": ["escudo", "niebla"] }
+      ],
+      "piles": [["9c", "7c"], ["6e", "7e"]]
+    },
+    "commands": [
+      { "t": 100, "type": "power", "p": 1, "index": 1 },
+      { "t": 500, "type": "chin", "p": 0 },
+      { "t": 3000, "type": "tick" }
+    ],
+    "expect": {
+      "events": ["power", "chin", "take", "flip"],
+      "powersLeft": [["cerrojo"], ["escudo"]]
+    }
+  },
+  {
     "name": "power ups apagados: en partida clásica no se pueden usar",
     "options": { "powerUps": false, "refill": "auto" },
     "setup": {

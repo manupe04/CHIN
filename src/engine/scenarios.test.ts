@@ -79,6 +79,7 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith('.json'))) {
           phase: state.phase,
           winner: state.winner,
           shields: state.players.map((p) => p.shield),
+          powersLeft: state.players.map((p) => p.powers.filter((x) => !x.used).map((x) => x.id)),
         };
         for (const key of Object.keys(sc.expect)) {
           expect(actual[key], key).toEqual(sc.expect[key]);

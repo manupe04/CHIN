@@ -29,8 +29,10 @@
 
   /** Una carta que aparece sin venir de otra parte de la mesa sale del mazo de su dueño. */
   function deal(node: Element, params: { delay?: number }, intro: boolean): TransitionConfig {
+    // La carta falsa del Espejismo no viaja: se da vuelta en el lugar (ver `mirage` en los estilos).
+    if (node.classList.contains('fake')) return { duration: 0 };
     const pile = (node.closest('.pile') as HTMLElement | null)?.dataset.pile;
-    const deck = intro && !node.classList.contains('fake') ? deckOf(pile ? (Number(pile) as 0 | 1) : node.closest('.myhand') ? 0 : 1) : null;
+    const deck = intro ? deckOf(pile ? (Number(pile) as 0 | 1) : node.closest('.myhand') ? 0 : 1) : null;
     if (!deck) return scale(node, { duration: 160, start: 0.7 });
     const { dx, dy, s } = gap(deck, node);
     return {
@@ -58,6 +60,10 @@
     if (n && n.n !== seen && n.power === 'estocada' && !n.blocked) taker = n.who === 0 ? 1 : 0;
     const deck = taker === null ? null : deckOf(taker);
     setTimeout(() => (taker = null));
+    if (!deck && node.classList.contains('fake')) {
+      // El Espejismo se deshace con un destello, para que se note que la carta nunca estuvo.
+      return { duration: 260, css: (t, u) => `opacity: ${t}; filter: brightness(${1 + u * 1.8})` };
+    }
     if (!deck) return fade(node, { duration: 120 });
     const { dx, dy, s } = gap(deck, node);
     return {
@@ -91,6 +97,8 @@
   );
   /** La mano que se acaba de mezclar con Barajar. */
   let mixed = $state<0 | 1 | null>(null);
+  /** Mi power up recién recuperado con un Chin: vuelve a encenderse cuando se despeja la mesa. */
+  let fresh = $state<number | null>(null);
   let seen = 0;
 
   /** Dónde pega cada power up: en quien lo sufre, en quien lo usa o en el centro de la mesa. */
@@ -153,6 +161,13 @@
     }
     const ids = [setTimeout(() => (toast = null), 2600), setTimeout(() => (fx = null), 1300), setTimeout(() => (mixed = null), 700)];
     return () => ids.forEach(clearTimeout);
+  });
+  $effect(() => {
+    const r = session.regain;
+    if (r?.who !== 0) return;
+    fresh = r.index;
+    const id = setTimeout(() => (fresh = null), TIMING.chinPause + 1400);
+    return () => clearTimeout(id);
   });
   $effect(() => {
     if (selected !== null && !me.hand[selected]) selected = null;
@@ -377,6 +392,7 @@
         <button
           class="power"
           class:used={pw.used}
+          class:fresh={fresh === index && !pw.used}
           data-id={pw.id}
           style:--i={index}
           disabled={pw.used}
@@ -514,6 +530,13 @@
       <div class="banner display goldtext">{c.ok ? t.chinCalled(caller) : t.chinWrong(caller)}</div>
       {#if c.shielded}<b class="mini big saved"><PowerIcon id="escudo" /></b>{/if}
       <p class="display sub">{c.shielded ? t.shieldSaved(taker) : t.takesPiles(taker)}</p>
+      {#if session.regain}
+        {@const r = session.regain}
+        <p class="display sub regain">
+          {#if r.who === 0}<b class="mini"><PowerIcon id={r.power} /></b>{/if}
+          {r.who === 0 ? t.recovers(caller, i18n.power(r.power).name) : t.recoversOne(caller)}
+        </p>
+      {/if}
     </div>
   {/if}
 
@@ -1114,13 +1137,38 @@
       box-shadow: 0 calc(var(--u) * 3) calc(var(--u) * 4) rgba(0, 0, 0, 0.5);
     }
   }
+  /*
+   * Espejismo que me tiraron: nadie lo anuncia. La carta falsa cae dándose vuelta, como una jugada
+   * más, y un destello la recorre: es rápido, pero alcanza para reconocer el power up.
+   */
   .stacked.fake .face {
-    animation: shimmer 0.5s;
+    animation: mirage 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
   }
-  @keyframes shimmer {
+  .stacked.fake .face::after {
+    background: linear-gradient(105deg, transparent 36%, rgba(255, 255, 255, 0.95) 50%, transparent 64%) no-repeat;
+    background-size: 300% 100%;
+    animation: glint 0.75s 0.18s ease-out backwards;
+  }
+  @keyframes mirage {
     from {
+      transform: perspective(calc(var(--cw) * 5)) rotateY(-90deg) scale(1.14);
+      filter: brightness(2.4) saturate(0.3);
+    }
+    55% {
+      filter: brightness(1.5);
+    }
+  }
+  @keyframes glint {
+    from {
+      opacity: 1;
+      background-position: 100% 0;
+    }
+    70% {
+      opacity: 1;
+    }
+    to {
       opacity: 0;
-      filter: brightness(2.2);
+      background-position: 0% 0;
     }
   }
   .center.glow .pile {
@@ -1290,6 +1338,25 @@
   }
   .power.used::before {
     display: none;
+  }
+  /* Recuperado con un Chin: reaparece con un fogonazo cuando se va el cartel del Chin. */
+  .power.fresh {
+    animation:
+      regain 0.9s 2.3s var(--spring) backwards,
+      bob 2.8s ease-in-out calc(var(--i) * -0.9s) infinite;
+  }
+  @keyframes regain {
+    from {
+      scale: 0;
+      rotate: -200deg;
+      filter: brightness(3);
+      box-shadow: 0 0 calc(var(--u) * 6) calc(var(--u) * 2) rgba(255, 244, 200, 1);
+    }
+    55% {
+      scale: 1.35;
+      filter: brightness(1.9);
+      box-shadow: 0 0 calc(var(--u) * 5) calc(var(--u) * 1.5) rgba(243, 216, 140, 0.9);
+    }
   }
   .power.used::after {
     content: '';
@@ -1643,7 +1710,8 @@
     .center.eye::after,
     .center.haze::after,
     .center.haze .pile,
-    .center.glow .pile {
+    .center.glow .pile,
+    .stacked.fake .face {
       animation: none;
     }
     .fx {
@@ -1712,6 +1780,13 @@
     color: var(--cream);
     max-width: 92%;
     animation: rise 0.4s 0.22s var(--spring) backwards;
+  }
+  .regain {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * 1.2);
+    color: var(--gold);
+    animation-delay: 0.34s;
   }
   @keyframes rise {
     from {

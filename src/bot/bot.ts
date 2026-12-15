@@ -64,6 +64,7 @@ export class Bot {
   private chinAt = Infinity;
   private powerAt: number[] = [];
   private nextPower = 0;
+  private spent: boolean[] = [];
 
   constructor(
     private profile: RivalProfile,
@@ -153,7 +154,16 @@ export class Bot {
     if (state.options.powerUps) {
       if (!this.powerAt.length) this.powerAt = me.powers.map(() => t + 6000 + this.rnd() * 50000);
       me.powers.forEach((pw, index) => {
-        if (pw.used || t < this.powerAt[index] || t < this.nextPower) return;
+        if (pw.used) {
+          this.spent[index] = true;
+          return;
+        }
+        if (this.spent[index]) {
+          // Lo recuperó con un Chin: lo guarda un rato antes de volver a usarlo.
+          this.spent[index] = false;
+          this.powerAt[index] = t + 4000 + this.rnd() * 20000;
+        }
+        if (t < this.powerAt[index] || t < this.nextPower) return;
         if (this.wants(state, pw.id)) {
           out.push({ t, type: 'power', p: this.p, index });
           this.nextPower = t + 2500;

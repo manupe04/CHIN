@@ -29,6 +29,19 @@ export interface Notice {
   blocked: boolean;
 }
 
+export interface Regain {
+  n: number;
+  who: 0 | 1;
+  index: number;
+  power: PowerId;
+}
+
+/**
+ * Power ups que engañan: si los usa el rival no se anuncian, porque el aviso arruinaría la trampa.
+ * La mesa los delata apenas, con un gesto rápido sobre lo que tocan.
+ */
+const SLY: PowerId[] = ['espejismo'];
+
 /** Ajustes y progreso guardados en el navegador. */
 export const app = new (class {
   settings = $state<Settings>(loadSettings());
@@ -65,6 +78,8 @@ export const session = new (class {
   chin = $state.raw<Extract<GameEvent, { type: 'chin' }> | null>(null);
   rejected = $state.raw<{ n: number; slot: number } | null>(null);
   notice = $state.raw<Notice | null>(null);
+  /** El power up que devolvió el último Chin bien cantado. */
+  regain = $state.raw<Regain | null>(null);
   result = $state.raw<MatchStats | null>(null);
 
   #state: GameState | null = null;
@@ -85,7 +100,7 @@ export const session = new (class {
     this.#clock = 0;
     this.#stats = { cards: 0, chinOk: 0, chinBad: 0, powers: 0 };
     this.#lastSecond = -1;
-    this.chin = this.rejected = this.notice = this.result = null;
+    this.chin = this.rejected = this.notice = this.regain = this.result = null;
     this.paused = false;
     this.now = 0;
     this.#publish();
@@ -177,14 +192,19 @@ export const session = new (class {
         break;
       case 'chin':
         this.chin = e;
+        this.regain = null;
         if (mine) e.ok ? this.#stats.chinOk++ : this.#stats.chinBad++;
         sfx(e.ok === mine ? 'chin' : 'bad');
         break;
       case 'power':
         if (mine) this.#stats.powers++;
-        sfx('power');
         powerSfx(e.id);
+        if (!mine && SLY.includes(e.id)) break;
+        sfx('power');
         this.notice = { n: ++this.#count, who: e.p, power: e.id, blocked: e.blocked };
+        break;
+      case 'recover':
+        this.regain = { n: ++this.#count, who: e.p, index: e.index, power: e.id };
         break;
       case 'win':
         this.#finish(e.p === 0);

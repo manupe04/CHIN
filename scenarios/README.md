@@ -21,6 +21,7 @@ Un escenario tiene:
   - `tops`: carta de arriba de cada montón.
   - `stacks`: cuántas cartas hay en cada posición de cada mano.
   - `hands`, `deckSizes`, `pileSizes`, `phase`, `winner`, `shields`.
+  - `powersLeft`: por jugador, los power ups que le quedan sin gastar, en orden.
 
 Notación de cartas: valor más inicial del palo (`7o` oro, `7c` copa, `7e` espada, `7b` basto) y
 `J` para el comodín.
