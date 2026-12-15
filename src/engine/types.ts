@@ -98,6 +98,7 @@ export type GameEvent =
   | { type: 'take'; p: PlayerIndex; count: number; reason: 'chin' | 'estocada' }
   | { type: 'stall' }
   | { type: 'power'; p: PlayerIndex; id: PowerId; blocked: boolean }
+  | { type: 'recover'; p: PlayerIndex; index: number; id: PowerId }
   | { type: 'win'; p: PlayerIndex };
 
 export const TIMING = {

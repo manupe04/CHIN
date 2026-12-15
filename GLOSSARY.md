@@ -87,7 +87,7 @@ _Avoid_: Modo tradicional, modo simple
 ### Progreso
 
 **Power up**:
-Habilidad de un solo uso que un **Jugador** activa durante la **Partida**; cada jugador recibe tres al azar al comenzar.
+Habilidad que un **Jugador** activa durante la **Partida** y que se gasta al usarla; cada jugador recibe tres al azar al comenzar. Un **Chin** bien cantado le devuelve a quien lo cantó, al azar, uno de los que ya gastó.
 _Avoid_: Abalorio, ítem, habilidad
 
 **Historial**:

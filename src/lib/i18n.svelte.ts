@@ -37,6 +37,8 @@ const es = {
   chinWrong: (n: string) => `${n} cantó mal`,
   takesPiles: (n: string) => `${n} se lleva los montones`,
   shieldSaved: (n: string) => `El escudo salva a ${n}: los montones salen del juego`,
+  recovers: (n: string, p: string) => `${n} recupera ${p}`,
+  recoversOne: (n: string) => `${n} recupera un power up`,
   stall: 'Bloqueo',
   stallHint: 'Nadie puede jugar: carta nueva en',
   used: (n: string, p: string) => `${n} usó ${p}`,
@@ -101,7 +103,9 @@ const es = {
     [
       'Power ups',
       [
-        'Si están activados, cada jugador recibe 3 al azar por partida y puede usar cada uno una sola vez.',
+        'Si están activados, cada jugador recibe 3 al azar por partida y cada uno se gasta al usarlo.',
+        'Cantar bien un Chin te devuelve, al azar, uno de los que ya gastaste.',
+        'Los que engañan, como el Espejismo, no se anuncian cuando los usa el rival: hay que pescarlos mirando la mesa.',
       ],
     ],
   ] as [string, string[]][],
@@ -146,6 +150,8 @@ const en: Dict = {
   chinWrong: (n) => `${n} called it wrong`,
   takesPiles: (n) => `${n} takes the piles`,
   shieldSaved: (n) => `The shield saves ${n}: the piles leave the game`,
+  recovers: (n, p) => `${n} gets ${p} back`,
+  recoversOne: (n) => `${n} gets a power up back`,
   stall: 'Deadlock',
   stallHint: 'Nobody can play: new card in',
   used: (n, p) => `${n} used ${p}`,
@@ -207,7 +213,11 @@ const en: Dict = {
         'If you call when they do not match or it does not count yet, it is a wrong call and you take the piles yourself.',
       ],
     ],
-    ['Power ups', ['When enabled, each player gets 3 at random per match and can use each one only once.']],
+    ['Power ups', [
+        'When enabled, each player gets 3 at random per match and each one is spent when used.',
+        'A correct Chin call gives you back, at random, one of those you already spent.',
+        'Deceptive ones, like the Mirage, are not announced when the rival uses them: you have to catch them by watching the table.',
+      ]],
   ],
 };
 
@@ -251,7 +261,7 @@ const powersEs: Record<PowerId, PowerText> = {
   espejismo: {
     name: 'Espejismo',
     short: 'Finge una coincidencia y tienta al rival a un Chin',
-    long: 'Durante 2 segundos el rival ve en un montón el valor del otro. Si canta, es Chin mal cantado y se lleva los montones.',
+    long: 'Durante 2 segundos el rival ve en un montón el valor del otro. Si canta, es Chin mal cantado y se lleva los montones. Nadie le avisa que lo usaste: solo un destello rápido sobre la carta falsa la delata.',
   },
   barajar: {
     name: 'Barajar',
@@ -294,7 +304,7 @@ const powersEn: Record<PowerId, PowerText> = {
   espejismo: {
     name: 'Mirage',
     short: 'Fakes a match and tempts the rival into calling Chin',
-    long: 'For 2 seconds the rival sees one pile showing the value of the other. If they call, it is a wrong call and they take the piles.',
+    long: 'For 2 seconds the rival sees one pile showing the value of the other. If they call, it is a wrong call and they take the piles. Nobody tells them you used it: only a quick glint on the fake card gives it away.',
   },
   barajar: {
     name: 'Shuffle',
