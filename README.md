@@ -45,3 +45,9 @@ Otros comandos:
 - `main`: lo que está publicado. Cada cambio que llega acá se publica en GitHub Pages.
 - `develop`: donde se junta el trabajo. Los cambios entran por pull request y, cuando están
   probados, se pasan de `develop` a `main`.
+
+## Créditos
+
+Las siluetas de los palos y de los power ups son de [game-icons.net](https://game-icons.net), de Lorc,
+Delapouite y colaboradores, con licencia [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+Están copiadas en `src/ui/icons.ts`, con el nombre original de cada una.

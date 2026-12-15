@@ -115,15 +115,15 @@
   function lift(_: Element): TransitionConfig {
     return { duration: 520, easing: cubicOut, css: (t, u) => `opacity: ${t}; scale: ${1 + u * 0.3}` };
   }
-  const PUFFS = [
-    { x: 2, y: 30, s: 1.1, d: 4.6 },
-    { x: 24, y: 72, s: 1.3, d: 5.8 },
-    { x: 40, y: 22, s: 1, d: 3.9 },
-    { x: 58, y: 66, s: 1.25, d: 5.1 },
-    { x: 76, y: 28, s: 1.15, d: 4.3 },
-    { x: 98, y: 70, s: 1.05, d: 6.2 },
-    { x: 50, y: 48, s: 1.5, d: 7 },
-  ];
+  /**
+   * Textura de humo: ruido fractal convertido en transparencia, que se repite sin costura.
+   * El navegador la dibuja una sola vez; la niebla se mueve desplazando la imagen, no recalculándola.
+   */
+  const smoke = (seed: number, freq: string, gain: number, cut: number) =>
+    `url("data:image/svg+xml,${encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320"><filter id="f" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="${freq}" numOctaves="4" seed="${seed}" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.9  0 0 0 0 0.94  0 0 0 0 0.98  ${gain} 0 0 0 ${cut}"/></filter><rect width="100%" height="100%" filter="url(#f)"/></svg>`,
+    )}")`;
+  const SMOKE = [smoke(4, '0.005 0.011', 2.3, -0.8), smoke(11, '0.009 0.018', 1.9, -0.72), smoke(23, '0.016 0.028', 1.5, -0.62)];
 
   $effect(() => {
     const r = session.rejected;
@@ -290,9 +290,7 @@
 
 {#snippet fogbank()}
   <div class="fogbank" in:fade|global={{ duration: 200 }} out:lift|global>
-    {#each PUFFS as p, k}
-      <i style:--x="{p.x}%" style:--y="{p.y}%" style:--s={p.s} style:--d="{p.d}s" style:--from={k % 2 ? 1 : -1}></i>
-    {/each}
+    {#each SMOKE as img, k}<i style:background-image={img} style:--k={k}></i>{/each}
   </div>
 {/snippet}
 {#snippet cage()}
@@ -821,37 +819,36 @@
   /* Niebla del Lobby: un banco de bruma que entra por los costados y queda flotando sobre la mano. */
   .fogbank {
     position: absolute;
-    inset: calc(var(--cw) * -0.2) calc(var(--cw) * -0.3);
+    inset: calc(var(--cw) * -0.55) calc(var(--cw) * -0.9);
     z-index: 6;
+    overflow: hidden;
     pointer-events: none;
+    -webkit-mask: radial-gradient(closest-side, #000 45%, transparent);
+    mask: radial-gradient(closest-side, #000 45%, transparent);
+    animation: roll 0.7s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
   }
+  /* Tres capas de humo a distinta velocidad y sentido: la del fondo es lenta y densa, la de arriba fina y rápida. */
   .fogbank i {
     position: absolute;
-    left: var(--x);
-    top: var(--y);
-    width: calc(var(--cw) * 1.7);
-    height: calc(var(--cw) * 1);
-    margin: calc(var(--cw) * -0.5) calc(var(--cw) * -0.85);
-    border-radius: 50%;
-    background: radial-gradient(closest-side, rgba(232, 240, 247, 0.85), rgba(169, 198, 224, 0.45) 55%, transparent);
-    filter: blur(calc(var(--u) * 0.5));
-    scale: var(--s);
-    animation:
-      roll 0.55s cubic-bezier(0.2, 0.8, 0.3, 1) backwards,
-      drift var(--d) ease-in-out infinite alternate;
+    top: 0;
+    left: 0;
+    width: 200%;
+    height: 100%;
+    background-size: 50% 100%;
+    animation: drift calc(16s - var(--k) * 4s) linear infinite;
+  }
+  .fogbank i:nth-child(2) {
+    animation-direction: reverse;
   }
   @keyframes roll {
     from {
       opacity: 0;
-      translate: calc(var(--cw) * 2.2 * var(--from)) 0;
+      scale: 1.6 0.6;
     }
   }
   @keyframes drift {
-    from {
-      transform: translate(calc(var(--cw) * -0.18), calc(var(--cw) * 0.04));
-    }
     to {
-      transform: translate(calc(var(--cw) * 0.18), calc(var(--cw) * -0.06)) scale(1.12);
+      transform: translateX(-50%);
     }
   }
   /* Cerrojo: una reja que cae de golpe sobre la mano. */
@@ -1642,6 +1639,7 @@
     .beat,
     .rays,
     .fogbank i,
+    .fogbank,
     .center.eye::after,
     .center.haze::after,
     .center.haze .pile,
