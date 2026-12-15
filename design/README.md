@@ -4,21 +4,42 @@ Todo lo visual del juego, en un solo lugar, listo para llevar a Figma.
 
 ## Qué hay
 
+- `figma-plugin/`: un plugin de Figma que arma todo el sistema de diseño en un archivo, editable.
 - `figma/cartas.svg`: las 48 cartas, el comodín, el reverso y el mazo.
 - `figma/componentes.svg`: colores, tipografías, botones, placas, palos y power ups.
 - `figma/carta-*.svg`: algunas cartas sueltas.
-- `pantallas/`: capturas (JPG) de inicio, rivales, preparación y mesa, en escritorio (1440 × 810) y
-  celular (390 × 844).
+- `pantallas/`: capturas (JPG, al doble de resolución) de las 13 pantallas y estados del juego, en escritorio
+  (1440 × 810) y celular (390 × 844): inicio, power ups, detalle de power up, opciones, ajustes, reglas,
+  rivales, preparación, cuenta regresiva, mesa, pausa, confirmar salida y Chin.
 
 ## Cómo llevarlo a Figma
 
-1. Abrir el archivo de Figma.
-2. Arrastrar `cartas.svg` y `componentes.svg` al lienzo. Entran como vectores y textos editables,
-   con cada carta en su propio grupo (`Carta Oro 7`, `Carta Comodín`, etc.).
-3. Arrastrar las capturas de `pantallas/` como referencia para armar los marcos.
+El plugin arma el archivo entero con piezas de Figma de verdad (variables, estilos y componentes), no con
+imágenes pegadas. Se corre una vez, desde la app de escritorio de Figma:
+
+1. Abrir el archivo de Figma donde va el diseño (puede estar vacío).
+2. Menú **Plugins → Development → Import plugin from manifest…** y elegir `design/figma-plugin/manifest.json`.
+3. Menú **Plugins → Development → CHIN Grand Hotel · Armar diseño**.
+4. En la ventana del plugin, elegir todos los JPG de `design/pantallas` (es opcional) y tocar **Armar todo**.
+
+Volver a correrlo rehace todo: borra lo que hay en las páginas que arma y vuelve a crearlo.
+
+Qué queda en el archivo:
+
+| Página | Contenido |
+| --- | --- |
+| Portada | Logo, abanico de cartas e índice |
+| Fundamentos | Colección de variables "CHIN · Colores" (34 colores), estilos de degradé, sombras, estilos de texto de escritorio y celular, medidas |
+| Cartas | Piezas (marco, reverso, filetes, marcas, 9 palos) y las cartas: un componente por palo con la variante "Valor" (1 a 12), más comodín, reverso, mazo (con la cantidad como propiedad) y lugar vacío. Cambiar una pieza cambia todas las cartas |
+| Componentes | Botón (tamaño × estado, con el texto como propiedad), botón Chin, placas, pausa, tecla, los 8 power ups, ficha de power up, panel, campo de texto, selector, deslizador, avatar, estrellas, ficha de rival y fondo de pantalla |
+| Pantallas · Escritorio / Celular | Un marco por pantalla, con la captura de fondo para dibujar encima |
+| Animaciones | La tabla de movimientos de abajo |
 
 Las tipografías son Limelight (títulos) y Josefin Sans (números y textos). Las dos están en Google
 Fonts, así que Figma las reconoce sin instalar nada.
+
+Para llevar solo los dibujos sin plugin, alcanza con arrastrar `cartas.svg` y `componentes.svg` al lienzo:
+entran como vectores y textos editables, con cada carta en su propio grupo.
 
 ## Animaciones
 
