@@ -62,15 +62,30 @@ export function canPlay(card: Card, pile: Card[]): boolean {
   return needed === null || needed.includes(card.v);
 }
 
+/** Cartas que debe haber entre los dos montones para que un Chin valga. */
+export const CHIN_MIN_CARDS = 4;
+
+/** Con los montones recién abiertos todavía no se puede cantar Chin. */
+export const chinOpen = (state: GameState) =>
+  state.piles[0].length + state.piles[1].length >= CHIN_MIN_CARDS;
+
 export function isChin(state: GameState): boolean {
   const a = state.piles[0].at(-1);
   const b = state.piles[1].at(-1);
-  return !!a && !!b && !isJoker(a) && !isJoker(b) && a.v === b.v;
+  return chinOpen(state) && !!a && !!b && !isJoker(a) && !isJoker(b) && a.v === b.v;
+}
+
+/** Dos posiciones de la mano se pueden apilar si muestran el mismo valor (los comodines no). */
+export function canStack(pl: PlayerState, from: number, to: number): boolean {
+  const a = pl.hand[from];
+  const b = pl.hand[to];
+  return from !== to && !!a && !!b && !isJoker(a) && a.v === b.v;
 }
 
 export const other = (p: PlayerIndex): PlayerIndex => (p === 0 ? 1 : 0);
 
-export const handCount = (pl: PlayerState) => pl.hand.filter(Boolean).length;
+export const handCount = (pl: PlayerState) =>
+  pl.hand.filter(Boolean).length + pl.under.reduce((n, u) => n + u.length, 0);
 export const cardCount = (pl: PlayerState) => handCount(pl) + pl.deck.length;
 
 export function hasPlay(state: GameState, p: PlayerIndex): boolean {
@@ -94,7 +109,7 @@ export function visibleTops(state: GameState, viewer: PlayerIndex): (Card | unde
   if (!m || state.t >= m.until || state.phase !== 'playing') return tops;
   const real = tops[m.pile];
   const src = tops[m.pile === 0 ? 1 : 0];
-  if (!real || !src || isJoker(src) || isChin(state)) return tops;
+  if (!real || !src || isJoker(src) || isChin(state) || !chinOpen(state)) return tops;
   const suits = ['oro', 'copa', 'espada', 'basto'] as const;
   const s = suits[(suits.indexOf(src.s as (typeof suits)[number]) + 1 + m.pile) % 4];
   tops[m.pile] = { id: -1 - m.pile, v: src.v, s };

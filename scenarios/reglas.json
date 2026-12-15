@@ -279,5 +279,136 @@
       { "t": 20, "type": "play", "p": 1, "slot": 0, "pile": 0 }
     ],
     "expect": { "events": ["play", "win", "reject:phase"], "phase": "over", "winner": 0 }
+  },
+  {
+    "name": "apilar: dos cartas del mismo valor se juntan y el hueco se repone",
+    "options": { "powerUps": false, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["10o", "10c", "1e", "2b"], "deck": ["5o", "9c"] },
+        { "hand": ["4o", "4c", "4e", "4b"], "deck": ["6o"] }
+      ],
+      "piles": [["7c"], ["11o"]]
+    },
+    "commands": [{ "t": 10, "type": "stack", "p": 0, "from": 0, "to": 1 }],
+    "expect": {
+      "events": ["stack", "draw"],
+      "hands": [["9c", "10o", "1e", "2b"], ["4o", "4c", "4e", "4b"]],
+      "stacks": [[1, 2, 1, 1], [1, 1, 1, 1]],
+      "deckSizes": [1, 1]
+    }
+  },
+  {
+    "name": "apilar: valores distintos o comodines no se apilan",
+    "options": { "powerUps": false, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["10o", "9c", "J", "J"], "deck": ["5o"] },
+        { "hand": ["4o", "4c", "4e", "4b"], "deck": ["6o"] }
+      ],
+      "piles": [["7c"], ["2o"]]
+    },
+    "commands": [
+      { "t": 10, "type": "stack", "p": 0, "from": 0, "to": 1 },
+      { "t": 20, "type": "stack", "p": 0, "from": 2, "to": 3 },
+      { "t": 30, "type": "stack", "p": 0, "from": 0, "to": 0 }
+    ],
+    "expect": {
+      "events": ["reject:no-fit", "reject:no-fit", "reject:no-fit"],
+      "stacks": [[1, 1, 1, 1], [1, 1, 1, 1]],
+      "deckSizes": [1, 1]
+    }
+  },
+  {
+    "name": "apilar: las cartas apiladas se tiran de a una y el hueco recién se repone al vaciarse",
+    "options": { "powerUps": false, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["10o", "3c", "1e", "2b"], "under": [["10c"]], "deck": ["5o", "6c"] },
+        { "hand": ["4o", "4c", "4e", "4b"], "deck": ["6o"] }
+      ],
+      "piles": [["9c"], ["11o"]]
+    },
+    "commands": [
+      { "t": 10, "type": "play", "p": 0, "slot": 0, "pile": 0 },
+      { "t": 20, "type": "play", "p": 0, "slot": 0, "pile": 0 },
+      { "t": 30, "type": "play", "p": 0, "slot": 0, "pile": 1 }
+    ],
+    "expect": {
+      "events": ["play", "reject:no-fit", "play", "draw"],
+      "tops": ["10o", "10c"],
+      "hands": [["6c", "3c", "1e", "2b"], ["4o", "4c", "4e", "4b"]],
+      "deckSizes": [1, 1]
+    }
+  },
+  {
+    "name": "apilar: en reposición manual deja un hueco para reponer desde el mazo",
+    "options": { "powerUps": false, "refill": "manual" },
+    "setup": {
+      "players": [
+        { "hand": ["10o", "10c", "1e", "2b"], "deck": ["5o", "9c"] },
+        { "hand": ["4o", "4c", "4e", "4b"], "deck": ["6o"] }
+      ],
+      "piles": [["7c"], ["11o"]]
+    },
+    "commands": [
+      { "t": 10, "type": "stack", "p": 0, "from": 1, "to": 0 },
+      { "t": 20, "type": "draw", "p": 0 }
+    ],
+    "expect": {
+      "events": ["stack", "draw"],
+      "hands": [["10c", "9c", "1e", "2b"], ["4o", "4c", "4e", "4b"]],
+      "stacks": [[2, 1, 1, 1], [1, 1, 1, 1]],
+      "deckSizes": [1, 1]
+    }
+  },
+  {
+    "name": "victoria: las cartas apiladas cuentan como cartas en mano",
+    "options": { "powerUps": false, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["8o", null, null, null], "under": [["8c"]], "deck": [] },
+        { "hand": ["4o", "4c", "4e", "4b"], "deck": ["6o"] }
+      ],
+      "piles": [["7c"], ["9o"]]
+    },
+    "commands": [
+      { "t": 10, "type": "play", "p": 0, "slot": 0, "pile": 0 },
+      { "t": 20, "type": "play", "p": 0, "slot": 0, "pile": 1 }
+    ],
+    "expect": { "events": ["play", "play", "win"], "phase": "over", "winner": 0 }
+  },
+  {
+    "name": "chin: con menos de 4 cartas entre los dos montones no vale y es mal cantado",
+    "options": { "powerUps": false, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["2o", "2c", "2e", "2b"], "deck": ["5o", "5c"] },
+        { "hand": ["4o", "4c", "4e", "4b"], "deck": ["6o", "6c"] }
+      ],
+      "piles": [["10c"], ["10e"]]
+    },
+    "commands": [
+      { "t": 10, "type": "chin", "p": 0 },
+      { "t": 3000, "type": "tick" }
+    ],
+    "expect": { "events": ["chin", "take", "flip"], "deckSizes": [3, 1], "pileSizes": [1, 1] }
+  },
+  {
+    "name": "chin: tras un bloqueo sobre los montones iniciales ya hay 4 cartas y vale",
+    "options": { "powerUps": false, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["2o", "2c", "2e", "2b"], "deck": ["5o", "10o"] },
+        { "hand": ["4o", "4c", "4e", "4b"], "deck": ["6o", "10b"] }
+      ],
+      "piles": [["7c"], ["8e"]]
+    },
+    "commands": [
+      { "t": 10, "type": "tick" },
+      { "t": 3100, "type": "chin", "p": 0 },
+      { "t": 6000, "type": "tick" }
+    ],
+    "expect": { "events": ["stall", "flip", "stall", "chin", "take", "flip"], "deckSizes": [0, 4], "pileSizes": [1, 1] }
   }
 ]
