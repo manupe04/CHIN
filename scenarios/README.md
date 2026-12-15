@@ -1,0 +1,25 @@
+# Escenarios de reglas
+
+Cada archivo `.json` de esta carpeta es una lista de escenarios que cualquier implementación
+del motor debe cumplir, sin importar el lenguaje (ver `docs/adr/0001`).
+
+Un escenario tiene:
+
+- `name`: qué regla verifica.
+- `options`: `{ "powerUps": bool, "refill": "auto" | "manual" }`.
+- `setup`: la mesa inicial, ya en juego en `t = 0`.
+  - `players`: dos jugadores con `hand` (4 posiciones, `null` para un hueco), `deck` (el tope
+    es el último) y opcionalmente `powers` y `shield`.
+  - `piles`: los dos montones (el tope es el último).
+- `commands`: comandos en orden, con `t` en milisegundos y `p` el jugador (0 o 1).
+- `expect`: lo que debe cumplirse al final. Todos los campos son opcionales.
+  - `events`: tipos de evento emitidos, en orden (`reject:<motivo>` para los rechazos).
+    Los eventos `stall` solo se comparan si el escenario espera alguno.
+  - `tops`: carta de arriba de cada montón.
+  - `hands`, `deckSizes`, `pileSizes`, `phase`, `winner`, `shields`.
+
+Notación de cartas: valor más inicial del palo (`7o` oro, `7c` copa, `7e` espada, `7b` basto) y
+`J` para el comodín.
+
+Tiempos del motor: pausa de Chin 2400 ms, bloqueo 3000 ms, Cerrojo y Niebla 3000 ms,
+Espejismo 2000 ms, Ojo del Croupier 10000 ms.

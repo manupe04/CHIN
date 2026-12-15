@@ -1,0 +1,283 @@
+[
+  {
+    "name": "jugada: valor inmediato mayor",
+    "options": { "powerUps": false, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["8o", "2c", "2e", "2b"], "deck": ["5o", "9c"] },
+        { "hand": ["4o", "4c", "4e", "4b"], "deck": ["6o"] }
+      ],
+      "piles": [["7c"], ["11o"]]
+    },
+    "commands": [{ "t": 10, "type": "play", "p": 0, "slot": 0, "pile": 0 }],
+    "expect": {
+      "events": ["play", "draw"],
+      "tops": ["8o", "11o"],
+      "hands": [["9c", "2c", "2e", "2b"], ["4o", "4c", "4e", "4b"]],
+      "deckSizes": [1, 1]
+    }
+  },
+  {
+    "name": "jugada: un valor que no es inmediato se rechaza",
+    "options": { "powerUps": false, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["9o", "2c", "2e", "2b"], "deck": ["5o"] },
+        { "hand": ["4o", "4c", "4e", "4b"], "deck": ["6o"] }
+      ],
+      "piles": [["7c"], ["11o"]]
+    },
+    "commands": [{ "t": 10, "type": "play", "p": 0, "slot": 0, "pile": 0 }],
+    "expect": { "events": ["reject:no-fit"], "tops": ["7c", "11o"], "deckSizes": [1, 1] }
+  },
+  {
+    "name": "regla circular: el 12 va sobre el 1 y el 1 sobre el 12",
+    "options": { "powerUps": false, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["12o", "1c", "5e", "5b"], "deck": ["5o", "5c"] },
+        { "hand": ["8o", "8c", "8e", "8b"], "deck": ["6o"] }
+      ],
+      "piles": [["1e"], ["12b"]]
+    },
+    "commands": [
+      { "t": 10, "type": "play", "p": 0, "slot": 0, "pile": 0 },
+      { "t": 20, "type": "play", "p": 0, "slot": 1, "pile": 1 }
+    ],
+    "expect": { "events": ["play", "draw", "play", "draw"], "tops": ["12o", "1c"] }
+  },
+  {
+    "name": "carrera: el primero válido gana y el segundo se rechaza",
+    "options": { "powerUps": false, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["8o", "2c", "2e", "2b"], "deck": ["2o"] },
+        { "hand": ["8c", "4c", "4e", "4b"], "deck": ["4o"] }
+      ],
+      "piles": [["7c"], ["11o"]]
+    },
+    "commands": [
+      { "t": 100, "type": "play", "p": 1, "slot": 0, "pile": 0 },
+      { "t": 101, "type": "play", "p": 0, "slot": 0, "pile": 0 }
+    ],
+    "expect": {
+      "events": ["play", "draw", "reject:no-fit"],
+      "tops": ["8c", "11o"],
+      "hands": [["8o", "2c", "2e", "2b"], ["4o", "4c", "4e", "4b"]]
+    }
+  },
+  {
+    "name": "comodín: salta un valor (sobre un 8 exige 6 o 10, no 7 ni 9 ni 8)",
+    "options": { "powerUps": false, "refill": "manual" },
+    "setup": {
+      "players": [
+        { "hand": ["J", "9c", "8e", "10b"], "deck": ["2o"] },
+        { "hand": ["7c", "4c", "4e", "4b"], "deck": ["4o"] }
+      ],
+      "piles": [["8c"], ["2e"]]
+    },
+    "commands": [
+      { "t": 10, "type": "play", "p": 0, "slot": 0, "pile": 0 },
+      { "t": 20, "type": "play", "p": 0, "slot": 1, "pile": 0 },
+      { "t": 30, "type": "play", "p": 1, "slot": 0, "pile": 0 },
+      { "t": 40, "type": "play", "p": 0, "slot": 2, "pile": 0 },
+      { "t": 50, "type": "play", "p": 0, "slot": 3, "pile": 0 }
+    ],
+    "expect": {
+      "events": ["play", "reject:no-fit", "reject:no-fit", "reject:no-fit", "play"],
+      "tops": ["10b", "2e"]
+    }
+  },
+  {
+    "name": "comodín: con regla circular, sobre un 1 exige 11 o 3",
+    "options": { "powerUps": false, "refill": "manual" },
+    "setup": {
+      "players": [
+        { "hand": ["J", "12c", "11e", "5b"], "deck": ["2o"] },
+        { "hand": ["6c", "6o", "6e", "6b"], "deck": ["4o"] }
+      ],
+      "piles": [["1c"], ["8e"]]
+    },
+    "commands": [
+      { "t": 10, "type": "play", "p": 0, "slot": 0, "pile": 0 },
+      { "t": 20, "type": "play", "p": 0, "slot": 1, "pile": 0 },
+      { "t": 30, "type": "play", "p": 0, "slot": 2, "pile": 0 }
+    ],
+    "expect": { "events": ["play", "reject:no-fit", "play"], "tops": ["11e", "8e"] }
+  },
+  {
+    "name": "comodín: no se tira sobre otro comodín",
+    "options": { "powerUps": false, "refill": "manual" },
+    "setup": {
+      "players": [
+        { "hand": ["J", "2c", "2e", "2b"], "deck": ["2o"] },
+        { "hand": ["6c", "6o", "6e", "6b"], "deck": ["4o"] }
+      ],
+      "piles": [["5c", "J"], ["9e"]]
+    },
+    "commands": [{ "t": 10, "type": "play", "p": 0, "slot": 0, "pile": 0 }],
+    "expect": { "events": ["reject:no-fit"], "pileSizes": [2, 1] }
+  },
+  {
+    "name": "comodín: como primera carta de un montón acepta cualquier carta numerada",
+    "options": { "powerUps": false, "refill": "manual" },
+    "setup": {
+      "players": [
+        { "hand": ["9o", "2c", "2e", "2b"], "deck": ["2o"] },
+        { "hand": ["6c", "6o", "6e", "6b"], "deck": ["4o"] }
+      ],
+      "piles": [["J"], ["4e"]]
+    },
+    "commands": [{ "t": 10, "type": "play", "p": 0, "slot": 0, "pile": 0 }],
+    "expect": { "events": ["play"], "tops": ["9o", "4e"] }
+  },
+  {
+    "name": "comodín: un montón con comodín arriba no da Chin aunque valga lo mismo",
+    "options": { "powerUps": false, "refill": "manual" },
+    "setup": {
+      "players": [
+        { "hand": ["2o", "2c", "2e", "2b"], "deck": ["3o"] },
+        { "hand": ["4c", "4o", "4e", "4b"], "deck": ["5o"] }
+      ],
+      "piles": [["7c", "J"], ["8e"]]
+    },
+    "commands": [
+      { "t": 10, "type": "chin", "p": 0 },
+      { "t": 3000, "type": "tick" }
+    ],
+    "expect": {
+      "events": ["chin", "take", "flip"],
+      "deckSizes": [3, 0],
+      "pileSizes": [1, 1],
+      "phase": "playing"
+    }
+  },
+  {
+    "name": "chin: el primero en cantar gana y el rival se lleva los montones",
+    "options": { "powerUps": false, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["2o", "2c", "2e", "2b"], "deck": ["3o", "3c"] },
+        { "hand": ["4c", "4o", "4e", "4b"], "deck": ["5o", "5c"] }
+      ],
+      "piles": [["9c", "8c", "7c"], ["6e", "7e"]]
+    },
+    "commands": [
+      { "t": 500, "type": "chin", "p": 0 },
+      { "t": 501, "type": "chin", "p": 1 },
+      { "t": 3000, "type": "tick" }
+    ],
+    "expect": {
+      "events": ["chin", "reject:phase", "take", "flip"],
+      "deckSizes": [1, 6],
+      "pileSizes": [1, 1],
+      "phase": "playing"
+    }
+  },
+  {
+    "name": "chin mal cantado: quien canta se lleva los montones",
+    "options": { "powerUps": false, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["2o", "2c", "2e", "2b"], "deck": ["3o", "3c"] },
+        { "hand": ["4c", "4o", "4e", "4b"], "deck": ["5o", "5c"] }
+      ],
+      "piles": [["9c", "8c"], ["6e", "7e"]]
+    },
+    "commands": [
+      { "t": 500, "type": "chin", "p": 1 },
+      { "t": 3000, "type": "tick" }
+    ],
+    "expect": { "events": ["chin", "take", "flip"], "deckSizes": [1, 5], "pileSizes": [1, 1] }
+  },
+  {
+    "name": "bloqueo: si nadie puede jugar, tras la cuenta ambos voltean una carta",
+    "options": { "powerUps": false, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["2o", "2c", "2e", "2b"], "deck": ["9o", "3c"] },
+        { "hand": ["4c", "4o", "4e", "4b"], "deck": ["5o", "6c"] }
+      ],
+      "piles": [["7c"], ["8e"]]
+    },
+    "commands": [
+      { "t": 1, "type": "tick" },
+      { "t": 2999, "type": "play", "p": 0, "slot": 0, "pile": 0 },
+      { "t": 3100, "type": "tick" }
+    ],
+    "expect": {
+      "events": ["stall", "reject:no-fit", "flip"],
+      "tops": ["3c", "6c"],
+      "deckSizes": [1, 1]
+    }
+  },
+  {
+    "name": "bloqueo: si un jugador no tiene mazo, el otro voltea las dos cartas",
+    "options": { "powerUps": false, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["2o", "2c", "2e", "2b"], "deck": [] },
+        { "hand": ["3c", "3o", "3e", "3b"], "deck": ["5o", "9c", "4c"] }
+      ],
+      "piles": [["7c"], ["8e"]]
+    },
+    "commands": [
+      { "t": 1, "type": "tick" },
+      { "t": 3100, "type": "tick" }
+    ],
+    "expect": { "events": ["stall", "flip"], "tops": ["4c", "9c"], "deckSizes": [0, 1] }
+  },
+  {
+    "name": "bloqueo: si ninguno tiene mazo, cada uno recicla lo de abajo de un montón",
+    "options": { "powerUps": false, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["2o", "2c", "2e", "2b"], "deck": [] },
+        { "hand": ["3c", "3o", "3e", "3b"], "deck": [] }
+      ],
+      "piles": [["1o", "1e", "7c"], ["11o", "11e", "8e"]]
+    },
+    "commands": [
+      { "t": 1, "type": "tick" },
+      { "t": 3100, "type": "tick" }
+    ],
+    "expect": { "events": ["stall", "flip"], "deckSizes": [1, 1], "pileSizes": [2, 2] }
+  },
+  {
+    "name": "reposición manual: jugar deja un hueco y hay que reponer desde el mazo",
+    "options": { "powerUps": false, "refill": "manual" },
+    "setup": {
+      "players": [
+        { "hand": ["8o", "2c", "2e", "2b"], "deck": ["5o", "9c"] },
+        { "hand": ["4o", "4c", "4e", "4b"], "deck": ["6o"] }
+      ],
+      "piles": [["7c"], ["11o"]]
+    },
+    "commands": [
+      { "t": 10, "type": "play", "p": 0, "slot": 0, "pile": 0 },
+      { "t": 20, "type": "draw", "p": 0 },
+      { "t": 30, "type": "draw", "p": 0 }
+    ],
+    "expect": {
+      "events": ["play", "draw", "reject:no-draw"],
+      "hands": [["9c", "2c", "2e", "2b"], ["4o", "4c", "4e", "4b"]],
+      "deckSizes": [1, 1]
+    }
+  },
+  {
+    "name": "victoria: gana quien se queda sin cartas en mano y mazo",
+    "options": { "powerUps": false, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["8o", null, null, null], "deck": [] },
+        { "hand": ["4o", "4c", "4e", "4b"], "deck": ["6o"] }
+      ],
+      "piles": [["7c"], ["11o"]]
+    },
+    "commands": [
+      { "t": 10, "type": "play", "p": 0, "slot": 0, "pile": 0 },
+      { "t": 20, "type": "play", "p": 1, "slot": 0, "pile": 0 }
+    ],
+    "expect": { "events": ["play", "win", "reject:phase"], "phase": "over", "winner": 0 }
+  }
+]

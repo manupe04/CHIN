@@ -1,0 +1,145 @@
+[
+  {
+    "name": "estocada: el rival recibe el montón más grande menos la carta de arriba",
+    "options": { "powerUps": true, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["2o", "2c", "2e", "2b"], "deck": ["3o"], "powers": ["estocada"] },
+        { "hand": ["4c", "4o", "4e", "4b"], "deck": ["5o"] }
+      ],
+      "piles": [["9c", "8c"], ["6e", "7e", "8e", "9e"]]
+    },
+    "commands": [
+      { "t": 10, "type": "power", "p": 0, "index": 0 },
+      { "t": 20, "type": "power", "p": 0, "index": 0 }
+    ],
+    "expect": {
+      "events": ["power", "take", "reject:no-power"],
+      "pileSizes": [2, 1],
+      "tops": ["8c", "9e"],
+      "deckSizes": [1, 4]
+    }
+  },
+  {
+    "name": "escudo: anula la estocada y se consume",
+    "options": { "powerUps": true, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["2o", "2c", "2e", "2b"], "deck": ["3o"], "powers": ["estocada"] },
+        { "hand": ["4c", "4o", "4e", "4b"], "deck": ["5o"], "powers": ["escudo"] }
+      ],
+      "piles": [["9c", "8c"], ["6e", "7e", "8e", "9e"]]
+    },
+    "commands": [
+      { "t": 10, "type": "power", "p": 1, "index": 0 },
+      { "t": 20, "type": "power", "p": 0, "index": 0 }
+    ],
+    "expect": {
+      "events": ["power", "power"],
+      "pileSizes": [2, 4],
+      "deckSizes": [1, 1],
+      "shields": [false, false]
+    }
+  },
+  {
+    "name": "escudo: anula un Chin perdido y los montones salen del juego",
+    "options": { "powerUps": true, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["2o", "2c", "2e", "2b"], "deck": ["3o", "3c"] },
+        { "hand": ["4c", "4o", "4e", "4b"], "deck": ["5o", "5c"], "shield": true }
+      ],
+      "piles": [["9c", "8c", "7c"], ["6e", "7e"]]
+    },
+    "commands": [
+      { "t": 500, "type": "chin", "p": 0 },
+      { "t": 3000, "type": "tick" }
+    ],
+    "expect": {
+      "events": ["chin", "flip"],
+      "deckSizes": [1, 1],
+      "pileSizes": [1, 1],
+      "shields": [false, false]
+    }
+  },
+  {
+    "name": "escudo: no protege del Chin mal cantado propio",
+    "options": { "powerUps": true, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["2o", "2c", "2e", "2b"], "deck": ["3o", "3c"], "shield": true },
+        { "hand": ["4c", "4o", "4e", "4b"], "deck": ["5o", "5c"] }
+      ],
+      "piles": [["9c", "8c"], ["6e", "7e"]]
+    },
+    "commands": [
+      { "t": 500, "type": "chin", "p": 0 },
+      { "t": 3000, "type": "tick" }
+    ],
+    "expect": { "events": ["chin", "take", "flip"], "deckSizes": [5, 1], "shields": [true, false] }
+  },
+  {
+    "name": "cerrojo: el rival no puede tirar durante 3 segundos, pero sí cantar Chin",
+    "options": { "powerUps": true, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["2o", "2c", "2e", "2b"], "deck": ["3o"], "powers": ["cerrojo"] },
+        { "hand": ["8c", "4o", "4e", "4b"], "deck": ["5o", "5c"] }
+      ],
+      "piles": [["7c"], ["11e"]]
+    },
+    "commands": [
+      { "t": 100, "type": "power", "p": 0, "index": 0 },
+      { "t": 200, "type": "play", "p": 1, "slot": 0, "pile": 0 },
+      { "t": 3100, "type": "play", "p": 1, "slot": 0, "pile": 0 }
+    ],
+    "expect": { "events": ["power", "reject:locked", "play", "draw"], "tops": ["8c", "11e"] }
+  },
+  {
+    "name": "servicio express: repone todos los huecos de la mano de una vez",
+    "options": { "powerUps": true, "refill": "manual" },
+    "setup": {
+      "players": [
+        { "hand": ["2o", null, null, null], "deck": ["3o", "3c", "3e", "3b"], "powers": ["servicio"] },
+        { "hand": ["8c", "4o", "4e", "4b"], "deck": ["5o"] }
+      ],
+      "piles": [["7c"], ["11e"]]
+    },
+    "commands": [{ "t": 100, "type": "power", "p": 0, "index": 0 }],
+    "expect": {
+      "events": ["power", "draw", "draw", "draw"],
+      "hands": [["2o", "3b", "3e", "3c"], ["8c", "4o", "4e", "4b"]],
+      "deckSizes": [1, 1]
+    }
+  },
+  {
+    "name": "espejismo: tienta al rival a un Chin mal cantado",
+    "options": { "powerUps": true, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["2o", "2c", "2e", "2b"], "deck": ["3o"], "powers": ["espejismo"] },
+        { "hand": ["8c", "4o", "4e", "4b"], "deck": ["5o"] }
+      ],
+      "piles": [["7c", "6c"], ["11e"]]
+    },
+    "commands": [
+      { "t": 100, "type": "power", "p": 0, "index": 0 },
+      { "t": 900, "type": "chin", "p": 1 },
+      { "t": 4000, "type": "tick" }
+    ],
+    "expect": { "events": ["power", "chin", "take", "flip"], "deckSizes": [0, 3] }
+  },
+  {
+    "name": "power ups apagados: en partida clásica no se pueden usar",
+    "options": { "powerUps": false, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["2o", "2c", "2e", "2b"], "deck": ["3o"], "powers": ["cerrojo"] },
+        { "hand": ["8c", "4o", "4e", "4b"], "deck": ["5o"] }
+      ],
+      "piles": [["7c"], ["11e"]]
+    },
+    "commands": [{ "t": 100, "type": "power", "p": 0, "index": 0 }],
+    "expect": { "events": ["reject:no-power"] }
+  }
+]

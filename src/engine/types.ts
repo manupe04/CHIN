@@ -1,0 +1,103 @@
+export type Suit = 'oro' | 'copa' | 'espada' | 'basto' | 'comodin';
+
+/** Una carta. `v` es el valor (1 a 12); el comodín tiene `v` 0. */
+export interface Card {
+  id: number;
+  v: number;
+  s: Suit;
+}
+
+export type PowerId =
+  | 'estocada'
+  | 'escudo'
+  | 'ojo'
+  | 'cerrojo'
+  | 'servicio'
+  | 'niebla'
+  | 'espejismo'
+  | 'barajar';
+
+export const ALL_POWERS: PowerId[] = [
+  'estocada',
+  'escudo',
+  'ojo',
+  'cerrojo',
+  'servicio',
+  'niebla',
+  'espejismo',
+  'barajar',
+];
+
+export type PlayerIndex = 0 | 1;
+
+export interface PlayerState {
+  hand: (Card | null)[];
+  /** El tope del mazo es el final del arreglo. */
+  deck: Card[];
+  powers: { id: PowerId; used: boolean }[];
+  shield: boolean;
+  lockedUntil: number;
+  fogUntil: number;
+  eyeUntil: number;
+  /** Espejismo que este jugador está sufriendo: `pile` muestra el valor del otro montón. */
+  mirage: { until: number; pile: 0 | 1 } | null;
+}
+
+export interface Options {
+  powerUps: boolean;
+  refill: 'auto' | 'manual';
+}
+
+export type Phase = 'countdown' | 'playing' | 'chin' | 'over';
+
+export interface GameState {
+  rng: number;
+  t: number;
+  phase: Phase;
+  options: Options;
+  players: [PlayerState, PlayerState];
+  piles: [Card[], Card[]];
+  /** Momento en que termina la fase actual (cuenta regresiva o pausa de Chin). */
+  phaseUntil: number;
+  /** Momento en que se resuelve el bloqueo en curso; 0 si no hay bloqueo. */
+  stallUntil: number;
+  pendingChin: { taker: PlayerIndex; shielded: boolean } | null;
+  winner: PlayerIndex | null;
+}
+
+export type Command =
+  | { t: number; type: 'tick' }
+  | { t: number; type: 'play'; p: PlayerIndex; slot: number; pile: 0 | 1 }
+  | { t: number; type: 'draw'; p: PlayerIndex }
+  | { t: number; type: 'chin'; p: PlayerIndex }
+  | { t: number; type: 'power'; p: PlayerIndex; index: number };
+
+export type RejectReason =
+  | 'phase'
+  | 'locked'
+  | 'empty-slot'
+  | 'no-fit'
+  | 'no-draw'
+  | 'no-power'
+  | 'no-effect';
+
+export type GameEvent =
+  | { type: 'flip'; reason: 'start' | 'chin' | 'stall'; cards: (Card | null)[] }
+  | { type: 'play'; p: PlayerIndex; slot: number; pile: 0 | 1; card: Card }
+  | { type: 'draw'; p: PlayerIndex; slot: number; card: Card }
+  | { type: 'reject'; p: PlayerIndex; cmd: Command['type']; reason: RejectReason; slot?: number }
+  | { type: 'chin'; p: PlayerIndex; ok: boolean; taker: PlayerIndex; shielded: boolean }
+  | { type: 'take'; p: PlayerIndex; count: number; reason: 'chin' | 'estocada' }
+  | { type: 'stall' }
+  | { type: 'power'; p: PlayerIndex; id: PowerId; blocked: boolean }
+  | { type: 'win'; p: PlayerIndex };
+
+export const TIMING = {
+  countdown: 3000,
+  chinPause: 2400,
+  stall: 3000,
+  eye: 10000,
+  lock: 3000,
+  fog: 3000,
+  mirage: 2000,
+};
