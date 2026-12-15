@@ -56,9 +56,9 @@
     flex: none;
   }
   .btn.small {
-    width: calc(var(--u) * 22);
+    width: calc(var(--u) * 26);
     height: calc(var(--u) * 5.4);
-    font-size: calc(var(--u) * 2.1);
+    font-size: calc(var(--u) * 1.9);
   }
   svg {
     position: absolute;

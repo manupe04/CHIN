@@ -1,3 +1,5 @@
+<script lang="ts"></script>
+
 <!-- Dibujos compartidos por todas las cartas: se definen una vez y se reutilizan con <use>. -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>

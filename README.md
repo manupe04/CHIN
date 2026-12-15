@@ -1,0 +1,40 @@
+# CHIN Grand Hotel
+
+Juego de cartas de velocidad, uno contra uno y sin turnos, con baraja española. Esta primera
+versión se juega contra tres rivales controlados por la máquina y corre entera en el navegador,
+sin servidor.
+
+## Cómo correrlo
+
+```bash
+npm install
+npm run dev
+```
+
+Otros comandos:
+
+- `npm test`: corre los escenarios de reglas y las pruebas de los rivales.
+- `npm run check`: verifica los tipos.
+- `npm run build`: genera el sitio estático en `dist/`.
+
+## Controles
+
+| Acción | Teclado | Mouse o touch |
+| --- | --- | --- |
+| Elegir carta | `1` a `4` | Tocar la carta |
+| Tirar al montón izquierdo o derecho | `←` / `→` (o `A` / `D`) | Tocar el montón, o arrastrar la carta |
+| Cantar Chin | `Espacio` | Botón CHIN |
+| Power ups | `Q`, `W`, `E` | Tocar el power up |
+| Reponer (reposición manual) | `R` | Tocar tu mazo |
+| Pausa | `Esc` | Botón de pausa |
+
+## Cómo está armado
+
+- `src/engine`: el motor de reglas. Es puro y determinista: recibe comandos con marca de tiempo y
+  los resuelve en orden estricto, de modo que el primero válido gana. No conoce la pantalla.
+- `scenarios`: reglas escritas como casos en JSON, independientes del lenguaje. Son la referencia
+  para portar el motor (ver `docs/adr`).
+- `src/bot`: los rivales. Miran la mesa y emiten comandos, igual que el jugador.
+- `src/game`: une el motor con el reloj, el rival, el sonido y el historial.
+- `src/ui`: las pantallas, en Svelte.
+- `GLOSSARY.md`: el vocabulario del juego. `docs/adr`: las decisiones de arquitectura.
