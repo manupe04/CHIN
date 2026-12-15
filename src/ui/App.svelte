@@ -269,12 +269,15 @@
       {:else if screen === 'rules'}
         <h1 class="title display silver">{t.rules}</h1>
         <div class="panel rulesbox">
-          {#each t.rulesBody as [head, lines]}
-            <h2>{head}</h2>
-            <ul>
-              {#each lines as line}<li>{line}</li>{/each}
-            </ul>
-          {/each}
+          <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+          <div class="rulescroll" tabindex="0">
+            {#each t.rulesBody as [head, lines]}
+              <h2>{head}</h2>
+              <ul>
+                {#each lines as line}<li>{line}</li>{/each}
+              </ul>
+            {/each}
+          </div>
         </div>
         <Btn onclick={() => go('options')}>{t.back}</Btn>
       {/if}
@@ -737,14 +740,26 @@
   .gap {
     height: calc(var(--u) * 2);
   }
+  /* El marco queda quieto y el texto se desliza por dentro, sin pasar por detrás de las líneas doradas. */
   .rulesbox {
     width: calc(var(--u) * min(130, var(--sw) - 10));
     flex: 1;
     min-height: 0;
-    overflow-y: auto;
-    padding: calc(var(--u) * 3.5) calc(var(--u) * 5);
+    display: flex;
+    padding: calc(var(--u) * 1.8);
     line-height: 1.45;
     font-size: calc(var(--u) * 2.2);
+  }
+  .rulescroll {
+    --fade: calc(var(--u) * 2.5);
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--fade) calc(var(--u) * 3.2);
+    mask-image: linear-gradient(to bottom, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+    scrollbar-width: thin;
+    scrollbar-color: var(--gold-dim) transparent;
   }
   .rulesbox h2 {
     color: #e9e3a8;
@@ -757,6 +772,28 @@
   .rulesbox ul {
     margin: 0.2em 0 0;
     padding-left: 1.3em;
+  }
+
+  /* Preparación en horizontal: con los power ups a la vista hay que apretar todo para no salirse del marco. */
+  @media (orientation: landscape) {
+    .screen.prep {
+      gap: calc(var(--u) * 2.2);
+    }
+    .screen.prep .title {
+      font-size: calc(var(--u) * 5.5);
+      line-height: 1.1;
+    }
+    .screen.prep .prepbox {
+      gap: calc(var(--u) * 1.2);
+      padding: calc(var(--u) * 2.6) calc(var(--u) * 5);
+    }
+    .screen.prep .hint.head {
+      margin-top: calc(var(--u) * 0.4);
+    }
+    .screen.prep .ic {
+      width: calc(var(--u) * 6);
+      height: calc(var(--u) * 6);
+    }
   }
 
   @media (orientation: portrait) {
@@ -853,7 +890,6 @@
     }
     .rulesbox {
       font-size: calc(var(--u) * 3.3);
-      padding: calc(var(--u) * 4);
     }
   }
 </style>
