@@ -23,6 +23,18 @@ describe('rivales', () => {
     }
   });
 
+  it('dos rivales terminan una partida de 3 barajas', () => {
+    const g = createGame(5, { powerUps: true, refill: 'auto', decks: 3 });
+    expect(g.players.map(cardCount)).toEqual([75, 75]);
+    const bots = [new Bot(RIVALS[2], 0, seeded(1)), new Bot(RIVALS[1], 1, seeded(2))];
+    for (let t = 0; t < 3_600_000 && g.phase !== 'over'; t += 16) {
+      step(g, { t, type: 'tick' });
+      for (const b of bots) for (const cmd of b.update(g)) step(g, cmd);
+    }
+    expect(g.phase).toBe('over');
+    expect(cardCount(g.players[g.winner!])).toBe(0);
+  });
+
   it('Alistair le gana a Valentin la mayoría de las veces', () => {
     let wins = 0;
     for (let seed = 1; seed <= 20; seed++) {

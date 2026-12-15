@@ -25,6 +25,7 @@ Otros comandos:
 | Tirar al montón izquierdo o derecho | `←` / `→` (o `A` / `D`) | Tocar el montón, o arrastrar la carta |
 | Cantar Chin | `Espacio` | Botón CHIN |
 | Power ups | `Q`, `W`, `E` | Tocar el power up |
+| Apilar dos cartas iguales de la mano | `1`-`4` y después el número de la otra | Arrastrar una sobre la otra, o tocar una y después la otra |
 | Reponer (reposición manual) | `R` | Tocar tu mazo |
 | Pausa | `Esc` | Botón de pausa |
 
@@ -38,3 +39,9 @@ Otros comandos:
 - `src/game`: une el motor con el reloj, el rival, el sonido y el historial.
 - `src/ui`: las pantallas, en Svelte.
 - `GLOSSARY.md`: el vocabulario del juego. `docs/adr`: las decisiones de arquitectura.
+
+## Ramas
+
+- `main`: lo que está publicado. Cada cambio que llega acá se publica en GitHub Pages.
+- `develop`: donde se junta el trabajo. Los cambios entran por pull request y, cuando están
+  probados, se pasan de `develop` a `main`.

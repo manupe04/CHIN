@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createGame, step } from './game';
-import { cardCount } from './rules';
+import { cardCount, deckCount } from './rules';
 import type { Card, Command, GameEvent, GameState, PlayerState, PowerId, Suit } from './types';
 
 const SUITS: Record<string, Suit> = { o: 'oro', c: 'copa', e: 'espada', b: 'basto' };
@@ -17,6 +17,7 @@ const show = (c: Card | null | undefined) => (!c ? null : c.v === 0 ? 'J' : `${c
 
 interface PlayerSetup {
   hand: (string | null)[];
+  under?: string[][];
   deck: string[];
   powers?: PowerId[];
   shield?: boolean;
@@ -33,6 +34,7 @@ function build(sc: Scenario): GameState {
   nextId = 1;
   const player = (p: PlayerSetup): PlayerState => ({
     hand: p.hand.map(parse),
+    under: p.hand.map((_, i) => (p.under?.[i] ?? []).map((c) => parse(c)!)),
     deck: p.deck.map((c) => parse(c)!),
     powers: (p.powers ?? []).map((id) => ({ id, used: false })),
     shield: !!p.shield,
@@ -71,6 +73,7 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith('.json'))) {
             .filter((e) => e !== 'stall' || wantsStall),
           tops: state.piles.map((p) => show(p.at(-1))),
           hands: state.players.map((p) => p.hand.map(show)),
+          stacks: state.players.map((p) => p.hand.map((c, i) => (c ? 1 : 0) + p.under[i].length)),
           deckSizes: state.players.map((p) => p.deck.length),
           pileSizes: state.piles.map((p) => p.length),
           phase: state.phase,
@@ -93,6 +96,28 @@ describe('partidas completas', () => {
     expect(g.players.flatMap((p) => p.powers).some((x) => x.id === 'servicio')).toBe(false);
   });
 
+  it.each([1, 2, 3])('con %i barajas reparte 50 cartas por baraja, por mitades y sin ids repetidos', (decks) => {
+    const g = createGame(42, { powerUps: true, refill: 'auto', decks });
+    const cards = g.players.flatMap((p) => [...p.hand, ...p.deck]);
+    expect(cards.length).toBe(50 * decks);
+    expect(g.players.map(cardCount)).toEqual([25 * decks, 25 * decks]);
+    expect(g.players.map((p) => p.deck.length)).toEqual([25 * decks - 4, 25 * decks - 4]);
+    expect(new Set(cards.map((c) => c!.id)).size).toBe(50 * decks);
+    expect(cards.every((c) => c!.id > 0)).toBe(true);
+    expect(cards.filter((c) => c!.v === 0).length).toBe(2 * decks);
+    for (let v = 1; v <= 12; v++) expect(cards.filter((c) => c!.v === v).length).toBe(4 * decks);
+  });
+
+  it('una cantidad de barajas ausente o inválida es 1, y reparte igual que una baraja', () => {
+    const one = createGame(42, { powerUps: true, refill: 'auto', decks: 1 });
+    expect(JSON.stringify(createGame(42, { powerUps: true, refill: 'auto' }))).toBe(JSON.stringify(one));
+    for (const decks of [0, 4, -1, 1.5, NaN, '2', null] as number[]) {
+      expect(deckCount(decks), String(decks)).toBe(1);
+      expect(JSON.stringify(createGame(42, { powerUps: true, refill: 'auto', decks }))).toBe(JSON.stringify(one));
+    }
+    expect([1, 2, 3].map(deckCount)).toEqual([1, 2, 3]);
+  });
+
   it('la misma semilla y los mismos comandos dan la misma partida', () => {
     const run = () => {
       const g = createGame(99, { powerUps: true, refill: 'manual' });
@@ -106,7 +131,8 @@ describe('partidas completas', () => {
 
   it.each([1, 2, 3, 4, 5, 6, 7, 8])('jugando al azar (semilla %i) nunca se pierden cartas y hay ganador', (seed) => {
     for (const refill of ['auto', 'manual'] as const) {
-      const g = createGame(seed, { powerUps: true, refill });
+      const decks = refill === 'auto' ? 1 : 1 + (seed % 3);
+      const g = createGame(seed, { powerUps: true, refill, decks });
       let r = seed * 7919;
       const rnd = (n: number) => ((r = (r * 1103515245 + 12345) & 0x7fffffff) >> 8) % n;
       let removed = 0;
@@ -121,6 +147,8 @@ describe('partidas completas', () => {
               ? { t, type: 'power', p, index: rnd(3) }
               : kind < 8
                 ? { t, type: 'draw', p }
+                : kind < 14
+                  ? { t, type: 'stack', p, from: rnd(4), to: rnd(4) }
                 : { t, type: 'play', p, slot: rnd(4), pile: rnd(2) as 0 | 1 };
         for (const e of step(g, cmd)) {
           if (e.type === 'chin' && e.shielded) pending = g.piles[0].length + g.piles[1].length;
@@ -130,7 +158,7 @@ describe('partidas completas', () => {
           }
         }
         const total = cardCount(g.players[0]) + cardCount(g.players[1]) + g.piles[0].length + g.piles[1].length;
-        expect(total + removed).toBe(50);
+        expect(total + removed).toBe(50 * decks);
       }
       expect(g.phase).toBe('over');
     }

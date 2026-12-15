@@ -1,4 +1,4 @@
-import { canDraw, canPlay, isChin, isJoker, other, visibleTops } from '../engine/rules';
+import { canDraw, canPlay, canStack, chinOpen, isChin, isJoker, other, visibleTops } from '../engine/rules';
 import type { Command, GameState, PlayerIndex, PowerId } from '../engine/types';
 
 export interface RivalProfile {
@@ -89,7 +89,7 @@ export class Bot {
     // Chin: real o aparente (Espejismo).
     const real = isChin(state);
     const seen = visibleTops(state, this.p);
-    const fake = !real && !!seen[0] && !!seen[1] && seen[0].v === seen[1].v && !isJoker(seen[0]);
+    const fake = !real && chinOpen(state) && !!seen[0] && !!seen[1] && seen[0].v === seen[1].v && !isJoker(seen[0]);
     const eye = t < me.eyeUntil;
     const key = real || fake ? `${real}:${seen[0]!.id}:${seen[1]!.id}` : '';
     if (key !== this.chinKey) {
@@ -120,6 +120,20 @@ export class Bot {
           }
         }
       });
+    }
+    if (t >= me.lockedUntil && me.deck.length) {
+      // Apilar dos cartas iguales libera una posición para otra carta del mazo.
+      for (let from = 1; from < me.hand.length; from++) {
+        for (let to = 0; to < from; to++) {
+          if (canStack(me, from, to)) {
+            options.push({
+              key: `s${me.hand[from]!.id}:${me.hand[to]!.id}`,
+              cmd: { t, type: 'stack', p: this.p, from, to },
+              delay: this.profile.play,
+            });
+          }
+        }
+      }
     }
     if (!options.length && canDraw(state, this.p)) {
       options.push({ key: `d${me.deck.length}`, cmd: { t, type: 'draw', p: this.p }, delay: this.profile.draw });
@@ -163,7 +177,7 @@ export class Bot {
       case 'cerrojo':
         return foe.hand.some((c) => c && (canPlay(c, state.piles[0]) || canPlay(c, state.piles[1])));
       case 'espejismo':
-        return !isChin(state) && tops.every((c) => c && !isJoker(c));
+        return !isChin(state) && chinOpen(state) && tops.every((c) => c && !isJoker(c));
       default:
         return true;
     }

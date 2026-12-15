@@ -8,7 +8,12 @@
   --ink: #2d2a23;
   --cream: #f5ffd4;
   --display: 'Limelight', 'Georgia', serif;
-  --text: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --num: 'Josefin Sans Variable', 'Century Gothic', 'Futura', sans-serif;
+  --text: 'Josefin Sans Variable', 'Century Gothic', 'Futura', sans-serif;
+  --green: #5fb77a;
+  --red: #c7505c;
+  /* Rebote corto para todo lo que se levanta, cae o se aprieta. */
+  --spring: cubic-bezier(0.3, 1.6, 0.5, 1);
   color-scheme: dark;
 }
 @media (orientation: portrait) {

@@ -1,7 +1,8 @@
 <script lang="ts">
   import { fade } from 'svelte/transition';
   import { RIVALS, type RivalProfile } from '../bot/bot';
-  import { ALL_POWERS, type Card as CardT, type PowerId } from '../engine/types';
+  import { cardCount } from '../engine/rules';
+  import { ALL_POWERS, MAX_DECKS, type Card as CardT, type PowerId } from '../engine/types';
   import { app, session } from '../game/session.svelte';
   import { i18n } from '../lib/i18n.svelte';
   import { emptyHistory } from '../lib/storage';
@@ -10,9 +11,11 @@
   import PowerIcon from './PowerIcon.svelte';
   import Sprites from './Sprites.svelte';
   import Table from './Table.svelte';
+  import { tilt } from './juice';
 
-  type Screen = 'home' | 'rivals' | 'prep' | 'table' | 'result' | 'powers' | 'options' | 'settings' | 'rules' | 'credits';
+  type Screen = 'home' | 'rivals' | 'prep' | 'table' | 'result' | 'powers' | 'options' | 'settings' | 'rules';
   let screen = $state<Screen>('home');
+  const DECKS = Array.from({ length: MAX_DECKS }, (_, i) => i + 1);
   let rival = $state.raw<RivalProfile>(RIVALS[0]);
   let detail = $state<PowerId | null>(null);
   let cleared = $state(false);
@@ -29,7 +32,7 @@
     session.prepare(r, $state.snapshot(app.settings.options));
     go('prep');
   }
-  function setOption<K extends 'powerUps' | 'refill'>(key: K, value: (typeof app.settings.options)[K]) {
+  function setOption<K extends 'powerUps' | 'refill' | 'decks'>(key: K, value: (typeof app.settings.options)[K]) {
     app.settings.options[key] = value;
     app.save();
     session.prepare(rival, $state.snapshot(app.settings.options));
@@ -61,17 +64,8 @@
   const record = (id: string) => app.history.rivals[id] ?? { w: 0, l: 0 };
 
   const c = (id: number, v: number, s: CardT['s']): CardT => ({ id, v, s });
-  const deco: { card: CardT; x: number; y: number; r: number }[] = [
-    { card: c(1, 1, 'oro'), x: 14, y: 30, r: 28 },
-    { card: c(2, 7, 'copa'), x: 12, y: 58, r: -8 },
-    { card: c(3, 1, 'espada'), x: 25, y: 50, r: 44 },
-    { card: c(4, 0, 'comodin'), x: 23, y: 78, r: 32 },
-    { card: c(5, 9, 'basto'), x: 86, y: 30, r: -32 },
-    { card: c(6, 3, 'espada'), x: 75, y: 54, r: 30 },
-    { card: c(7, 12, 'copa'), x: 88, y: 56, r: -16 },
-    { card: c(8, 6, 'oro'), x: 79, y: 78, r: 26 },
-  ];
-  const team = ['Pereiro Manuel', 'Oubiña Julian', 'Cabanillas Franco', 'Alvarez Lucas'];
+  /** El abanico de la portada: una mano abierta, con el número bien a la vista. */
+  const fan: CardT[] = [c(1, 1, 'oro'), c(2, 7, 'copa'), c(3, 12, 'espada'), c(4, 0, 'comodin'), c(5, 9, 'basto')];
 </script>
 
 <Sprites />
@@ -85,13 +79,19 @@
   {#key screen}
     <section class="screen {screen}" in:fade={{ duration: 160 }}>
       {#if screen === 'home'}
-        <div class="deco" aria-hidden="true">
-          {#each deco as d}
-            <div class="decocard" style:left="{d.x}%" style:top="{d.y}%" style:rotate="{d.r}deg"><Card card={d.card} /></div>
+        <div class="hero">
+          <h1 class="logo display" aria-label="Chin">
+            {#each 'CHIN' as letter, i}<span class="silver" style:--i={i} aria-hidden="true">{letter}</span>{/each}
+          </h1>
+          <p class="tagline display creamtext">Grand Hotel</p>
+        </div>
+        <div class="fan" aria-hidden="true">
+          {#each fan as card, i}
+            <div class="fancard" style:--a="{(i - 2) * 12}deg" style:--i={i} use:tilt>
+              <div class="fanface"><Card {card} /></div>
+            </div>
           {/each}
         </div>
-        <h1 class="logo display silver">Chin</h1>
-        <p class="tagline display creamtext">Grand Hotel</p>
         <nav class="stack">
           <Btn onclick={() => go('rivals')}>{t.play}</Btn>
           <Btn onclick={() => go('powers')}>{t.powerUps}</Btn>
@@ -152,6 +152,15 @@
             </div>
           </div>
           <p class="hint">{app.settings.options.refill === 'auto' ? t.refillAuto : t.refillManual}</p>
+          <div class="field">
+            <span class="display">{t.decks}</span>
+            <div class="seg">
+              {#each DECKS as n}
+                <button class:on={app.settings.options.decks === n} onclick={() => setOption('decks', n)}>{n}</button>
+              {/each}
+            </div>
+          </div>
+          <p class="hint">{t.decksHint(session.view ? cardCount(session.view.players[0]) + cardCount(session.view.players[1]) : 0)}</p>
           {#if session.view?.options.powerUps}
             <p class="hint head display">{t.yourPowers}</p>
             <div class="dealt">
@@ -222,7 +231,6 @@
           <h1 class="display creamtext">{t.options}</h1>
           <Btn onclick={() => go('settings')}>{t.settings}</Btn>
           <Btn onclick={() => go('rules')}>{t.rules}</Btn>
-          <Btn onclick={() => go('credits')}>{t.credits}</Btn>
           <span class="gap"></span>
           <Btn onclick={() => go('home')}>{t.back}</Btn>
         </div>
@@ -267,13 +275,6 @@
               {#each lines as line}<li>{line}</li>{/each}
             </ul>
           {/each}
-        </div>
-        <Btn onclick={() => go('options')}>{t.back}</Btn>
-      {:else if screen === 'credits'}
-        <h1 class="title display silver">{t.credits}</h1>
-        <div class="panel creditsbox">
-          <h2 class="display creamtext">{t.devDesign}</h2>
-          {#each team as person}<p>{person}</p>{/each}
         </div>
         <Btn onclick={() => go('options')}>{t.back}</Btn>
       {/if}
@@ -371,30 +372,150 @@
     z-index: 1;
   }
 
-  /* Inicio */
+  /* Inicio: en escritorio, título y menú a la izquierda y el abanico a la derecha. */
+  .screen.home {
+    display: grid;
+    grid-template-columns: auto auto;
+    grid-template-areas: 'hero fan' 'menu fan';
+    align-content: center;
+    justify-content: center;
+    column-gap: calc(var(--u) * 9);
+    row-gap: calc(var(--u) * 5);
+  }
+  .hero {
+    grid-area: hero;
+    align-self: end;
+    text-align: center;
+  }
+  .screen.home .stack {
+    grid-area: menu;
+    align-self: start;
+    align-items: center;
+  }
   .logo {
-    font-size: calc(var(--u) * 24);
+    font-size: calc(var(--u) * 21);
     line-height: 0.95;
-    letter-spacing: 0.22em;
-    margin-right: -0.22em;
-    z-index: 1;
+    letter-spacing: 0.2em;
+    margin-right: -0.2em;
+    white-space: nowrap;
+  }
+  .logo span {
+    display: inline-block;
+    animation: drop 0.6s var(--spring) calc(var(--i) * 70ms) backwards;
+  }
+  @keyframes drop {
+    from {
+      opacity: 0;
+      translate: 0 calc(var(--u) * -6);
+      scale: 1.3;
+    }
   }
   .tagline {
-    font-size: calc(var(--u) * 3.6);
+    font-size: calc(var(--u) * 3.3);
     letter-spacing: 0.75em;
-    margin: 0 -0.75em calc(var(--u) * 3) 0;
-    z-index: 1;
+    margin: calc(var(--u) * 1.5) -0.75em 0 0;
+    animation: rise 0.5s 0.35s backwards;
   }
-  .deco {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
+  .fan {
+    --cw: calc(var(--u) * 17);
+    --ch: calc(var(--cw) * 250 / 180);
+    grid-area: fan;
+    align-self: center;
+    position: relative;
+    width: calc(var(--cw) * 3.9);
+    height: calc(var(--ch) * 1.45);
   }
-  .decocard {
+  .fancard {
     position: absolute;
-    width: calc(var(--u) * 17);
-    height: calc(var(--u) * 23.6);
-    translate: -50% -50%;
+    left: calc(50% - var(--cw) / 2);
+    bottom: calc(var(--ch) * 0.12);
+    width: var(--cw);
+    height: var(--ch);
+    transform-origin: 50% 300%;
+    rotate: var(--a);
+    animation: open 0.8s cubic-bezier(0.2, 1.2, 0.4, 1) calc(0.15s + var(--i) * 50ms) backwards;
+    transition: transform 0.22s var(--spring);
+  }
+  @keyframes open {
+    from {
+      rotate: 0deg;
+      opacity: 0;
+      translate: 0 calc(var(--u) * 6);
+    }
+  }
+  .fanface {
+    width: 100%;
+    height: 100%;
+    border-radius: calc(var(--cw) * 0.061);
+    box-shadow: calc(var(--u) * -0.6) calc(var(--u) * 0.8) calc(var(--u) * 1.6) rgba(0, 0, 0, 0.5);
+    transform: perspective(calc(var(--cw) * 5)) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    transition: transform 0.16s ease-out;
+    animation: sway 5s ease-in-out calc(var(--i) * -0.8s) infinite;
+  }
+  @keyframes sway {
+    0%,
+    100% {
+      translate: 0 calc(var(--u) * 0.3);
+    }
+    50% {
+      translate: 0 calc(var(--u) * -0.5);
+    }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .fancard:hover {
+      transform: translateY(calc(var(--u) * -3)) scale(1.06);
+      z-index: 2;
+    }
+  }
+
+  /* Cada pantalla entra de a poco: sus bloques suben uno detrás del otro. */
+  .screen:not(.home, .table) > :global(*) {
+    animation: rise 0.42s var(--spring) backwards;
+  }
+  .screen > :global(:nth-child(2)),
+  .stack > :global(:nth-child(2)) {
+    animation-delay: 70ms;
+  }
+  .screen > :global(:nth-child(3)),
+  .stack > :global(:nth-child(3)) {
+    animation-delay: 140ms;
+  }
+  .screen > :global(:nth-child(4)) {
+    animation-delay: 210ms;
+  }
+  .stack > :global(*),
+  .list > :global(*),
+  .grid > :global(*) {
+    animation: rise 0.42s var(--spring) backwards;
+  }
+  .screen.home .stack > :global(*) {
+    animation-delay: calc(0.4s + var(--n, 0) * 1ms);
+  }
+  .screen.home .stack > :global(:nth-child(2)) {
+    animation-delay: 0.47s;
+  }
+  .screen.home .stack > :global(:nth-child(3)) {
+    animation-delay: 0.54s;
+  }
+  .list > :global(:nth-child(2)),
+  .grid > :global(:nth-child(2)) {
+    animation-delay: 60ms;
+  }
+  .list > :global(:nth-child(3)),
+  .grid > :global(:nth-child(3)) {
+    animation-delay: 120ms;
+  }
+  .grid > :global(:nth-child(n + 4)) {
+    animation-delay: 180ms;
+  }
+  .grid > :global(:nth-child(n + 6)) {
+    animation-delay: 240ms;
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: 0 calc(var(--u) * 3);
+    }
   }
 
   /* Rivales */
@@ -573,12 +694,18 @@
     padding: calc(var(--u) * 2);
     font-size: calc(var(--u) * 1.7);
     color: var(--cream);
-    transition: transform 0.12s;
+    transition:
+      translate 0.2s var(--spring),
+      scale 0.2s var(--spring);
   }
   @media (hover: hover) {
     .tile:hover {
-      transform: translateY(calc(var(--u) * -0.8));
+      translate: 0 calc(var(--u) * -1);
+      scale: 1.04;
     }
+  }
+  .tile:active {
+    scale: 0.96;
   }
   .detail {
     display: flex;
@@ -595,7 +722,7 @@
     line-height: 1.5;
   }
 
-  /* Opciones, reglas, créditos */
+  /* Opciones y reglas */
   .menu {
     display: flex;
     flex-direction: column;
@@ -631,17 +758,6 @@
     margin: 0.2em 0 0;
     padding-left: 1.3em;
   }
-  .creditsbox {
-    text-align: center;
-    display: flex;
-    flex-direction: column;
-    gap: calc(var(--u) * 1.4);
-    padding: calc(var(--u) * 5) calc(var(--u) * 12);
-  }
-  .creditsbox h2 {
-    font-size: calc(var(--u) * 2.6);
-    margin-bottom: calc(var(--u) * 1.5);
-  }
 
   @media (orientation: portrait) {
     .title {
@@ -654,34 +770,17 @@
       flex-direction: column-reverse;
       gap: calc(var(--u) * 2.5);
     }
+    .screen.home {
+      grid-template-columns: auto;
+      grid-template-areas: 'hero' 'fan' 'menu';
+      row-gap: calc(var(--u) * 4);
+      justify-items: center;
+    }
     .logo {
-      font-size: calc(var(--u) * 20);
+      font-size: calc(var(--u) * 19);
     }
-    .tagline {
-      font-size: calc(var(--u) * 3.4);
-      margin-bottom: calc(var(--u) * 8);
-    }
-    .decocard {
-      width: calc(var(--u) * 20);
-      height: calc(var(--u) * 27.8);
-    }
-    .decocard:nth-child(-n + 4) {
-      top: 14% !important;
-    }
-    .decocard:nth-child(n + 5) {
-      top: 88% !important;
-    }
-    .decocard:nth-child(4n + 1) {
-      left: 14% !important;
-    }
-    .decocard:nth-child(4n + 2) {
-      left: 38% !important;
-    }
-    .decocard:nth-child(4n + 3) {
-      left: 62% !important;
-    }
-    .decocard:nth-child(4n + 4) {
-      left: 86% !important;
+    .fan {
+      --cw: calc(var(--u) * 19);
     }
     .rival {
       flex-wrap: wrap;
@@ -755,12 +854,6 @@
     .rulesbox {
       font-size: calc(var(--u) * 3.3);
       padding: calc(var(--u) * 4);
-    }
-    .creditsbox {
-      padding: calc(var(--u) * 6) calc(var(--u) * 8);
-    }
-    .creditsbox h2 {
-      font-size: calc(var(--u) * 4);
     }
   }
 </style>
