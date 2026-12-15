@@ -1,4 +1,6 @@
 /** Efectos de sonido generados por código, sin archivos de audio. */
+import type { PowerId } from '../engine/types';
+
 let ctx: AudioContext | null = null;
 let volume = 0.7;
 
@@ -98,6 +100,42 @@ export function sfx(name: Sfx) {
       break;
     case 'click':
       tone(900, 0, 0.04, 'triangle', 0.08);
+      break;
+  }
+}
+
+/** El sonido propio de cada power up, que suena encima del aviso general. */
+export function powerSfx(id: PowerId) {
+  switch (id) {
+    case 'estocada':
+      noise(0.08, 0.14, 0.3, 5200);
+      tone(1200, 0.08, 0.16, 'sawtooth', 0.05, -800);
+      break;
+    case 'escudo':
+      tone(330, 0.08, 0.35, 'triangle', 0.14);
+      tone(495, 0.14, 0.4, 'triangle', 0.12);
+      break;
+    case 'ojo':
+      tone(660, 0.08, 0.5, 'sine', 0.12, 700);
+      break;
+    case 'cerrojo':
+      noise(0.08, 0.05, 0.4, 900);
+      tone(130, 0.08, 0.14, 'square', 0.1, -40);
+      noise(0.2, 0.06, 0.35, 650);
+      break;
+    case 'servicio':
+      tone(1568, 0.06, 0.7, 'sine', 0.16);
+      tone(3136, 0.06, 0.4, 'sine', 0.05);
+      break;
+    case 'niebla':
+      noise(0.05, 0.8, 0.3, 420);
+      break;
+    case 'espejismo':
+      tone(720, 0.06, 0.55, 'sine', 0.09, -260);
+      tone(726, 0.06, 0.55, 'sine', 0.09, 260);
+      break;
+    case 'barajar':
+      [0, 0.06, 0.12, 0.18].forEach((at, i) => noise(0.06 + at, 0.05, 0.25, 2000 + i * 500));
       break;
   }
 }

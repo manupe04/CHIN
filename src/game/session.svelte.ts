@@ -4,7 +4,7 @@ import type { Command, GameEvent, GameState, Options, PowerId } from '../engine/
 import { TIMING } from '../engine/types';
 import { loadHistory, loadSettings, saveHistory, saveSettings, type History, type Settings } from '../lib/storage';
 import { i18n } from '../lib/i18n.svelte';
-import { setVolume, sfx } from '../lib/sound';
+import { powerSfx, setVolume, sfx } from '../lib/sound';
 
 type Order =
   | { type: 'play'; slot: number; pile: 0 | 1 }
@@ -183,6 +183,7 @@ export const session = new (class {
       case 'power':
         if (mine) this.#stats.powers++;
         sfx('power');
+        powerSfx(e.id);
         this.notice = { n: ++this.#count, who: e.p, power: e.id, blocked: e.blocked };
         break;
       case 'win':
