@@ -93,3 +93,19 @@ _Avoid_: Abalorio, ítem, habilidad
 **Historial**:
 El registro acumulado de un **Jugador**: partidas ganadas y perdidas por **Rival**, **Chines** y **Power ups** usados.
 _Avoid_: Puntaje, score, ranking
+
+### Apariencia
+
+**Avatar**:
+El retrato art déco que identifica a un **Jugador**. El de un **Rival** es fijo; la persona arma el suyo o lo reemplaza por una imagen propia.
+_Avoid_: Personaje, foto de perfil, ícono
+
+**Tema**:
+Un conjunto armado de colores de fondo y acentos que la persona elige para todo el juego; "claro" es un tema más, no un modo aparte.
+_Avoid_: Modo oscuro/claro, skin, paleta
+
+### Aprendizaje
+
+**Tutorial**:
+Una **Partida** guiada, con cartas preparadas, en la que la persona aprende cada regla haciéndola sobre la mesa real.
+_Avoid_: Cómo se juega, demo, ayuda
