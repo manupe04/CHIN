@@ -9,6 +9,7 @@ import { setVolume, sfx } from '../lib/sound';
 type Order =
   | { type: 'play'; slot: number; pile: 0 | 1 }
   | { type: 'draw' }
+  | { type: 'stack'; from: number; to: number }
   | { type: 'chin' }
   | { type: 'power'; index: number };
 
@@ -160,6 +161,9 @@ export const session = new (class {
         break;
       case 'draw':
         if (mine) sfx('draw');
+        break;
+      case 'stack':
+        sfx(mine ? 'card' : 'rival');
         break;
       case 'flip':
         sfx(e.reason === 'start' ? 'go' : 'flip');

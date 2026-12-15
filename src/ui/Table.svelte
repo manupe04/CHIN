@@ -1,7 +1,7 @@
 <script lang="ts">
   import { crossfade, fade, scale } from 'svelte/transition';
   import { cubicOut } from 'svelte/easing';
-  import { isChin, isJoker, neededValues, visibleTops } from '../engine/rules';
+  import { canStack, isChin, isJoker, neededValues, visibleTops } from '../engine/rules';
   import { TIMING, type Card as CardT } from '../engine/types';
   import { app, session } from '../game/session.svelte';
   import { i18n } from '../lib/i18n.svelte';
@@ -74,6 +74,14 @@
     selected = null;
   }
 
+  /** Elegir una carta; si ya hay elegida otra del mismo valor, se apilan. */
+  function pick(slot: number) {
+    if (selected !== null && canStack(me, selected, slot)) {
+      session.send({ type: 'stack', from: selected, to: slot });
+      selected = null;
+    } else selected = selected === slot || !me.hand[slot] ? null : slot;
+  }
+
   function down(e: PointerEvent, slot: number) {
     if (!me.hand[slot] || e.button > 0) return;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
@@ -90,13 +98,17 @@
     const { slot, moved } = drag;
     drag = null;
     if (!moved) {
-      selected = selected === slot ? null : slot;
+      pick(slot);
       return;
     }
-    const target = document
-      .elementsFromPoint(e.clientX, e.clientY)
-      .find((el) => (el as HTMLElement).dataset?.pile !== undefined) as HTMLElement | undefined;
-    if (target) play(slot, Number(target.dataset.pile) as 0 | 1);
+    const under = document.elementsFromPoint(e.clientX, e.clientY) as HTMLElement[];
+    const pile = under.find((el) => el.dataset?.pile !== undefined);
+    const other = under.find((el) => el.dataset?.slot !== undefined && +el.dataset.slot !== slot);
+    if (pile) play(slot, Number(pile.dataset.pile) as 0 | 1);
+    else if (other) {
+      session.send({ type: 'stack', from: slot, to: +other.dataset.slot! });
+      selected = null;
+    }
   }
 
   function tapPile(pile: 0 | 1) {
@@ -112,7 +124,7 @@
       return;
     }
     if (session.paused) return;
-    if (k >= '1' && k <= '4') selected = me.hand[+k - 1] ? +k - 1 : null;
+    if (k >= '1' && k <= '4') pick(+k - 1);
     else if ((k === 'arrowleft' || k === 'a') && selected !== null) play(selected, 0);
     else if ((k === 'arrowright' || k === 'd') && selected !== null) play(selected, 1);
     else if (k === ' ') session.send({ type: 'chin' });
@@ -142,13 +154,16 @@
   <div class="hand foehand" class:fog={now < foe.fogUntil} class:lock={now < foe.lockedUntil}>
     {#each foe.hand as card, slot (slot)}
       <div class="slot">
-        {#if card}
-          {#key card.id}
-            <div class="mover" in:receive={{ key: card.id }} out:send={{ key: card.id }}>
-              <Card {card} back={now < foe.fogUntil} />
-            </div>
-          {/key}
-        {/if}
+        {#each card ? [...foe.under[slot], card] : [] as c, k (c.id)}
+          <div
+            class="mover"
+            style:--depth={foe.under[slot].length - k}
+            in:receive={{ key: c.id }}
+            out:send={{ key: c.id }}
+          >
+            <Card card={c} back={now < foe.fogUntil} />
+          </div>
+        {/each}
       </div>
     {/each}
   </div>
@@ -221,26 +236,27 @@
 
   <div class="hand myhand" class:lock={locked}>
     {#each me.hand as card, slot (slot)}
-      <div class="slot" class:selected={selected === slot} class:shake={shake === slot}>
-        {#if card}
-          {#key card.id}
-            <div
-              class="mover mine"
-              class:dragging={drag?.slot === slot && drag.moved}
-              style:transform={drag?.slot === slot && drag.moved ? `translate(${drag.x}px, ${drag.y}px) scale(1.06)` : ''}
-              role="button"
-              tabindex="-1"
-              onpointerdown={(e) => down(e, slot)}
-              onpointermove={move}
-              onpointerup={up}
-              onpointercancel={() => (drag = null)}
-              in:receive={{ key: card.id }}
-              out:send={{ key: card.id }}
-            >
-              <Card {card} back={fogged} />
-            </div>
-          {/key}
-        {/if}
+      <div class="slot" data-slot={slot} class:selected={selected === slot} class:shake={shake === slot}>
+        {#each card ? [...me.under[slot], card] : [] as c, k (c.id)}
+          {@const top = c === card}
+          <div
+            class="mover mine"
+            class:dragging={top && drag?.slot === slot && drag.moved}
+            style:--depth={me.under[slot].length - k}
+            style:transform={top && drag?.slot === slot && drag.moved ? `translate(${drag.x}px, ${drag.y}px) scale(1.06)` : ''}
+            role="button"
+            tabindex="-1"
+            onpointerdown={(e) => down(e, slot)}
+            onpointermove={move}
+            onpointerup={up}
+            onpointercancel={() => (drag = null)}
+            in:receive={{ key: c.id }}
+            out:send={{ key: c.id }}
+          >
+            <Card card={c} back={fogged} />
+          </div>
+        {/each}
+        {#if me.under[slot].length}<span class="many display">×{me.under[slot].length + 1}</span>{/if}
         <kbd>{slot + 1}</kbd>
       </div>
     {/each}
@@ -422,6 +438,21 @@
     position: absolute;
     inset: 0;
     border-radius: calc(var(--cw) * 0.06);
+  }
+  .hand .mover {
+    transform: translateY(calc(var(--u) * -1.3 * var(--depth, 0)));
+  }
+  .many {
+    position: absolute;
+    right: calc(var(--u) * -1);
+    bottom: calc(var(--u) * -1);
+    padding: calc(var(--u) * 0.3) calc(var(--u) * 0.8);
+    font-size: calc(var(--u) * 1.7);
+    color: #2d2a23;
+    background: var(--gold);
+    border-radius: calc(var(--u) * 0.4);
+    pointer-events: none;
+    z-index: 4;
   }
   .foehand .mover {
     outline: calc(var(--u) * 0.35) solid #8f2a33;

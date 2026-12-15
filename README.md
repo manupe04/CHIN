@@ -25,6 +25,7 @@ Otros comandos:
 | Tirar al montón izquierdo o derecho | `←` / `→` (o `A` / `D`) | Tocar el montón, o arrastrar la carta |
 | Cantar Chin | `Espacio` | Botón CHIN |
 | Power ups | `Q`, `W`, `E` | Tocar el power up |
+| Apilar dos cartas iguales de la mano | `1`-`4` y después el número de la otra | Arrastrar una sobre la otra, o tocar una y después la otra |
 | Reponer (reposición manual) | `R` | Tocar tu mazo |
 | Pausa | `Esc` | Botón de pausa |
 

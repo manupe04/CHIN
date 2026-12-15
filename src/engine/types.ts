@@ -32,6 +32,8 @@ export type PlayerIndex = 0 | 1;
 
 export interface PlayerState {
   hand: (Card | null)[];
+  /** Cartas apiladas debajo de la carta visible de cada posición de la mano (mismo valor). */
+  under: Card[][];
   /** El tope del mazo es el final del arreglo. */
   deck: Card[];
   powers: { id: PowerId; used: boolean }[];
@@ -69,6 +71,7 @@ export type Command =
   | { t: number; type: 'tick' }
   | { t: number; type: 'play'; p: PlayerIndex; slot: number; pile: 0 | 1 }
   | { t: number; type: 'draw'; p: PlayerIndex }
+  | { t: number; type: 'stack'; p: PlayerIndex; from: number; to: number }
   | { t: number; type: 'chin'; p: PlayerIndex }
   | { t: number; type: 'power'; p: PlayerIndex; index: number };
 
@@ -85,6 +88,7 @@ export type GameEvent =
   | { type: 'flip'; reason: 'start' | 'chin' | 'stall'; cards: (Card | null)[] }
   | { type: 'play'; p: PlayerIndex; slot: number; pile: 0 | 1; card: Card }
   | { type: 'draw'; p: PlayerIndex; slot: number; card: Card }
+  | { type: 'stack'; p: PlayerIndex; from: number; to: number }
   | { type: 'reject'; p: PlayerIndex; cmd: Command['type']; reason: RejectReason; slot?: number }
   | { type: 'chin'; p: PlayerIndex; ok: boolean; taker: PlayerIndex; shielded: boolean }
   | { type: 'take'; p: PlayerIndex; count: number; reason: 'chin' | 'estocada' }
