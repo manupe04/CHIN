@@ -1,0 +1,42 @@
+# Diseño
+
+Todo lo visual del juego, en un solo lugar, listo para llevar a Figma.
+
+## Qué hay
+
+- `figma/cartas.svg`: las 48 cartas, el comodín, el reverso y el mazo.
+- `figma/componentes.svg`: colores, tipografías, botones, placas, palos y power ups.
+- `figma/carta-*.svg`: algunas cartas sueltas.
+- `pantallas/`: capturas (JPG) de inicio, rivales, preparación y mesa, en escritorio (1440 × 810) y
+  celular (390 × 844).
+
+## Cómo llevarlo a Figma
+
+1. Abrir el archivo de Figma.
+2. Arrastrar `cartas.svg` y `componentes.svg` al lienzo. Entran como vectores y textos editables,
+   con cada carta en su propio grupo (`Carta Oro 7`, `Carta Comodín`, etc.).
+3. Arrastrar las capturas de `pantallas/` como referencia para armar los marcos.
+
+Las tipografías son Limelight (títulos) y Josefin Sans (números y textos). Las dos están en Google
+Fonts, así que Figma las reconoce sin instalar nada.
+
+## Animaciones
+
+| Qué pasa | Cómo se mueve | Duración |
+| --- | --- | --- |
+| Pasar el mouse por una carta de la mano | Sube, crece un 5 % y se inclina hacia el puntero; le corre un brillo | 0,16 a 0,2 s |
+| Cartas de la mano en reposo | Flotan apenas, cada una a su ritmo | ciclo de 4,2 s |
+| Elegir una carta (toque o teclas 1 a 4) | Sube con rebote y se ilumina el borde | 0,24 s |
+| Arrastrar una carta | Crece un 12 %, se ladea según la velocidad y se endereza al frenar; los montones se iluminan | mientras dura |
+| Soltar fuera de un montón o jugada inválida | Vuelve a su lugar con rebote; si era inválida, además tiembla | 0,3 s |
+| Jugar una carta | Vuela de la mano al montón y cae con rebote; el montón suelta una onda | 0,15 a 0,3 s + 0,36 s |
+| Reponer una carta | Sale del mazo, vuela a la mano y gira para mostrarse; el número del mazo late | 0,32 s |
+| Reparto inicial | Las cuatro cartas salen del mazo de a una | 70 ms entre cada una |
+| Chin | La mesa se sacude, el cartel entra de golpe y los montones vuelan al mazo de quien se los lleva | 0,5 s + 0,38 s |
+| Usar un power up | El ícono estalla y se apaga; el aviso entra con rebote | 0,4 s |
+| Botones | Suben y crecen al pasar el mouse; se aplastan al apretar | 0,2 s |
+| Cambio de pantalla | Los bloques suben de a uno | 0,42 s, 70 ms entre cada uno |
+| Inicio | Las letras del título caen de a una y el abanico de cartas se abre | 0,6 s + 0,8 s |
+
+El rebote es siempre la misma curva: `cubic-bezier(0.3, 1.6, 0.5, 1)` (`--spring` en `src/app.css`).
+Con "reducir movimiento" activado en el sistema, las animaciones se apagan.

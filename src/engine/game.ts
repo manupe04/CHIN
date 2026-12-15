@@ -4,6 +4,7 @@ import {
   canPlay,
   canStack,
   cardCount,
+  deckCount,
   hasPlay,
   isChin,
   other,
@@ -45,7 +46,7 @@ export function createGame(seed: number, options: Options): GameState {
     rng: seed | 0,
     t: 0,
     phase: 'countdown',
-    options: { ...options },
+    options: { ...options, decks: deckCount(options.decks) },
     players: [newPlayer([], []), newPlayer([], [])],
     piles: [[], []],
     phaseUntil: TIMING.countdown,
@@ -53,7 +54,7 @@ export function createGame(seed: number, options: Options): GameState {
     pendingChin: null,
     winner: null,
   };
-  const cards = shuffle(state, buildDeck());
+  const cards = shuffle(state, buildDeck(state.options.decks));
   const half = cards.length / 2;
   const pool = ALL_POWERS.filter((id) => options.refill === 'manual' || id !== 'servicio');
   const deal = () => (options.powerUps ? shuffle(state, [...pool]).slice(0, 3) : []);

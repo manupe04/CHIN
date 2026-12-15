@@ -42,13 +42,28 @@
       <path d="M2 5L14 22M14 13L24 22L34 13M46 5L34 22M24 2V22" fill="none" stroke="#f3d88c" stroke-width="0.8" opacity="0.7" />
     </symbol>
     <symbol id="s-frame" viewBox="0 0 180 250">
-      <rect x="1" y="1" width="178" height="248" rx="9" fill="#2d2a23" />
-      <rect x="9" y="9" width="162" height="232" rx="3" fill="none" stroke="#b9966e" stroke-width="2.6" />
-      <g fill="none" stroke="#4b4435" stroke-width="2">
-        <path d="M19 19H68L76 28H104L112 19H161V231H112L104 222H76L68 231H19Z" />
-        <rect x="28" y="33" width="124" height="184" />
-        <path d="M19 19L28 33M161 19L152 33M19 231L28 217M161 231L152 217" />
-      </g>
+      <rect x="1" y="1" width="178" height="248" rx="11" fill="#26241d" />
+      <rect x="1" y="1" width="178" height="248" rx="11" fill="url(#g-card)" />
+      <rect x="8" y="8" width="164" height="234" rx="5" fill="none" stroke="#b9966e" stroke-width="2.6" />
+      <path d="M18 18H66L74 26H106L114 18H162V232H114L106 224H74L66 232H18Z" fill="none" stroke="#4f4737" stroke-width="2" />
     </symbol>
+    <symbol id="s-back" viewBox="0 0 180 250">
+      <g fill="none" stroke="#4f4737" stroke-width="2">
+        <path d="M90 34L150 125L90 216L30 125Z" />
+        <path d="M90 62L132 125L90 188L48 125Z" />
+        <path d="M18 18L48 62M162 18L132 62M18 232L48 188M162 232L132 188" />
+      </g>
+      <circle cx="90" cy="125" r="34" fill="#26241d" stroke="#b9966e" stroke-width="2.6" />
+      <circle cx="90" cy="125" r="28" fill="none" stroke="#4f4737" stroke-width="1.6" />
+    </symbol>
+    <linearGradient id="g-num" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0.1" stop-color="#fff6d6" />
+      <stop offset="0.6" stop-color="#f3d88c" />
+      <stop offset="1" stop-color="#d0a24a" />
+    </linearGradient>
+    <radialGradient id="g-card" cx="0.5" cy="0.42" r="0.75">
+      <stop offset="0" stop-color="#3a372c" />
+      <stop offset="1" stop-color="#211f19" />
+    </radialGradient>
   </defs>
 </svg>
