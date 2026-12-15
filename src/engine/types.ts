@@ -46,7 +46,11 @@ export interface PlayerState {
 export interface Options {
   powerUps: boolean;
   refill: 'auto' | 'manual';
+  /** Barajas de 50 cartas con las que se arma la partida (1 a 3). Si falta, es 1. */
+  decks?: number;
 }
+
+export const MAX_DECKS = 3;
 
 export type Phase = 'countdown' | 'playing' | 'chin' | 'over';
 

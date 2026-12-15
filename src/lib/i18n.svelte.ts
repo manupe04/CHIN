@@ -23,6 +23,8 @@ const es = {
   manual: 'Manual',
   refillAuto: 'La carta se repone sola al jugar.',
   refillManual: 'Tocá tu mazo para reponer, una carta por toque.',
+  decks: 'Barajas',
+  decksHint: (n: number) => `${n} cartas en total, ${n / 2} por jugador.`,
   yourPowers: 'Tus power ups de esta partida',
   start: 'Empezar',
   pause: 'Pausa',
@@ -66,6 +68,7 @@ const es = {
         'Dos jugadores, sin turnos: gana el más rápido.',
         'Se reparten 50 cartas: la baraja española del 1 al 12 más 2 comodines, la mitad para cada uno.',
         'Cada jugador tiene 4 cartas a la vista y un mazo propio boca abajo.',
+        'Para una partida más larga se puede jugar con 2 o 3 barajas: 100 o 150 cartas.',
       ],
     ],
     [
@@ -127,6 +130,8 @@ const en: Dict = {
   manual: 'Manual',
   refillAuto: 'Your hand refills by itself when you play.',
   refillManual: 'Tap your deck to refill, one card per tap.',
+  decks: 'Decks',
+  decksHint: (n) => `${n} cards in total, ${n / 2} per player.`,
   yourPowers: 'Your power ups for this match',
   start: 'Start',
   pause: 'Paused',
@@ -170,6 +175,7 @@ const en: Dict = {
         'Two players, no turns: the fastest one wins.',
         '50 cards are dealt: the Spanish deck from 1 to 12 plus 2 jokers, half for each player.',
         'Each player has 4 face-up cards and their own face-down deck.',
+        'For a longer match you can play with 2 or 3 decks: 100 or 150 cards.',
       ],
     ],
     [

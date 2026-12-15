@@ -22,9 +22,13 @@ _Avoid_: Bot, CPU, IA, máquina
 Las hasta cuatro cartas visibles de un **Jugador**, las únicas que puede tirar.
 _Avoid_: Cartas visibles, tablero propio
 
+**Baraja**:
+El juego completo de 50 cartas: la baraja española del 1 al 12 en sus cuatro palos más 2 **Comodines**. Una **Partida** se arma con 1, 2 o 3 barajas mezcladas juntas (50, 100 o 150 cartas), repartidas por mitades.
+_Avoid_: Mazo (ese es el de cada **Jugador**), mazos, juego de cartas
+
 **Mazo**:
-La pila boca abajo de un **Jugador**, de donde salen las cartas para la **Reposición**.
-_Avoid_: Pila, deck, pozo
+La pila boca abajo de un **Jugador**, de donde salen las cartas para la **Reposición**. No confundir con la **Baraja**: hay siempre dos mazos, sea cual sea la cantidad de barajas.
+_Avoid_: Pila, deck, pozo, baraja
 
 **Montón**:
 Cada una de las dos pilas boca arriba del centro de la mesa sobre las que se hacen las **Jugadas**.

@@ -1,4 +1,4 @@
-import type { Card, GameState, PlayerIndex, PlayerState } from './types';
+import { MAX_DECKS, type Card, type GameState, type PlayerIndex, type PlayerState } from './types';
 
 /** Generador determinista (mulberry32). Devuelve el número y el nuevo estado. */
 export function nextRandom(seed: number): [number, number] {
@@ -22,13 +22,21 @@ export function shuffle<T>(state: { rng: number }, items: T[]): T[] {
   return items;
 }
 
-export function buildDeck(): Card[] {
+/** Cantidad de barajas válida: un entero de 1 a `MAX_DECKS`; cualquier otra cosa es 1. */
+export function deckCount(decks: unknown): number {
+  return typeof decks === 'number' && Number.isInteger(decks) && decks >= 1 && decks <= MAX_DECKS ? decks : 1;
+}
+
+/** Las cartas de `decks` barajas, una tras otra, con ids únicos y positivos. */
+export function buildDeck(decks = 1): Card[] {
   const cards: Card[] = [];
   let id = 1;
-  for (const s of ['oro', 'copa', 'espada', 'basto'] as const) {
-    for (let v = 1; v <= 12; v++) cards.push({ id: id++, v, s });
+  for (let d = 0; d < decks; d++) {
+    for (const s of ['oro', 'copa', 'espada', 'basto'] as const) {
+      for (let v = 1; v <= 12; v++) cards.push({ id: id++, v, s });
+    }
+    cards.push({ id: id++, v: 0, s: 'comodin' }, { id: id++, v: 0, s: 'comodin' });
   }
-  cards.push({ id: id++, v: 0, s: 'comodin' }, { id: id++, v: 0, s: 'comodin' });
   return cards;
 }
 

@@ -6,7 +6,9 @@ del motor debe cumplir, sin importar el lenguaje (ver `docs/adr/0001`).
 Un escenario tiene:
 
 - `name`: qué regla verifica.
-- `options`: `{ "powerUps": bool, "refill": "auto" | "manual" }`.
+- `options`: `{ "powerUps": bool, "refill": "auto" | "manual" }`. La cantidad de barajas
+  (`decks`, 1 a 3) es opcional y solo importa al repartir; los escenarios arrancan con la mesa
+  ya armada, así que no la usan.
 - `setup`: la mesa inicial, ya en juego en `t = 0`.
   - `players`: dos jugadores con `hand` (4 posiciones, `null` para un hueco), `deck` (el tope
     es el último) y opcionalmente `powers` y `shield`.

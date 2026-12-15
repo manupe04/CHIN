@@ -1,7 +1,8 @@
 <script lang="ts">
   import { fade } from 'svelte/transition';
   import { RIVALS, type RivalProfile } from '../bot/bot';
-  import { ALL_POWERS, type Card as CardT, type PowerId } from '../engine/types';
+  import { cardCount } from '../engine/rules';
+  import { ALL_POWERS, MAX_DECKS, type Card as CardT, type PowerId } from '../engine/types';
   import { app, session } from '../game/session.svelte';
   import { i18n } from '../lib/i18n.svelte';
   import { emptyHistory } from '../lib/storage';
@@ -14,6 +15,7 @@
 
   type Screen = 'home' | 'rivals' | 'prep' | 'table' | 'result' | 'powers' | 'options' | 'settings' | 'rules';
   let screen = $state<Screen>('home');
+  const DECKS = Array.from({ length: MAX_DECKS }, (_, i) => i + 1);
   let rival = $state.raw<RivalProfile>(RIVALS[0]);
   let detail = $state<PowerId | null>(null);
   let cleared = $state(false);
@@ -30,7 +32,7 @@
     session.prepare(r, $state.snapshot(app.settings.options));
     go('prep');
   }
-  function setOption<K extends 'powerUps' | 'refill'>(key: K, value: (typeof app.settings.options)[K]) {
+  function setOption<K extends 'powerUps' | 'refill' | 'decks'>(key: K, value: (typeof app.settings.options)[K]) {
     app.settings.options[key] = value;
     app.save();
     session.prepare(rival, $state.snapshot(app.settings.options));
@@ -150,6 +152,15 @@
             </div>
           </div>
           <p class="hint">{app.settings.options.refill === 'auto' ? t.refillAuto : t.refillManual}</p>
+          <div class="field">
+            <span class="display">{t.decks}</span>
+            <div class="seg">
+              {#each DECKS as n}
+                <button class:on={app.settings.options.decks === n} onclick={() => setOption('decks', n)}>{n}</button>
+              {/each}
+            </div>
+          </div>
+          <p class="hint">{t.decksHint(session.view ? cardCount(session.view.players[0]) + cardCount(session.view.players[1]) : 0)}</p>
           {#if session.view?.options.powerUps}
             <p class="hint head display">{t.yourPowers}</p>
             <div class="dealt">
