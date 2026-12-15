@@ -52,7 +52,10 @@
     font-size: calc(var(--u) * 3);
     display: grid;
     place-items: center;
-    transition: transform 0.12s, filter 0.12s;
+    transition:
+      scale 0.2s var(--spring),
+      translate 0.2s var(--spring),
+      filter 0.15s;
     flex: none;
   }
   .btn.small {
@@ -72,12 +75,15 @@
   }
   @media (hover: hover) {
     .btn:hover:not(:disabled) {
-      transform: scale(1.04);
-      filter: brightness(1.2);
+      scale: 1.06;
+      translate: 0 calc(var(--u) * -0.4);
+      filter: brightness(1.25);
     }
   }
   .btn:active:not(:disabled) {
-    transform: scale(0.97);
+    scale: 0.94;
+    translate: 0 calc(var(--u) * 0.2);
+    filter: brightness(0.95);
   }
   @media (orientation: portrait) {
     .btn {
