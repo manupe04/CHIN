@@ -70,10 +70,16 @@ _Avoid_: Chin falso, error de chin
 Recibir todas las cartas de ambos **Montones**, que pasan mezcladas debajo del **Mazo** propio.
 _Avoid_: Absorber, comerse el pozo
 
+### Modalidades
+
+**Partida clásica**:
+Una **Partida** que se juega sin **Power ups**, solo con las reglas tradicionales.
+_Avoid_: Modo tradicional, modo simple
+
 ### Progreso
 
 **Power up**:
-Habilidad de un solo efecto que un **Jugador** equipa antes de la **Partida** y activa durante ella.
+Habilidad de un solo uso que un **Jugador** activa durante la **Partida**; cada jugador recibe tres al azar al comenzar.
 _Avoid_: Abalorio, ítem, habilidad
 
 **Historial**:
