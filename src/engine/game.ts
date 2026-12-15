@@ -2,6 +2,7 @@ import {
   buildDeck,
   canDraw,
   canPlay,
+  canStack,
   cardCount,
   hasPlay,
   isChin,
@@ -28,6 +29,7 @@ const HAND_SIZE = 4;
 function newPlayer(cards: Card[], powers: PowerId[]): PlayerState {
   return {
     hand: cards.slice(0, HAND_SIZE),
+    under: Array.from({ length: HAND_SIZE }, () => []),
     deck: cards.slice(HAND_SIZE),
     powers: powers.map((id) => ({ id, used: false })),
     shield: false,
@@ -72,7 +74,7 @@ export function step(state: GameState, cmd: Command): GameEvent[] {
     events.push({ type: 'reject', p: cmd.p, cmd: cmd.type, reason, slot });
 
   if (state.phase !== 'playing') {
-    reject('phase', cmd.type === 'play' ? cmd.slot : undefined);
+    reject('phase', cmd.type === 'play' ? cmd.slot : cmd.type === 'stack' ? cmd.from : undefined);
     return events;
   }
   const me = state.players[cmd.p];
@@ -86,9 +88,25 @@ export function step(state: GameState, cmd: Command): GameEvent[] {
       else if (!canPlay(card, state.piles[cmd.pile])) reject('no-fit', cmd.slot);
       else {
         state.piles[cmd.pile].push(card);
-        me.hand[cmd.slot] = null;
+        takeTop(me, cmd.slot);
         events.push({ type: 'play', p: cmd.p, slot: cmd.slot, pile: cmd.pile, card });
-        if (state.options.refill === 'auto') drawInto(me, cmd.slot, cmd.p, events);
+        if (state.options.refill === 'auto' && !me.hand[cmd.slot]) drawInto(me, cmd.slot, cmd.p, events);
+      }
+      break;
+    }
+    case 'stack': {
+      const { from, to } = cmd;
+      if (state.t < me.lockedUntil) reject('locked', from);
+      else if (!me.hand[from] || !me.hand[to]) reject('empty-slot', from);
+      else if (!canStack(me, from, to)) reject('no-fit', from);
+      else {
+        const all = [...me.under[to], me.hand[to]!, ...me.under[from], me.hand[from]!];
+        me.hand[to] = all.pop()!;
+        me.under[to] = all;
+        me.hand[from] = null;
+        me.under[from] = [];
+        events.push({ type: 'stack', p: cmd.p, from, to });
+        if (state.options.refill === 'auto') drawInto(me, from, cmd.p, events);
       }
       break;
     }
@@ -121,6 +139,13 @@ export function step(state: GameState, cmd: Command): GameEvent[] {
   }
   settle(state, events);
   return events;
+}
+
+/** Saca la carta visible de una posición; si había otra apilada debajo, queda a la vista. */
+function takeTop(pl: PlayerState, slot: number): Card | null {
+  const card = pl.hand[slot];
+  pl.hand[slot] = pl.under[slot].pop() ?? null;
+  return card;
 }
 
 function drawInto(pl: PlayerState, slot: number, p: PlayerIndex, events: GameEvent[]) {
@@ -180,10 +205,13 @@ function usePower(
       break;
     case 'barajar': {
       const before = foe.hand.map((c) => c?.id);
+      let order = [0, 1, 2, 3];
       for (let i = 0; i < 6; i++) {
-        shuffle(state, foe.hand);
-        if (foe.hand.some((c, k) => c?.id !== before[k])) break;
+        shuffle(state, order);
+        if (order.some((from, k) => foe.hand[from]?.id !== before[k])) break;
       }
+      foe.hand = order.map((from) => foe.hand[from]);
+      foe.under = order.map((from) => foe.under[from]);
       break;
     }
   }
@@ -242,10 +270,7 @@ function flipCenter(state: GameState, reason: 'start' | 'chin' | 'stall', events
     if (!card && !a.deck.length && !b.deck.length) {
       // Último recurso: sin mazos ni cartas para reciclar, se voltea desde la mano.
       const slot = own.hand.findIndex(Boolean);
-      if (slot >= 0) {
-        card = own.hand[slot]!;
-        own.hand[slot] = null;
-      }
+      if (slot >= 0) card = takeTop(own, slot)!;
     }
     if (card) {
       state.piles[i].push(card);
