@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded
 ---
 
 # La voz del Tutorial es audio pregenerado y guardado en el repositorio

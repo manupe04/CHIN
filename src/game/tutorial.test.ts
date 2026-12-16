@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { step } from '../engine/game';
 import { tableFrom } from '../engine/setup';
 import type { Command, GameEvent } from '../engine/types';
-import { BASICS, LESSONS, allows, cueFor, fulfils, tutorialText, voiceLines, type Order } from './tutorial';
+import { BASICS, LESSONS, allows, cueFor, fulfils, tutorialText, type Order } from './tutorial';
 
 const run = (state: ReturnType<typeof tableFrom>, order: Order): GameEvent[] => step(state, { ...order, t: 0, p: 0 } as Command);
 
@@ -69,12 +69,7 @@ describe('tutorial', () => {
         expect(t.lessons[l.id].say.length, `${lang} ${l.id}`).toBe(says);
       }
     }
-    expect(voiceLines('es').map((v) => v.key)).toEqual(voiceLines('en').map((v) => v.key));
     expect(BASICS.every((id) => LESSONS.some((l) => l.id === id))).toBe(true);
   });
 
-  it('el guion entero entra en el cupo mensual gratuito de voz', () => {
-    const chars = (['es', 'en'] as const).map((lang) => voiceLines(lang).reduce((n, v) => n + v.text.length, 0));
-    expect(chars[0] + chars[1]).toBeLessThan(10000);
-  });
 });
