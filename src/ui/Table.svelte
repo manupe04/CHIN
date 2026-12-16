@@ -7,6 +7,7 @@
   import { i18n } from '../lib/i18n.svelte';
   import Btn from './Btn.svelte';
   import Card from './Card.svelte';
+  import Avatar from './Avatar.svelte';
   import PowerIcon from './PowerIcon.svelte';
   import { clamp, tilt } from './juice';
 
@@ -316,7 +317,7 @@
 
 <div class="table" class:manual class:hit={view.phase === 'chin'} bind:this={root}>
   <div class="plate foe">
-    <span class="display name">{session.rival.name}</span>
+    <span class="who"><span class="mug"><Avatar recipe={session.rival.avatar} /></span><span class="display name">{session.rival.name}</span></span>
     {#if foe.powers.length || foe.shield}
       <span class="chips">
         {#each foe.powers as pw}<i class:used={pw.used}></i>{/each}
@@ -614,6 +615,16 @@
   }
   .plate.mine {
     border-color: var(--green);
+  }
+  .who {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * 1);
+    min-width: 0;
+  }
+  .who .mug {
+    width: calc(var(--u) * 4.4);
+    flex: none;
   }
   .name {
     font-size: calc(var(--u) * 1.9);

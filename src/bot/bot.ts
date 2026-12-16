@@ -1,9 +1,12 @@
 import { canDraw, canPlay, canStack, chinOpen, isChin, isJoker, other, visibleTops } from '../engine/rules';
+import type { AvatarRecipe } from '../avatar/avatar';
 import type { Command, GameState, PlayerIndex, PowerId } from '../engine/types';
 
 export interface RivalProfile {
   id: 'valentin' | 'roxy' | 'alistair';
   name: string;
+  /** El retrato, elegido a mano con las piezas del generador. */
+  avatar: AvatarRecipe;
   stars: number;
   /** Milisegundos que tarda en tirar una carta. */
   play: [number, number];
@@ -22,6 +25,7 @@ export const RIVALS: RivalProfile[] = [
   {
     id: 'valentin',
     name: 'Valentin Vane',
+    avatar: { skin: 1, hair: 'ondas', hairColor: 2, hat: 'botones', extra: 'ninguno', bg: 4 },
     stars: 1.5,
     play: [1700, 3000],
     chin: [1300, 2300],
@@ -33,6 +37,7 @@ export const RIVALS: RivalProfile[] = [
   {
     id: 'roxy',
     name: 'Roxy Lux',
+    avatar: { skin: 0, hair: 'bob', hairColor: 0, hat: 'vincha', extra: 'collar', bg: 1 },
     stars: 2.5,
     play: [1050, 1900],
     chin: [800, 1400],
@@ -44,6 +49,7 @@ export const RIVALS: RivalProfile[] = [
   {
     id: 'alistair',
     name: 'Alistair Stirling',
+    avatar: { skin: 2, hair: 'engominado', hairColor: 4, hat: 'galera', extra: 'monoculo', bg: 2 },
     stars: 3.5,
     play: [600, 1150],
     chin: [480, 850],
