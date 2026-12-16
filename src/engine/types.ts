@@ -28,6 +28,20 @@ export const ALL_POWERS: PowerId[] = [
   'barajar',
 ];
 
+/** A quién afecta un power up: ataque perjudica al otro, defensa protege y ventaja ayuda a quien lo usa. */
+export type PowerKind = 'ataque' | 'defensa' | 'ventaja';
+export const POWER_KINDS: PowerKind[] = ['ataque', 'defensa', 'ventaja'];
+export const POWER_KIND: Record<PowerId, PowerKind> = {
+  estocada: 'ataque',
+  escudo: 'defensa',
+  ojo: 'ventaja',
+  cerrojo: 'ataque',
+  servicio: 'ventaja',
+  niebla: 'ataque',
+  espejismo: 'ataque',
+  barajar: 'ataque',
+};
+
 export type PlayerIndex = 0 | 1;
 
 export interface PlayerState {
