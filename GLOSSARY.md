@@ -90,6 +90,34 @@ _Avoid_: Modo tradicional, modo simple
 Habilidad que un **Jugador** activa durante la **Partida** y que se gasta al usarla; cada jugador recibe tres al azar al comenzar. Un **Chin** bien cantado le devuelve a quien lo cantó, al azar, uno de los que ya gastó.
 _Avoid_: Abalorio, ítem, habilidad
 
+**Tipo de power up**:
+La clase a la que pertenece un **Power up** según a quién afecta: **Ataque** perjudica al otro **Jugador**, **Defensa** protege de un ataque y **Ventaja** ayuda a quien lo usa.
+_Avoid_: Categoría, clase, familia
+
 **Historial**:
 El registro acumulado de un **Jugador**: partidas ganadas y perdidas por **Rival**, **Chines** y **Power ups** usados.
 _Avoid_: Puntaje, score, ranking
+
+### Apariencia
+
+**Avatar**:
+El retrato art déco que identifica a un **Jugador**. El de un **Rival** es fijo; la persona arma el suyo o lo reemplaza por una imagen propia.
+_Avoid_: Personaje, foto de perfil, ícono
+
+**Tema**:
+Un conjunto armado de colores de fondo y acentos que la persona elige para todo el juego; "claro" es un tema más, no un modo aparte.
+_Avoid_: Modo oscuro/claro, skin, paleta
+
+**Tapete**:
+La superficie dibujada bajo los **Montones** y las **Manos** durante la **Partida** (paño, madera o mármol); la persona puede quitarla.
+_Avoid_: Mesa, fondo, tablero
+
+### Aprendizaje
+
+**Tutorial**:
+Una **Partida** guiada, con cartas preparadas, en la que la persona aprende cada regla haciéndola sobre la mesa real.
+_Avoid_: Cómo se juega, demo, ayuda
+
+**Conserje**:
+El narrador del **Tutorial**, que explica cada paso con texto y voz.
+_Avoid_: Locutor, guía, asistente

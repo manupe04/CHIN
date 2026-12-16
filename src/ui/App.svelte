@@ -8,6 +8,7 @@
   import { emptyHistory } from '../lib/storage';
   import Btn from './Btn.svelte';
   import Card from './Card.svelte';
+  import Avatar from './Avatar.svelte';
   import PowerIcon from './PowerIcon.svelte';
   import Sprites from './Sprites.svelte';
   import Table from './Table.svelte';
@@ -107,11 +108,11 @@
         </nav>
       {:else if screen === 'rivals'}
         <h1 class="title display silver">{t.rivals}</h1>
-        <div class="list">
+        <div class="list" class:many={RIVALS.length > 3}>
           {#each RIVALS as r}
             {@const rec = record(r.id)}
             <article class="panel rival">
-              <div class="avatar display">{r.name[0]}</div>
+              <div class="portrait"><Avatar recipe={r.avatar} /></div>
               <div class="who">
                 <h2 class="display creamtext">{r.name}</h2>
                 <div class="stars" aria-label="{r.stars} / 5">
@@ -565,6 +566,27 @@
     flex-direction: column;
     gap: calc(var(--u) * 2);
   }
+  /* Con más de tres rivales la lista no entra: se parte en dos columnas y, si aun así sobra, se desplaza. */
+  .list.many {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    max-height: calc(var(--u) * 54);
+    overflow-y: auto;
+    padding: calc(var(--u) * 1) calc(var(--u) * 2);
+    scrollbar-color: var(--gold-dim) transparent;
+  }
+  .list.many .rival {
+    width: calc(var(--u) * 66);
+    gap: calc(var(--u) * 2);
+    padding: calc(var(--u) * 2) calc(var(--u) * 2.5);
+  }
+  .list.many .stars {
+    flex-wrap: wrap;
+  }
+  .list.many .rec {
+    flex-basis: 100%;
+    margin: calc(var(--u) * 0.4) 0 0;
+  }
   .rival {
     display: flex;
     align-items: center;
@@ -572,15 +594,8 @@
     width: calc(var(--u) * min(78, var(--sw) - 10));
     padding: calc(var(--u) * 2.4) calc(var(--u) * 3.5);
   }
-  .avatar {
-    width: calc(var(--u) * 7);
-    height: calc(var(--u) * 7);
-    border-radius: 50%;
-    background: linear-gradient(160deg, #f3d88c, #a98f4e);
-    color: #2d2a23;
-    display: grid;
-    place-items: center;
-    font-size: calc(var(--u) * 4);
+  .portrait {
+    width: calc(var(--u) * 9);
     flex: none;
   }
   .who {
@@ -1002,10 +1017,19 @@
       justify-content: center;
       gap: calc(var(--u) * 2.5);
     }
-    .avatar {
-      width: calc(var(--u) * 11);
-      height: calc(var(--u) * 11);
-      font-size: calc(var(--u) * 6);
+    .portrait {
+      width: calc(var(--u) * 14);
+    }
+    .list.many {
+      grid-template-columns: 1fr;
+      max-height: calc(var(--u) * 108);
+    }
+    .list.many .rival {
+      width: calc(var(--u) * 80);
+    }
+    .list.many .rec {
+      flex-basis: auto;
+      margin: 0 0 0 calc(var(--u) * 2);
     }
     .who {
       flex: 1 1 60%;
