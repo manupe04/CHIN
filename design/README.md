@@ -7,7 +7,7 @@ Todo lo visual del juego, en un solo lugar, listo para llevar a Figma.
 - `figma/cartas.svg`: las 48 cartas, el comodín, el reverso y el mazo.
 - `figma/componentes.svg`: colores, tipografías, botones, placas, palos y power ups.
 - `figma/carta-*.svg`: algunas cartas sueltas.
-- `pantallas/`: capturas (JPG) de inicio, rivales, preparación y mesa, en escritorio (1440 × 810) y
+- `pantallas/`: capturas (JPG) de inicio, rivales, preparación, mesa y catálogo de power ups, en escritorio (1440 × 810) y
   celular (390 × 844).
 
 ## Cómo llevarlo a Figma
