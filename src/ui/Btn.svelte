@@ -49,7 +49,7 @@
     position: relative;
     width: calc(var(--u) * 34);
     height: calc(var(--u) * 7.2);
-    font-size: calc(var(--u) * 3);
+    font-size: calc(var(--u) * 3 * var(--ts));
     display: grid;
     place-items: center;
     transition:
@@ -61,7 +61,7 @@
   .btn.small {
     width: calc(var(--u) * 26);
     height: calc(var(--u) * 5.4);
-    font-size: calc(var(--u) * 1.9);
+    font-size: calc(var(--u) * 1.9 * var(--ts));
   }
   svg {
     position: absolute;

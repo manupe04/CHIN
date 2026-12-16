@@ -2,7 +2,8 @@ import { Bot, type RivalProfile, RIVALS } from '../bot/bot';
 import { createGame, step } from '../engine/game';
 import type { Command, GameEvent, GameState, Options, PowerId } from '../engine/types';
 import { TIMING } from '../engine/types';
-import { loadHistory, loadSettings, saveHistory, saveSettings, type History, type Settings } from '../lib/storage';
+import { applyLook } from '../lib/look';
+import { loadHistory, loadPhoto, loadSettings, saveHistory, savePhoto, saveSettings, type History, type Settings } from '../lib/storage';
 import { i18n } from '../lib/i18n.svelte';
 import { powerSfx, setVolume, sfx } from '../lib/sound';
 
@@ -46,15 +47,26 @@ const SLY: PowerId[] = ['espejismo'];
 export const app = new (class {
   settings = $state<Settings>(loadSettings());
   history = $state<History>(loadHistory());
+  /** La imagen propia del jugador, o nada si usa el avatar generado. */
+  photo = $state<string | null>(loadPhoto());
 
   constructor() {
+    this.apply();
+  }
+  private apply() {
     i18n.lang = this.settings.lang;
     setVolume(this.settings.volume);
+    if (typeof document !== 'undefined') applyLook(this.settings.look);
   }
   save() {
-    i18n.lang = this.settings.lang;
-    setVolume(this.settings.volume);
+    this.apply();
     saveSettings($state.snapshot(this.settings));
+  }
+  /** Guarda o quita la imagen propia. Devuelve si se pudo guardar. */
+  setPhoto(photo: string | null) {
+    if (!savePhoto(photo)) return false;
+    this.photo = photo;
+    return true;
   }
   get name() {
     return this.settings.name.trim() || i18n.t.guest;

@@ -9,13 +9,14 @@
   import Btn from './Btn.svelte';
   import Card from './Card.svelte';
   import Avatar from './Avatar.svelte';
+  import Customize from './Customize.svelte';
   import PowerIcon from './PowerIcon.svelte';
   import Sprites from './Sprites.svelte';
   import Table from './Table.svelte';
   import { searchPowers } from '../lib/catalog';
   import { tilt } from './juice';
 
-  type Screen = 'home' | 'rivals' | 'prep' | 'table' | 'result' | 'powers' | 'options' | 'settings' | 'rules';
+  type Screen = 'home' | 'rivals' | 'prep' | 'table' | 'result' | 'powers' | 'options' | 'settings' | 'custom' | 'rules';
   let screen = $state<Screen>('home');
   const DECKS = Array.from({ length: MAX_DECKS }, (_, i) => i + 1);
   let rival = $state.raw<RivalProfile>(RIVALS[0]);
@@ -92,7 +93,7 @@
           <h1 class="logo display" aria-label="Chin">
             {#each 'CHIN' as letter, i}<span class="silver" style:--i={i} aria-hidden="true">{letter}</span>{/each}
           </h1>
-          <p class="tagline display creamtext">Grand Hotel</p>
+          <p class="tagline display">Grand Hotel</p>
         </div>
         <div class="fan" aria-hidden="true">
           {#each fan as card, i}
@@ -141,7 +142,13 @@
       {:else if screen === 'prep'}
         <h1 class="title display silver">{t.prep}</h1>
         <div class="panel prepbox">
-          <p class="versus"><span class="display creamtext">{app.name}</span> {t.vs} <span class="display creamtext">{rival.name}</span></p>
+          <p class="versus">
+            <span class="vface"><Avatar recipe={app.settings.avatar} photo={app.photo} /></span>
+            <span class="display creamtext">{app.name}</span>
+            {t.vs}
+            <span class="display creamtext">{rival.name}</span>
+            <span class="vface"><Avatar recipe={rival.avatar} /></span>
+          </p>
           <label class="field">
             <span class="display">{t.yourName}</span>
             <input type="text" maxlength="16" placeholder={t.guest} bind:value={app.settings.name} onchange={() => app.save()} />
@@ -195,7 +202,13 @@
         {@const r = session.result}
         <h1 class="title huge display" class:silver={r.won} class:lost={!r.won}>{r.won ? t.victory : t.defeat}</h1>
         <div class="panel stats">
-          <p class="versus"><span class="display creamtext">{app.name}</span> {t.vs} <span class="display creamtext">{rival.name}</span></p>
+          <p class="versus">
+            <span class="vface"><Avatar recipe={app.settings.avatar} photo={app.photo} /></span>
+            <span class="display creamtext">{app.name}</span>
+            {t.vs}
+            <span class="display creamtext">{rival.name}</span>
+            <span class="vface"><Avatar recipe={rival.avatar} /></span>
+          </p>
           <dl>
             <dt>{t.time}</dt>
             <dd class="display">{clock(r.ms)}</dd>
@@ -268,6 +281,7 @@
       {:else if screen === 'options'}
         <div class="panel menu">
           <h1 class="display creamtext">{t.options}</h1>
+          <Btn onclick={() => go('custom')}>{t.customize}</Btn>
           <Btn onclick={() => go('settings')}>{t.settings}</Btn>
           <Btn onclick={() => go('rules')}>{t.rules}</Btn>
           <span class="gap"></span>
@@ -287,10 +301,6 @@
               <button class:on={app.settings.lang === 'en'} onclick={() => ((app.settings.lang = 'en'), app.save())}>English</button>
             </div>
           </div>
-          <label class="field">
-            <span class="display">{t.yourName}</span>
-            <input type="text" maxlength="16" placeholder={t.guest} bind:value={app.settings.name} onchange={() => app.save()} />
-          </label>
           <div class="field">
             <span class="display">{cleared ? t.resetDone : ''}</span>
             <Btn
@@ -304,6 +314,10 @@
             >
           </div>
         </div>
+        <Btn onclick={() => go('options')}>{t.back}</Btn>
+      {:else if screen === 'custom'}
+        <h1 class="title long display silver">{t.customize}</h1>
+        <Customize />
         <Btn onclick={() => go('options')}>{t.back}</Btn>
       {:else if screen === 'rules'}
         <h1 class="title display silver">{t.rules}</h1>
@@ -336,15 +350,15 @@
     position: absolute;
     inset: 0;
     background:
-      repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.018) 0 2px, transparent 2px calc(var(--u) * 7)),
-      repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.018) 0 2px, transparent 2px calc(var(--u) * 7)),
-      radial-gradient(ellipse at 50% 45%, #1e4b47 0%, #143330 45%, #0c211f 100%);
+      repeating-linear-gradient(45deg, var(--weave) 0 2px, transparent 2px calc(var(--u) * 7)),
+      repeating-linear-gradient(-45deg, var(--weave) 0 2px, transparent 2px calc(var(--u) * 7)),
+      radial-gradient(ellipse at 50% 45%, var(--bg1) 0%, var(--bg2) 45%, var(--bg3) 100%);
   }
   .frame {
     position: absolute;
     inset: calc(var(--u) * 3);
-    border: calc(var(--u) * 0.18) solid var(--gold-dim);
-    outline: calc(var(--u) * 0.12) solid rgba(243, 216, 140, 0.5);
+    border: calc(var(--u) * 0.18) solid var(--line);
+    outline: calc(var(--u) * 0.12) solid color-mix(in srgb, var(--line) 60%, transparent);
     outline-offset: calc(var(--u) * -1.6);
     pointer-events: none;
   }
@@ -603,7 +617,7 @@
     min-width: 0;
   }
   .who h2 {
-    font-size: calc(var(--u) * 3);
+    font-size: calc(var(--u) * 3 * var(--ts));
   }
   .stars {
     display: flex;
@@ -619,7 +633,7 @@
   .rec {
     margin-left: calc(var(--u) * 2);
     color: var(--gold);
-    font-size: calc(var(--u) * 2);
+    font-size: calc(var(--u) * 2 * var(--ts));
     white-space: nowrap;
   }
 
@@ -632,11 +646,24 @@
     padding: calc(var(--u) * 3.5) calc(var(--u) * 5);
   }
   .versus {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--u) * 1.4);
+    margin: 0;
     text-align: center;
-    font-size: calc(var(--u) * 2.4);
+    font-size: calc(var(--u) * 2.4 * var(--ts));
+  }
+  /* El subtítulo va apoyado en el fondo: toma el color del tema para leerse también en los claros. */
+  .tagline {
+    color: var(--on-bg-dim);
+  }
+  .vface {
+    width: calc(var(--u) * 5.5);
+    flex: none;
   }
   .versus .display {
-    font-size: calc(var(--u) * 2.8);
+    font-size: calc(var(--u) * 2.8 * var(--ts));
   }
   .field {
     display: flex;
@@ -644,7 +671,7 @@
     justify-content: space-between;
     gap: calc(var(--u) * 3);
     color: var(--gold);
-    font-size: calc(var(--u) * 2.2);
+    font-size: calc(var(--u) * 2.2 * var(--ts));
   }
   input[type='text'] {
     font: inherit;
@@ -678,7 +705,7 @@
     color: var(--gold);
   }
   .hint {
-    font-size: calc(var(--u) * 1.9);
+    font-size: calc(var(--u) * 1.9 * var(--ts));
     color: rgba(239, 233, 214, 0.8);
     text-align: right;
   }
@@ -698,12 +725,12 @@
     align-items: center;
     text-align: center;
     gap: calc(var(--u) * 0.6);
-    font-size: calc(var(--u) * 1.6);
+    font-size: calc(var(--u) * 1.6 * var(--ts));
   }
   .dealtcard strong {
     font-weight: 400;
     color: var(--gold);
-    font-size: calc(var(--u) * 1.7);
+    font-size: calc(var(--u) * 1.7 * var(--ts));
   }
   .ic {
     width: calc(var(--u) * 8);
@@ -725,7 +752,7 @@
     grid-template-columns: 1fr auto;
     gap: calc(var(--u) * 1.4) calc(var(--u) * 4);
     margin: calc(var(--u) * 3) 0 0;
-    font-size: calc(var(--u) * 2.6);
+    font-size: calc(var(--u) * 2.6 * var(--ts));
   }
   dd {
     margin: 0;
@@ -772,7 +799,7 @@
     min-width: 0;
     font: inherit;
     font-family: var(--text);
-    font-size: calc(var(--u) * 2.1);
+    font-size: calc(var(--u) * 2.1 * var(--ts));
     color: #efe9d6;
     background: none;
     border: 0;
@@ -787,7 +814,7 @@
   .kinds button {
     flex: 1;
     padding: calc(var(--u) * 0.8) calc(var(--u) * 0.6);
-    font-size: calc(var(--u) * 1.7);
+    font-size: calc(var(--u) * 1.7 * var(--ts));
   }
   .powerlist {
     --fade: calc(var(--u) * 1.4);
@@ -837,18 +864,18 @@
     gap: calc(var(--u) * 0.3);
   }
   .prowtext strong {
-    font-size: calc(var(--u) * 2);
+    font-size: calc(var(--u) * 2 * var(--ts));
     font-weight: 400;
   }
   .prowtext small {
-    font-size: calc(var(--u) * 1.6);
+    font-size: calc(var(--u) * 1.6 * var(--ts));
     color: rgba(239, 233, 214, 0.75);
   }
   /* El tipo se distingue por la forma del borde además del color. */
   .kind {
     flex: none;
     font-family: var(--display);
-    font-size: calc(var(--u) * 1.3);
+    font-size: calc(var(--u) * 1.3 * var(--ts));
     letter-spacing: 0.08em;
     text-transform: uppercase;
     padding: calc(var(--u) * 0.4) calc(var(--u) * 1);
@@ -889,14 +916,14 @@
     gap: calc(var(--u) * 1.4);
     text-align: center;
     line-height: 1.45;
-    font-size: calc(var(--u) * 1.9);
+    font-size: calc(var(--u) * 1.9 * var(--ts));
   }
   .sheet .ic.big {
     width: calc(var(--u) * 15);
     height: calc(var(--u) * 15);
   }
   .sheet h2 {
-    font-size: calc(var(--u) * 3);
+    font-size: calc(var(--u) * 3 * var(--ts));
   }
   .kindline {
     display: flex;
@@ -906,7 +933,7 @@
   }
   .sheet .short {
     color: var(--gold);
-    font-size: calc(var(--u) * 2.1);
+    font-size: calc(var(--u) * 2.1 * var(--ts));
   }
   .foot {
     display: flex;
@@ -941,7 +968,7 @@
     display: flex;
     padding: calc(var(--u) * 1.8);
     line-height: 1.45;
-    font-size: calc(var(--u) * 2.2);
+    font-size: calc(var(--u) * 2.2 * var(--ts));
   }
   .rulescroll {
     --fade: calc(var(--u) * 2.5);
@@ -992,6 +1019,9 @@
   @media (orientation: portrait) {
     .title {
       font-size: calc(var(--u) * 9);
+    }
+    .title.long {
+      font-size: calc(var(--u) * 6.2);
     }
     .title.huge {
       font-size: calc(var(--u) * 12);
@@ -1044,7 +1074,7 @@
     .rec,
     .field,
     .hint {
-      font-size: calc(var(--u) * 3.2);
+      font-size: calc(var(--u) * 3.2 * var(--ts));
     }
     .versus,
     .versus .display {
@@ -1059,7 +1089,7 @@
     }
     .dealtcard,
     .dealtcard strong {
-      font-size: calc(var(--u) * 2.5);
+      font-size: calc(var(--u) * 2.5 * var(--ts));
     }
     .ic {
       width: calc(var(--u) * 13);
@@ -1096,7 +1126,7 @@
       height: calc(var(--u) * 4);
     }
     .kinds button {
-      font-size: calc(var(--u) * 2.8);
+      font-size: calc(var(--u) * 2.8 * var(--ts));
       padding: calc(var(--u) * 1.6) calc(var(--u) * 0.4);
     }
     .prow .ic {
@@ -1111,7 +1141,7 @@
       font-size: calc(var(--u) * 3.6);
     }
     .prowtext small {
-      font-size: calc(var(--u) * 2.9);
+      font-size: calc(var(--u) * 2.9 * var(--ts));
     }
     .prow .kind {
       display: none;
@@ -1120,7 +1150,7 @@
       font-size: calc(var(--u) * 3.4);
     }
     .kind {
-      font-size: calc(var(--u) * 2.4);
+      font-size: calc(var(--u) * 2.4 * var(--ts));
     }
     .sheet {
       font-size: calc(var(--u) * 3.5);

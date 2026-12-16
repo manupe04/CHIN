@@ -7,7 +7,7 @@ Todo lo visual del juego, en un solo lugar, listo para llevar a Figma.
 - `figma/cartas.svg`: las 48 cartas, el comodín, el reverso y el mazo.
 - `figma/componentes.svg`: colores, tipografías, botones, placas, palos y power ups.
 - `figma/carta-*.svg`: algunas cartas sueltas.
-- `pantallas/`: capturas (JPG) de inicio, rivales, preparación, mesa y catálogo de power ups, en escritorio (1440 × 810) y celular (390 × 844).
+- `pantallas/`: capturas (JPG) de inicio, rivales, preparación, mesa, catálogo de power ups y personalización, en escritorio (1440 × 810) y celular (390 × 844).
 - `figma/avatares.svg`: los avatares de los rivales y todas las piezas del generador (peinados, sombreros, accesorios, pieles y fondos). Sale de `src/avatar/avatar.ts`.
 
 ## Cómo llevarlo a Figma
@@ -19,6 +19,22 @@ Todo lo visual del juego, en un solo lugar, listo para llevar a Figma.
 
 Las tipografías son Limelight (títulos) y Josefin Sans (números y textos). Las dos están en Google
 Fonts, así que Figma las reconoce sin instalar nada.
+
+## Temas y tapetes
+
+Cada tema cambia el fondo, los títulos y las líneas que se apoyan en él; los paneles, las cartas y
+los botones no cambian. Los valores están en `src/lib/look.ts`.
+
+| Tema | Fondo (centro, medio, borde) | Texto sobre el fondo |
+| --- | --- | --- |
+| Esmeralda (por defecto) | `#1e4b47` `#143330` `#0c211f` | `#efe9d6` |
+| Medianoche | `#24356b` `#162147` `#0b1128` | `#efe9d6` |
+| Borgoña | `#6b2233` `#451421` `#240a11` | `#f3ead8` |
+| Ónix | `#1c1c1c` `#0d0d0d` `#000000` | `#ffffff` |
+| Marfil (claro) | `#fbf6e6` `#efe6cc` `#dccfa9` | `#2d2a23` |
+
+El tapete es la superficie de la mesa durante la partida: paño, madera, mármol o ninguno. Los tres
+están dibujados con degradados y ruido en `src/ui/Table.svelte`, sin imágenes.
 
 ## Animaciones
 

@@ -1,11 +1,16 @@
 import { deckCount } from '../engine/rules';
+import { cleanAvatar, randomAvatar, type AvatarRecipe } from '../avatar/avatar';
 import type { Options } from '../engine/types';
+import { cleanLook, defaultLook, type Look } from './look';
 
 export interface Settings {
   lang: 'es' | 'en';
   volume: number;
   name: string;
   options: Options;
+  look: Look;
+  /** El retrato generado del jugador. Se conserva aunque use una imagen propia. */
+  avatar: AvatarRecipe;
 }
 
 export interface History {
@@ -41,10 +46,19 @@ const browserLang = (): 'es' | 'en' =>
 const defaultOptions = (): Options => ({ powerUps: true, refill: 'auto', decks: 1 });
 
 export function loadSettings(): Settings {
-  const s = load<Settings>('settings', { lang: browserLang(), volume: 0.7, name: '', options: defaultOptions() });
+  const s = load<Settings>('settings', {
+    lang: browserLang(),
+    volume: 0.7,
+    name: '',
+    options: defaultOptions(),
+    look: defaultLook(),
+    avatar: randomAvatar('huesped'),
+  });
   // Lo guardado puede ser de una versión anterior: se completan las opciones que falten.
   s.options = { ...defaultOptions(), ...s.options };
   s.options.decks = deckCount(s.options.decks);
+  s.look = cleanLook(s.look);
+  s.avatar = cleanAvatar(s.avatar, 'huesped');
   return s;
 }
 export const saveSettings = (s: Settings) => save('settings', s);
@@ -52,3 +66,25 @@ export const saveSettings = (s: Settings) => save('settings', s);
 export const emptyHistory = (): History => ({ rivals: {}, chinOk: 0, chinBad: 0, powers: 0, playMs: 0 });
 export const loadHistory = () => load<History>('history', emptyHistory());
 export const saveHistory = (h: History) => save('history', h);
+
+/**
+ * La imagen propia del jugador, ya recortada y achicada. Vive solo en este dispositivo (ADR 0003)
+ * y se guarda aparte de los ajustes porque pesa mucho más que ellos.
+ */
+export function loadPhoto(): string | null {
+  try {
+    const raw = localStorage.getItem(`${KEY}:photo`);
+    return raw && raw.startsWith('data:image/') ? raw : null;
+  } catch {
+    return null;
+  }
+}
+export function savePhoto(photo: string | null) {
+  try {
+    if (photo) localStorage.setItem(`${KEY}:photo`, photo);
+    else localStorage.removeItem(`${KEY}:photo`);
+    return true;
+  } catch {
+    return false;
+  }
+}
