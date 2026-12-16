@@ -316,6 +316,7 @@
 {/snippet}
 
 <div class="table" class:manual class:hit={view.phase === 'chin'} bind:this={root}>
+  <div class="felt" aria-hidden="true"></div>
   <div class="plate foe">
     <span class="who"><span class="mug"><Avatar recipe={session.rival.avatar} /></span><span class="display name">{session.rival.name}</span></span>
     {#if foe.powers.length || foe.shield}
@@ -386,7 +387,7 @@
 
   <div class="seat">
     <div class="plate mine">
-      <span class="display name">{app.name}</span>
+      <span class="who"><span class="mug"><Avatar recipe={app.settings.avatar} photo={app.photo} /></span><span class="display name">{app.name}</span></span>
     </div>
     <div class="powers">
       {#each me.powers as pw, index}
@@ -608,6 +609,58 @@
     box-shadow: inset 0 0 0 calc(var(--u) * 0.5) #2d2a23, inset 0 0 0 calc(var(--u) * 0.65) var(--gold-dim);
     max-width: 100%;
   }
+  /*
+   * Tapete: la superficie sobre la que se juega. Los tres están dibujados con degradados y ruido,
+   * sin imágenes. Sobre un tapete el texto suelto vuelve a ser claro, sea cual sea el tema.
+   */
+  .felt {
+    position: absolute;
+    inset: calc(var(--u) * 1.6);
+    border-radius: calc(var(--u) * 5);
+    border: calc(var(--u) * 0.3) solid var(--gold-dim);
+    box-shadow:
+      inset 0 0 0 calc(var(--u) * 0.7) rgba(0, 0, 0, 0.35),
+      inset 0 0 0 calc(var(--u) * 0.85) rgba(243, 216, 140, 0.35),
+      inset 0 0 calc(var(--u) * 14) rgba(0, 0, 0, 0.55),
+      0 calc(var(--u) * 1) calc(var(--u) * 4) rgba(0, 0, 0, 0.4);
+    pointer-events: none;
+    display: none;
+    z-index: -1;
+  }
+  .table {
+    isolation: isolate;
+  }
+  :global(:root:not([data-felt='ninguno'])) .table {
+    --on-bg: #efe9d6;
+    --on-bg-dim: #aa9762;
+  }
+  :global(:root:not([data-felt='ninguno'])) .felt {
+    display: block;
+  }
+  :global(:root[data-felt='pano']) .felt {
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 -.12'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E"),
+      radial-gradient(ellipse at 50% 45%, #2f7d55 0%, #1f5f3f 55%, #123f29 100%);
+  }
+  :global(:root[data-felt='madera']) .felt {
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.008 .22' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .08 0 0 0 0 .03 0 0 0 0 0 0 0 0 1.5 -.5'/%3E%3C/filter%3E%3Crect width='600' height='300' filter='url(%23n)'/%3E%3C/svg%3E"),
+      repeating-linear-gradient(90deg, transparent 0 calc(var(--u) * 26), rgba(0, 0, 0, 0.28) calc(var(--u) * 26) calc(var(--u) * 26.2)),
+      linear-gradient(180deg, #8a5430 0%, #6f4022 50%, #5a321a 100%);
+  }
+  :global(:root[data-felt='marmol']) .felt {
+    background:
+      linear-gradient(118deg, transparent 21.6%, rgba(243, 216, 140, 0.34) 22%, transparent 22.5%, transparent 61.2%, rgba(243, 216, 140, 0.22) 61.5%, transparent 62%),
+      linear-gradient(74deg, transparent 37.7%, rgba(245, 255, 212, 0.16) 38%, transparent 38.4%, transparent 79.6%, rgba(243, 216, 140, 0.26) 80%, transparent 80.5%),
+      linear-gradient(151deg, transparent 47.8%, rgba(243, 216, 140, 0.14) 48%, transparent 48.3%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='700' height='500'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.005 .009' numOctaves='4' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .75 0 0 0 0 .9 0 0 0 0 .82 0 0 0 .9 -.34'/%3E%3C/filter%3E%3Crect width='700' height='500' filter='url(%23n)'/%3E%3C/svg%3E"),
+      radial-gradient(ellipse at 40% 35%, #26403a 0%, #142522 55%, #0a1412 100%);
+  }
+  /* Sin depender del color: el lado del rival se marca además con línea cortada. */
+  :global(.nocolor) .foehand .face,
+  :global(.nocolor) .foedeck .bump {
+    outline-style: dashed;
+  }
   .plate.foe {
     grid-area: foe;
     justify-self: end;
@@ -627,7 +680,7 @@
     flex: none;
   }
   .name {
-    font-size: calc(var(--u) * 1.9);
+    font-size: calc(var(--u) * 1.9 * var(--ts));
     color: var(--cream);
     white-space: nowrap;
     overflow: hidden;
@@ -974,8 +1027,8 @@
     bottom: calc(var(--u) * -3.4);
     transform: translateX(-50%);
     font: 600 calc(var(--u) * 1.4) / 1 var(--text);
-    color: var(--gold-dim);
-    border: calc(var(--u) * 0.12) solid var(--gold-dim);
+    color: var(--on-bg-dim);
+    border: calc(var(--u) * 0.12) solid var(--on-bg-dim);
     padding: calc(var(--u) * 0.45) calc(var(--u) * 0.8) calc(var(--u) * 0.25);
     border-radius: calc(var(--u) * 0.4);
     white-space: nowrap;
@@ -1240,7 +1293,7 @@
     top: calc(100% + var(--u) * 1.2);
     transform: translateX(-50%);
     white-space: nowrap;
-    font-size: calc(var(--u) * 1.7);
+    font-size: calc(var(--u) * 1.7 * var(--ts));
     color: var(--cream);
     background: rgba(20, 18, 14, 0.85);
     padding: calc(var(--u) * 0.4) calc(var(--u) * 1.2);
@@ -1298,12 +1351,12 @@
     text-align: center;
     white-space: nowrap;
     color: var(--gold);
-    font-size: calc(var(--u) * 2);
+    font-size: calc(var(--u) * 2 * var(--ts));
     z-index: 4;
   }
   .stall small {
     display: block;
-    font-size: calc(var(--u) * 1.7);
+    font-size: calc(var(--u) * 1.7 * var(--ts));
     color: #efe9d6;
   }
 
@@ -1472,8 +1525,8 @@
   }
   .keys {
     margin: 0;
-    font-size: calc(var(--u) * 1.5);
-    color: rgba(239, 233, 214, 0.55);
+    font-size: calc(var(--u) * 1.5 * var(--ts));
+    color: color-mix(in srgb, var(--on-bg) 60%, transparent);
     text-align: center;
     display: none;
   }
@@ -1731,12 +1784,12 @@
   }
   .toast strong {
     display: block;
-    font-size: calc(var(--u) * 1.6);
+    font-size: calc(var(--u) * 1.6 * var(--ts));
     font-weight: 400;
     color: var(--gold);
   }
   .toast small {
-    font-size: calc(var(--u) * 1.6);
+    font-size: calc(var(--u) * 1.6 * var(--ts));
   }
 
   .veil {
@@ -1787,7 +1840,7 @@
   }
   .sub {
     margin: 0;
-    font-size: calc(var(--u) * 2.2);
+    font-size: calc(var(--u) * 2.2 * var(--ts));
     color: var(--cream);
     max-width: 92%;
     animation: rise 0.4s 0.22s var(--spring) backwards;
@@ -1817,7 +1870,7 @@
   }
   .menu h2 {
     margin: 0;
-    font-size: calc(var(--u) * 3);
+    font-size: calc(var(--u) * 3 * var(--ts));
     font-weight: 400;
   }
   .menu .title {
@@ -1832,7 +1885,7 @@
     align-items: center;
     gap: calc(var(--u) * 2);
     color: var(--gold);
-    font-size: calc(var(--u) * 2);
+    font-size: calc(var(--u) * 2 * var(--ts));
   }
   .vol input {
     width: calc(var(--u) * 26);
@@ -1864,7 +1917,7 @@
       justify-self: center;
     }
     .name {
-      font-size: calc(var(--u) * 2.6);
+      font-size: calc(var(--u) * 2.6 * var(--ts));
       max-width: calc(var(--u) * 48);
     }
     .hand {
@@ -1948,27 +2001,27 @@
     }
     .toast strong,
     .toast small {
-      font-size: calc(var(--u) * 2.6);
+      font-size: calc(var(--u) * 2.6 * var(--ts));
     }
     .mini.big {
       width: calc(var(--u) * 10);
       height: calc(var(--u) * 10);
     }
     .needs {
-      font-size: calc(var(--u) * 2.4);
+      font-size: calc(var(--u) * 2.4 * var(--ts));
       top: auto;
       bottom: calc(100% + var(--u) * 0.6);
     }
     .stall {
       top: auto;
       bottom: calc(100% + var(--u) * 4);
-      font-size: calc(var(--u) * 3);
+      font-size: calc(var(--u) * 3 * var(--ts));
       background: rgba(20, 18, 14, 0.92);
       border: calc(var(--u) * 0.2) solid var(--gold-dim);
       padding: calc(var(--u) * 1) calc(var(--u) * 2.5);
     }
     .stall small {
-      font-size: calc(var(--u) * 2.3);
+      font-size: calc(var(--u) * 2.3 * var(--ts));
     }
     .big,
     .shout {
@@ -1979,7 +2032,7 @@
       padding: calc(var(--u) * 2) calc(var(--u) * 3);
     }
     .sub {
-      font-size: calc(var(--u) * 3);
+      font-size: calc(var(--u) * 3 * var(--ts));
     }
     .menu {
       min-width: 0;
@@ -1989,7 +2042,7 @@
       flex-direction: column;
     }
     .vol {
-      font-size: calc(var(--u) * 3);
+      font-size: calc(var(--u) * 3 * var(--ts));
     }
     .vol input {
       width: calc(var(--u) * 40);

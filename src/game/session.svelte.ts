@@ -2,16 +2,12 @@ import { Bot, type RivalProfile, RIVALS } from '../bot/bot';
 import { createGame, step } from '../engine/game';
 import type { Command, GameEvent, GameState, Options, PowerId } from '../engine/types';
 import { TIMING } from '../engine/types';
-import { loadHistory, loadSettings, saveHistory, saveSettings, type History, type Settings } from '../lib/storage';
+import { applyLook } from '../lib/look';
+import { loadHistory, loadPhoto, loadSettings, saveHistory, savePhoto, saveSettings, type History, type Settings } from '../lib/storage';
 import { i18n } from '../lib/i18n.svelte';
 import { powerSfx, setVolume, sfx } from '../lib/sound';
-
-type Order =
-  | { type: 'play'; slot: number; pile: 0 | 1 }
-  | { type: 'draw' }
-  | { type: 'stack'; from: number; to: number }
-  | { type: 'chin' }
-  | { type: 'power'; index: number };
+import { tableFrom } from '../engine/setup';
+import { allows, fulfils, lesson, type Lesson, type LessonId, type Order } from './tutorial';
 
 export interface MatchStats {
   won: boolean;
@@ -46,15 +42,26 @@ const SLY: PowerId[] = ['espejismo'];
 export const app = new (class {
   settings = $state<Settings>(loadSettings());
   history = $state<History>(loadHistory());
+  /** La imagen propia del jugador, o nada si usa el avatar generado. */
+  photo = $state<string | null>(loadPhoto());
 
   constructor() {
+    this.apply();
+  }
+  private apply() {
     i18n.lang = this.settings.lang;
     setVolume(this.settings.volume);
+    if (typeof document !== 'undefined') applyLook(this.settings.look);
   }
   save() {
-    i18n.lang = this.settings.lang;
-    setVolume(this.settings.volume);
+    this.apply();
     saveSettings($state.snapshot(this.settings));
+  }
+  /** Guarda o quita la imagen propia. Devuelve si se pudo guardar. */
+  setPhoto(photo: string | null) {
+    if (!savePhoto(photo)) return false;
+    this.photo = photo;
+    return true;
   }
   get name() {
     return this.settings.name.trim() || i18n.t.guest;
@@ -81,6 +88,11 @@ export const session = new (class {
   /** El power up que devolvió el último Chin bien cantado. */
   regain = $state.raw<Regain | null>(null);
   result = $state.raw<MatchStats | null>(null);
+  /**
+   * La lección en curso, si se está en el tutorial: en qué paso va, si ya se cumplió y cuántas
+   * veces la persona hizo otra cosa (para mostrarle la pista).
+   */
+  tutor = $state.raw<{ lesson: Lesson; step: number; done: boolean; miss: number } | null>(null);
 
   #state: GameState | null = null;
   #bot: Bot | null = null;
@@ -94,6 +106,7 @@ export const session = new (class {
   /** Reparte una partida nueva y la deja lista, sin arrancar el reloj. */
   prepare(rival: RivalProfile, options: Options) {
     this.stop();
+    this.tutor = null;
     this.rival = rival;
     this.#state = createGame((Math.random() * 2 ** 31) | 0, options);
     this.#bot = new Bot(rival, 1);
@@ -104,6 +117,71 @@ export const session = new (class {
     this.paused = false;
     this.now = 0;
     this.#publish();
+  }
+
+  /**
+   * Arma la mesa preparada de una lección. El reloj queda quieto y no hay rival jugando:
+   * solo avanza un momento después de cumplir la lección, para que se vea lo que provocó.
+   */
+  teach(id: LessonId) {
+    this.stop();
+    const l = lesson(id);
+    this.rival = RIVALS[0];
+    this.#state = tableFrom(l.setup, l.options);
+    this.#bot = null;
+    this.#clock = 0;
+    this.#lastSecond = -1;
+    this.chin = this.rejected = this.notice = this.regain = this.result = null;
+    this.paused = false;
+    this.now = 0;
+    this.tutor = { lesson: l, step: 0, done: false, miss: 0 };
+    this.#publish();
+    this.running = true;
+  }
+
+  /** Sale del tutorial y deja la sesión libre para una partida. */
+  leaveTutorial() {
+    this.stop();
+    this.tutor = null;
+  }
+
+  #teachOrder(order: Order) {
+    const tu = this.tutor!;
+    if (tu.done) return;
+    const step = tu.lesson.steps[tu.step];
+    const miss = () => {
+      sfx('reject');
+      if ('slot' in order) this.rejected = { n: ++this.#count, slot: order.slot };
+      this.tutor = { ...tu, miss: tu.miss + 1 };
+    };
+    if (!allows(step, order, this.#state!)) return miss();
+    const events = this.#run({ ...order, t: this.#clock, p: 0 } as Command);
+    if (!fulfils(step, events)) {
+      // El motor ya avisó el rechazo; acá solo se cuenta para mostrar la pista.
+      this.tutor = { ...tu, miss: tu.miss + 1 };
+      return;
+    }
+    const done = tu.step + 1 >= tu.lesson.steps.length;
+    this.tutor = { ...tu, step: tu.step + 1, done };
+    if (done) this.#settle(2800);
+  }
+
+  /** Deja correr el reloj un rato, sin rival, para que termine lo que quedó en marcha. */
+  #settle(ms: number) {
+    cancelAnimationFrame(this.#raf);
+    this.#last = performance.now();
+    const until = this.#clock + ms;
+    const frame = (time: number) => {
+      const dt = Math.min(time - this.#last, 100);
+      this.#last = time;
+      if (!this.paused) {
+        this.#clock += dt;
+        this.#run({ t: this.#clock, type: 'tick' });
+        this.now = this.#clock;
+      }
+      if (this.#clock < until && this.tutor) this.#raf = requestAnimationFrame(frame);
+    };
+    this.#raf = requestAnimationFrame(frame);
   }
 
   begin() {
@@ -138,17 +216,19 @@ export const session = new (class {
   /** Una orden del jugador humano: entra al motor con la hora exacta en que se dio. */
   send(order: Order) {
     if (!this.#state || !this.running || this.paused) return;
+    if (this.tutor) return this.#teachOrder(order);
     this.#clock += Math.min(performance.now() - this.#last, 100);
     this.#last = performance.now();
     this.#run({ ...order, t: this.#clock, p: 0 } as Command);
     this.now = this.#clock;
   }
 
-  #run(cmd: Command) {
+  #run(cmd: Command): GameEvent[] {
     const events = step(this.#state!, cmd);
-    if (!events.length) return;
+    if (!events.length) return events;
     for (const e of events) this.#react(e);
     this.#publish();
+    return events;
   }
 
   #publish() {
@@ -214,6 +294,8 @@ export const session = new (class {
 
   #finish(won: boolean) {
     this.stop();
+    // El tutorial no es una partida: no deja resultado ni cuenta para el historial.
+    if (this.tutor) return;
     const ms = Math.max(0, this.#clock - TIMING.countdown);
     this.result = { won, ms, ...this.#stats };
     sfx(won ? 'win' : 'lose');

@@ -15,6 +15,17 @@
   /* Rebote corto para todo lo que se levanta, cae o se aprieta. */
   --spring: cubic-bezier(0.3, 1.6, 0.5, 1);
   color-scheme: dark;
+  /* Apariencia: estos son los valores del tema Esmeralda; `applyLook` los cambia según lo elegido. */
+  --bg1: #1e4b47;
+  --bg2: #143330;
+  --bg3: #0c211f;
+  --on-bg: #efe9d6;
+  --on-bg-dim: #aa9762;
+  --title-a: #ffffff;
+  --title-b: #9c9c9c;
+  --line: #aa9762;
+  --weave: rgba(255, 255, 255, 0.018);
+  --ts: 1;
 }
 @media (orientation: portrait) {
   :root {
@@ -39,10 +50,10 @@ body,
   overscroll-behavior: none;
 }
 body {
-  background: #0c211f;
-  color: #efe9d6;
+  background: var(--bg3);
+  color: var(--on-bg);
   font-family: var(--text);
-  font-size: calc(var(--u) * 2.4);
+  font-size: calc(var(--u) * 2.4 * var(--ts));
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   -webkit-user-select: none;
@@ -69,7 +80,7 @@ input:focus-visible {
   text-transform: uppercase;
 }
 .silver {
-  background: linear-gradient(180deg, #ffffff 30%, #9c9c9c 100%);
+  background: linear-gradient(180deg, var(--title-a) 30%, var(--title-b) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -95,6 +106,7 @@ input:focus-visible {
     inset 0 0 0 calc(var(--u) * 1.15) var(--gold-dim),
     0 calc(var(--u) * 1) calc(var(--u) * 4) rgba(0, 0, 0, 0.45);
   padding: calc(var(--u) * 3.5);
+  color: #efe9d6;
 }
 
 @media (prefers-reduced-motion: reduce) {

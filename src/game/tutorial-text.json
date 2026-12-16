@@ -1,0 +1,112 @@
+{
+  "es": {
+    "intro": "Bienvenido al Chin Grand Hotel. Soy el conserje, y en un par de minutos te enseño a jugar.",
+    "outro": "Ya sabés jugar. Gana quien se queda sin cartas primero. ¡Suerte en la mesa!",
+    "lessons": {
+      "jugada": {
+        "title": "La jugada",
+        "say": [
+          "Acá no hay turnos: gana el más rápido. Tirá una carta de tu mano sobre un montón del centro. Tiene que ser un número más o un número menos que la carta de arriba. Probá con el seis sobre el cinco."
+        ],
+        "hint": "Esa carta no va ahí. Buscá una que sea uno más o uno menos que la carta de arriba.",
+        "done": "¡Eso es! Cada carta que tirás deja un hueco, y el hueco se llena con una carta de tu mazo."
+      },
+      "circular": {
+        "title": "La rueda",
+        "say": ["El doce y el uno se tocan: después del doce viene el uno, y antes del uno viene el doce. Tirá el uno sobre el doce."],
+        "hint": "Ninguna otra entra. Probá con el uno sobre el doce.",
+        "done": "Perfecto. La rueda de números no se corta nunca."
+      },
+      "comodin": {
+        "title": "El comodín",
+        "say": [
+          "El comodín va sobre cualquier carta con número, y además saltea uno. Tiralo sobre un montón.",
+          "El comodín salteó un número: ahora ese montón pide dos más o dos menos que la carta de abajo. Tirá la carta que quedó marcada."
+        ],
+        "hint": "Todavía no. Seguí la marca dorada.",
+        "done": "Muy bien. El comodín te saca de más de un apuro."
+      },
+      "apilar": {
+        "title": "Apilar",
+        "say": [
+          "Si tenés dos cartas del mismo número, podés apilarlas: arrastrá una sobre la otra. Así queda un hueco y recibís una carta nueva. Juntá los dos sietes."
+        ],
+        "hint": "Ahora no se puede tirar nada. Arrastrá un siete sobre el otro.",
+        "done": "Bien. Las cartas apiladas se tiran de a una, y ganaste una carta más en la mano."
+      },
+      "reposicion": {
+        "title": "La reposición",
+        "say": ["En las partidas con reposición manual los huecos no se llenan solos. Tocá tu mazo, una carta por toque, hasta llenar los dos huecos."],
+        "hint": "Primero llená los huecos: tocá tu mazo.",
+        "done": "Listo. Con reposición automática esto pasa solo."
+      },
+      "chin": {
+        "title": "¡Chin!",
+        "say": ["Ahora lo más importante. Cuando los dos montones muestran el mismo número, cantá Chin antes que tu rival. Los dos tienen un siete: ¡cantalo!"],
+        "hint": "No tires cartas ahora: los montones coinciden. ¡Cantá Chin!",
+        "done": "¡Chin! Tu rival se lleva los dos montones a su mazo. Ojo: si lo cantás cuando no coinciden, te los llevás vos."
+      },
+      "power": {
+        "title": "Power ups",
+        "say": ["Los power ups son habilidades de un solo uso, y en cada partida te tocan tres al azar. Tocá el Cerrojo para trabar a tu rival."],
+        "hint": "Tocá el power up marcado, abajo a la izquierda.",
+        "done": "Durante tres segundos tu rival no puede tirar cartas. En el catálogo de power ups podés ver qué hace cada uno."
+      }
+    }
+  },
+  "en": {
+    "intro": "Welcome to the Chin Grand Hotel. I am the concierge, and in a couple of minutes I will teach you to play.",
+    "outro": "Now you know how to play. Whoever runs out of cards first wins. Good luck at the table!",
+    "lessons": {
+      "jugada": {
+        "title": "The play",
+        "say": [
+          "There are no turns here: the fastest player wins. Play a card from your hand onto a centre pile. It must be one higher or one lower than the card on top. Try the six on the five."
+        ],
+        "hint": "That card does not go there. Look for one that is one higher or one lower than the top card.",
+        "done": "That is it! Each card you play leaves a gap, and the gap is filled with a card from your deck."
+      },
+      "circular": {
+        "title": "The wheel",
+        "say": ["The twelve and the one touch: after the twelve comes the one, and before the one comes the twelve. Play the one on the twelve."],
+        "hint": "Nothing else fits. Try the one on the twelve.",
+        "done": "Perfect. The wheel of numbers never breaks."
+      },
+      "comodin": {
+        "title": "The joker",
+        "say": [
+          "The joker goes on any numbered card, and it also skips one. Play it on a pile.",
+          "The joker skipped a number: that pile now asks for two higher or two lower than the card beneath. Play the card that is marked."
+        ],
+        "hint": "Not yet. Follow the golden mark.",
+        "done": "Very good. The joker gets you out of more than one tight spot."
+      },
+      "apilar": {
+        "title": "Stacking",
+        "say": [
+          "If you hold two cards with the same number, you can stack them: drag one onto the other. That leaves a gap and you get a new card. Put the two sevens together."
+        ],
+        "hint": "Nothing can be played right now. Drag one seven onto the other.",
+        "done": "Good. Stacked cards are played one at a time, and you gained one more card in your hand."
+      },
+      "reposicion": {
+        "title": "Refilling",
+        "say": ["In matches with manual refill the gaps do not fill by themselves. Tap your deck, one card per tap, until both gaps are filled."],
+        "hint": "Fill the gaps first: tap your deck.",
+        "done": "Done. With automatic refill this happens by itself."
+      },
+      "chin": {
+        "title": "Chin!",
+        "say": ["Now the most important part. When both piles show the same number, call Chin before your rival does. Both show a seven: call it!"],
+        "hint": "Do not play cards now: the piles match. Call Chin!",
+        "done": "Chin! Your rival takes both piles into their deck. Careful: if you call it when they do not match, you take them."
+      },
+      "power": {
+        "title": "Power ups",
+        "say": ["Power ups are single-use abilities, and each match gives you three at random. Tap the Deadbolt to lock your rival."],
+        "hint": "Tap the marked power up, at the bottom left.",
+        "done": "For three seconds your rival cannot play cards. The power up catalogue shows what each one does."
+      }
+    }
+  }
+}
