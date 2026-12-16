@@ -128,6 +128,7 @@ export function step(state: GameState, cmd: Command): GameEvent[] {
       state.pendingChin = { taker, shielded };
       state.players[0].mirage = state.players[1].mirage = null;
       events.push({ type: 'chin', p: cmd.p, ok, taker, shielded });
+      if (ok) recoverPower(state, cmd.p, events);
       return events;
     }
     case 'power': {
@@ -154,6 +155,16 @@ function drawInto(pl: PlayerState, slot: number, p: PlayerIndex, events: GameEve
   if (!card) return;
   pl.hand[slot] = card;
   events.push({ type: 'draw', p, slot, card });
+}
+
+/** Premio del Chin bien cantado: uno de los power ups ya gastados, al azar, vuelve a estar disponible. */
+function recoverPower(state: GameState, p: PlayerIndex, events: GameEvent[]) {
+  const powers = state.players[p].powers;
+  const spent = powers.flatMap((pw, index) => (pw.used ? [index] : []));
+  if (!spent.length) return;
+  const index = spent[Math.floor(random(state) * spent.length)];
+  powers[index].used = false;
+  events.push({ type: 'recover', p, index, id: powers[index].id });
 }
 
 function usePower(

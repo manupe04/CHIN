@@ -1,12 +1,13 @@
 <script lang="ts">
-  import { crossfade, fade, scale, type TransitionConfig } from 'svelte/transition';
+  import { crossfade, fade, fly, scale, type TransitionConfig } from 'svelte/transition';
   import { backOut, cubicIn, cubicOut } from 'svelte/easing';
   import { canStack, isChin, isJoker, neededValues, visibleTops } from '../engine/rules';
-  import { TIMING, type Card as CardT } from '../engine/types';
+  import { TIMING, type Card as CardT, type PowerId } from '../engine/types';
   import { app, session } from '../game/session.svelte';
   import { i18n } from '../lib/i18n.svelte';
   import Btn from './Btn.svelte';
   import Card from './Card.svelte';
+  import Avatar from './Avatar.svelte';
   import PowerIcon from './PowerIcon.svelte';
   import { clamp, tilt } from './juice';
 
@@ -29,8 +30,10 @@
 
   /** Una carta que aparece sin venir de otra parte de la mesa sale del mazo de su dueño. */
   function deal(node: Element, params: { delay?: number }, intro: boolean): TransitionConfig {
+    // La carta falsa del Espejismo no viaja: se da vuelta en el lugar (ver `mirage` en los estilos).
+    if (node.classList.contains('fake')) return { duration: 0 };
     const pile = (node.closest('.pile') as HTMLElement | null)?.dataset.pile;
-    const deck = intro && !node.classList.contains('fake') ? deckOf(pile ? (Number(pile) as 0 | 1) : node.closest('.myhand') ? 0 : 1) : null;
+    const deck = intro ? deckOf(pile ? (Number(pile) as 0 | 1) : node.closest('.myhand') ? 0 : 1) : null;
     if (!deck) return scale(node, { duration: 160, start: 0.7 });
     const { dx, dy, s } = gap(deck, node);
     return {
@@ -53,8 +56,15 @@
     if (c) taker = c.shielded ? null : c.taker;
   });
   function leave(node: Element): TransitionConfig {
+    // Una Estocada recién clavada: las cartas del montón vuelan al mazo de quien las recibe.
+    const n = session.notice;
+    if (n && n.n !== seen && n.power === 'estocada' && !n.blocked) taker = n.who === 0 ? 1 : 0;
     const deck = taker === null ? null : deckOf(taker);
     setTimeout(() => (taker = null));
+    if (!deck && node.classList.contains('fake')) {
+      // El Espejismo se deshace con un destello, para que se note que la carta nunca estuvo.
+      return { duration: 260, css: (t, u) => `opacity: ${t}; filter: brightness(${1 + u * 1.8})` };
+    }
     if (!deck) return fade(node, { duration: 120 });
     const { dx, dy, s } = gap(deck, node);
     return {
@@ -81,6 +91,48 @@
   let shake = $state<number | null>(null);
   let confirmQuit = $state(false);
   let toast = $state<typeof session.notice>(null);
+  let root = $state<HTMLElement>();
+  /** El power up recién usado, que cruza la mesa desde quien lo usó hasta donde pega. */
+  let fx = $state<{ n: number; power: PowerId; who: 0 | 1; blocked: boolean; x0: number; y0: number; x1: number; y1: number } | null>(
+    null,
+  );
+  /** La mano que se acaba de mezclar con Barajar. */
+  let mixed = $state<0 | 1 | null>(null);
+  /** Mi power up recién recuperado con un Chin: vuelve a encenderse cuando se despeja la mesa. */
+  let fresh = $state<number | null>(null);
+  let seen = 0;
+
+  /** Dónde pega cada power up: en quien lo sufre, en quien lo usa o en el centro de la mesa. */
+  function aim(n: NonNullable<typeof session.notice>): Element | null {
+    const victim = n.who === 0 ? 1 : 0;
+    const plate = (who: 0 | 1) => root!.querySelector(who === 0 ? '.plate.mine' : '.plate.foe');
+    if (n.blocked) return plate(victim);
+    switch (n.power) {
+      case 'escudo':
+        return plate(n.who);
+      case 'servicio':
+        return deckOf(n.who);
+      case 'cerrojo':
+      case 'niebla':
+      case 'barajar':
+        return root!.querySelector(victim === 0 ? '.myhand' : '.foehand');
+      default:
+        return root!.querySelector('.center');
+    }
+  }
+  /** La niebla se disipa: se abre y se desvanece. */
+  function lift(_: Element): TransitionConfig {
+    return { duration: 520, easing: cubicOut, css: (t, u) => `opacity: ${t}; scale: ${1 + u * 0.3}` };
+  }
+  /**
+   * Textura de humo: ruido fractal convertido en transparencia, que se repite sin costura.
+   * El navegador la dibuja una sola vez; la niebla se mueve desplazando la imagen, no recalculándola.
+   */
+  const smoke = (seed: number, freq: string, gain: number, cut: number) =>
+    `url("data:image/svg+xml,${encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320"><filter id="f" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="${freq}" numOctaves="4" seed="${seed}" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.9  0 0 0 0 0.94  0 0 0 0 0.98  ${gain} 0 0 0 ${cut}"/></filter><rect width="100%" height="100%" filter="url(#f)"/></svg>`,
+    )}")`;
+  const SMOKE = [smoke(4, '0.005 0.011', 2.3, -0.8), smoke(11, '0.009 0.018', 1.9, -0.72), smoke(23, '0.016 0.028', 1.5, -0.62)];
 
   $effect(() => {
     const r = session.rejected;
@@ -91,9 +143,31 @@
   });
   $effect(() => {
     const n = session.notice;
-    if (!n) return;
+    if (!n || !root) return;
     toast = n;
-    const id = setTimeout(() => (toast = null), 2600);
+    seen = n.n;
+    mixed = n.power === 'barajar' ? (n.who === 0 ? 1 : 0) : null;
+    const from = root.querySelector(n.who === 0 ? `.power[data-id="${n.power}"]` : '.plate.foe');
+    const to = aim(n);
+    if (from && to) {
+      const o = root.getBoundingClientRect();
+      const [a, b] = [from, to].map((el) => el.getBoundingClientRect());
+      fx = {
+        ...n,
+        x0: a.left + a.width / 2 - o.left,
+        y0: a.top + a.height / 2 - o.top,
+        x1: b.left + b.width / 2 - o.left,
+        y1: b.top + b.height / 2 - o.top,
+      };
+    }
+    const ids = [setTimeout(() => (toast = null), 2600), setTimeout(() => (fx = null), 1300), setTimeout(() => (mixed = null), 700)];
+    return () => ids.forEach(clearTimeout);
+  });
+  $effect(() => {
+    const r = session.regain;
+    if (r?.who !== 0) return;
+    fresh = r.index;
+    const id = setTimeout(() => (fresh = null), TIMING.chinPause + 1400);
     return () => clearTimeout(id);
   });
   $effect(() => {
@@ -117,6 +191,10 @@
   const glow = $derived(eyeOn && view.phase === 'playing' && isChin(view));
   const locked = $derived(now < me.lockedUntil);
   const fogged = $derived(now < me.fogUntil);
+  const foeFogged = $derived(now < foe.fogUntil);
+  const foeLocked = $derived(now < foe.lockedUntil);
+  /** Mi Espejismo sigue engañando al rival. */
+  const haze = $derived(!!foe.mirage && now < foe.mirage.until);
   const count = (until: number) => Math.max(1, Math.ceil((until - now) / 1000));
   const left = (until: number, total: number) => `${Math.max(0, Math.min(1, (until - now) / total)) * 100}%`;
   const lean = (id: number) => `${((Math.abs(id) * 37) % 9) - 4}deg`;
@@ -226,18 +304,30 @@
 <svelte:window onkeydown={key} />
 <svelte:document onvisibilitychange={autoPause} />
 
-<div class="table" class:manual class:hit={view.phase === 'chin'}>
+{#snippet fogbank()}
+  <div class="fogbank" in:fade|global={{ duration: 200 }} out:lift|global>
+    {#each SMOKE as img, k}<i style:background-image={img} style:--k={k}></i>{/each}
+  </div>
+{/snippet}
+{#snippet cage()}
+  <div class="cage" out:fly|global={{ y: -50, duration: 220 }}>
+    {#each Array(9) as _, k}<i style:--k={k}></i>{/each}
+  </div>
+{/snippet}
+
+<div class="table" class:manual class:hit={view.phase === 'chin'} bind:this={root}>
+  <div class="felt" aria-hidden="true"></div>
   <div class="plate foe">
-    <span class="display name">{session.rival.name}</span>
+    <span class="who"><span class="mug"><Avatar recipe={session.rival.avatar} /></span><span class="display name">{session.rival.name}</span></span>
     {#if foe.powers.length || foe.shield}
       <span class="chips">
         {#each foe.powers as pw}<i class:used={pw.used}></i>{/each}
-        {#if foe.shield}<b class="mini"><PowerIcon id="escudo" /></b>{/if}
+        {#if foe.shield}<b class="mini beat" in:scale={{ duration: 300, start: 0.2, easing: backOut }}><PowerIcon id="escudo" /></b>{/if}
       </span>
     {/if}
   </div>
 
-  <div class="hand foehand" class:fog={now < foe.fogUntil} class:lock={now < foe.lockedUntil}>
+  <div class="hand foehand" class:fog={foeFogged} class:lock={foeLocked} class:mix={mixed === 1}>
     {#each foe.hand as card, slot (slot)}
       <div class="slot" style:--i={slot}>
         {#each card ? [...foe.under[slot], card] : [] as c, k (c.id)}
@@ -247,11 +337,13 @@
             in:receive={{ key: c.id, delay: view.phase === 'countdown' ? slot * 70 : 0 }}
             out:send={{ key: c.id }}
           >
-            <div class="face"><Card card={c} back={now < foe.fogUntil} /></div>
+            <div class="face"><Card card={c} back={foeFogged} /></div>
           </div>
         {/each}
       </div>
     {/each}
+    {#if foeLocked}{@render cage()}{/if}
+    {#if foeFogged}{@render fogbank()}{/if}
   </div>
   <div class="deck foedeck">
     {#if foe.deck.length}
@@ -259,7 +351,7 @@
     {/if}
   </div>
 
-  <div class="center" class:glow class:armed={selected !== null || (drag?.moved && !drag.done)}>
+  <div class="center" class:glow class:eye={eyeOn} class:haze class:armed={selected !== null || (drag?.moved && !drag.done)}>
     {#each [0, 1] as const as i}
       <button class="pile" class:over={over === i} data-pile={i} onclick={() => tapPile(i)} aria-label="montón {i + 1}">
         {#key view.piles[i].length}<i class="ring"></i>{/key}
@@ -277,7 +369,7 @@
           <button class="chinbtn display" onclick={() => session.send({ type: 'chin' })}>
             <svg viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden="true">
               <path d="M100 3L190 50L100 97L10 50Z" fill="none" stroke="#f3d88c" stroke-width="2" vector-effect="non-scaling-stroke" />
-              <path d="M30 22H170V78H30Z" fill="#2d2a23" stroke="#f3d88c" stroke-width="3" vector-effect="non-scaling-stroke" />
+              <path class="plaque" d="M30 22H170V78H30Z" stroke="#f3d88c" stroke-width="3" vector-effect="non-scaling-stroke" />
             </svg>
             <span class="goldtext">Chin</span>
             <kbd>{t.space}</kbd>
@@ -295,18 +387,21 @@
 
   <div class="seat">
     <div class="plate mine">
-      <span class="display name">{app.name}</span>
+      <span class="who"><span class="mug"><Avatar recipe={app.settings.avatar} photo={app.photo} /></span><span class="display name">{app.name}</span></span>
     </div>
     <div class="powers">
       {#each me.powers as pw, index}
         <button
           class="power"
           class:used={pw.used}
+          class:fresh={fresh === index && !pw.used}
+          data-id={pw.id}
+          style:--i={index}
           disabled={pw.used}
           title={i18n.power(pw.id).name + ': ' + i18n.power(pw.id).short}
           onclick={() => session.send({ type: 'power', index })}
         >
-          <PowerIcon id={pw.id} />
+          <PowerIcon id={pw.id} still={pw.used} />
           <kbd>{'QWE'[index]}</kbd>
         </button>
       {/each}
@@ -322,7 +417,7 @@
     {/if}
   </div>
 
-  <div class="hand myhand" class:lock={locked}>
+  <div class="hand myhand" class:lock={locked} class:fog={fogged} class:mix={mixed === 0}>
     {#each me.hand as card, slot (slot)}
       <div class="slot" data-slot={slot} class:selected={selected === slot} class:shake={shake === slot} style:--i={slot}>
         {#each card ? [...me.under[slot], card] : [] as c, k (c.id)}
@@ -353,13 +448,24 @@
         <kbd>{slot + 1}</kbd>
       </div>
     {/each}
-    {#if locked}
-      <div class="lockbar" transition:fade={{ duration: 120 }}>
-        <b class="mini"><PowerIcon id="cerrojo" /></b>
-        <span class="display">{t.locked}</span>
-        <em style:width={left(me.lockedUntil, TIMING.lock)}></em>
-      </div>
-    {/if}
+    {#if locked}{@render cage()}{/if}
+    {#if fogged}{@render fogbank()}{/if}
+    <div class="notices">
+      {#if locked}
+        <div class="lockbar" in:scale={{ duration: 320, start: 2.4, easing: backOut }} out:fade={{ duration: 120 }}>
+          <b class="mini"><PowerIcon id="cerrojo" /></b>
+          <span class="display">{t.locked}</span>
+          <em style:width={left(me.lockedUntil, TIMING.lock)}></em>
+        </div>
+      {/if}
+      {#if fogged}
+        <div class="lockbar mist" in:scale={{ duration: 320, start: 2.4, easing: backOut }} out:fade={{ duration: 120 }}>
+          <b class="mini"><PowerIcon id="niebla" /></b>
+          <span class="display">{i18n.power('niebla').name}</span>
+          <em style:width={left(me.fogUntil, TIMING.fog)}></em>
+        </div>
+      {/if}
+    </div>
   </div>
   <button
     class="deck mydeck"
@@ -381,10 +487,29 @@
   {#if toast}
     {#key toast.n}
       <div class="toast" class:foe={toast.who === 1} in:scale={{ duration: 260, start: 0.7, easing: backOut }} out:fade={{ duration: 200 }}>
-        <b class="mini big"><PowerIcon id={toast.power} /></b>
-        <div>
+        <b class="mini big medal"><i class="rays"></i><PowerIcon id={toast.power} /></b>
+        <div class="says">
           <strong class="display">{t.used(toast.who === 0 ? app.name : session.rival.name, i18n.power(toast.power).name)}</strong>
           <small>{toast.blocked ? t.blocked : i18n.power(toast.power).short}</small>
+        </div>
+      </div>
+    {/key}
+  {/if}
+
+  {#if fx}
+    {#key fx.n}
+      <div class="fx" class:foe={fx.who === 1} style:--x0="{fx.x0}px" style:--y0="{fx.y0}px" style:--x1="{fx.x1}px" style:--y1="{fx.y1}px">
+        <b class="shot"><PowerIcon id={fx.power} still /></b>
+        <div class="boom">
+          <i class="wave"></i><i class="wave late"></i>
+          {#each Array(8) as _, k}<i class="spark" style:--a="{k * 45}deg"></i>{/each}
+          {#if fx.blocked}
+            <b class="guard"><PowerIcon id="escudo" still /></b>
+          {:else if fx.power === 'estocada'}
+            <i class="slash"></i>
+          {:else if fx.power === 'ojo'}
+            <i class="beam"></i>
+          {/if}
         </div>
       </div>
     {/key}
@@ -405,7 +530,15 @@
     <div class="veil" transition:fade={{ duration: 160 }}>
       <span class="shout display creamtext" class:wrong={!c.ok} in:scale={{ duration: 380, start: 2.6, easing: backOut }}>¡Chin!</span>
       <div class="banner display goldtext">{c.ok ? t.chinCalled(caller) : t.chinWrong(caller)}</div>
+      {#if c.shielded}<b class="mini big saved"><PowerIcon id="escudo" /></b>{/if}
       <p class="display sub">{c.shielded ? t.shieldSaved(taker) : t.takesPiles(taker)}</p>
+      {#if session.regain}
+        {@const r = session.regain}
+        <p class="display sub regain">
+          {#if r.who === 0}<b class="mini"><PowerIcon id={r.power} /></b>{/if}
+          {r.who === 0 ? t.recovers(caller, i18n.power(r.power).name) : t.recoversOne(caller)}
+        </p>
+      {/if}
     </div>
   {/if}
 
@@ -426,7 +559,11 @@
           </label>
           <Btn onclick={() => session.pause(false)}>{t.resume}</Btn>
           <Btn onclick={() => (confirmQuit = true)}>{t.quit}</Btn>
-          <p class="keys">{t.keys}{manual ? t.keysManual : ''}</p>
+          <ul class="keys">
+            {#each manual ? [...t.keys, t.keysManual] : t.keys as [cap, does]}
+              <li><span class="keycap">{cap}</span>{does}</li>
+            {/each}
+          </ul>
         {/if}
       </div>
     </div>
@@ -447,7 +584,7 @@
       'foe foehand foedeck'
       'status center .'
       'seat myhand mydeck';
-    padding: calc(var(--u) * 4) calc(var(--u) * 3) calc(var(--u) * 6.5);
+    padding: calc(var(--u) * 5) calc(var(--u) * 3) calc(var(--u) * 6.5);
     column-gap: calc(var(--u) * 5);
     row-gap: calc(var(--u) * 1);
     place-items: center;
@@ -476,16 +613,82 @@
     box-shadow: inset 0 0 0 calc(var(--u) * 0.5) #2d2a23, inset 0 0 0 calc(var(--u) * 0.65) var(--gold-dim);
     max-width: 100%;
   }
+  /*
+   * Tapete: la superficie sobre la que se juega. Los tres están dibujados con degradados y ruido,
+   * sin imágenes. Sobre un tapete el texto suelto vuelve a ser claro, sea cual sea el tema.
+   */
+  .felt {
+    position: absolute;
+    inset: calc(var(--u) * 1.6);
+    border-radius: calc(var(--u) * 5);
+    border: calc(var(--u) * 0.3) solid var(--gold-dim);
+    box-shadow:
+      inset 0 0 0 calc(var(--u) * 0.7) rgba(0, 0, 0, 0.35),
+      inset 0 0 0 calc(var(--u) * 0.85) rgba(243, 216, 140, 0.35),
+      inset 0 0 calc(var(--u) * 14) rgba(0, 0, 0, 0.55),
+      0 calc(var(--u) * 1) calc(var(--u) * 4) rgba(0, 0, 0, 0.4);
+    pointer-events: none;
+    display: none;
+    z-index: -1;
+  }
+  .table {
+    isolation: isolate;
+  }
+  :global(:root:not([data-felt='ninguno'])) .table {
+    --on-bg: #efe9d6;
+    --on-bg-dim: #aa9762;
+    --title-a: #ffffff;
+    --title-b: #9c9c9c;
+  }
+  :global(:root:not([data-felt='ninguno'])) .felt {
+    display: block;
+  }
+  :global(:root[data-felt='pano']) .felt {
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 -.12'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E"),
+      radial-gradient(ellipse at 50% 45%, #2f7d55 0%, #1f5f3f 55%, #123f29 100%);
+  }
+  :global(:root[data-felt='madera']) .felt {
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.008 .22' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .08 0 0 0 0 .03 0 0 0 0 0 0 0 0 1.5 -.5'/%3E%3C/filter%3E%3Crect width='600' height='300' filter='url(%23n)'/%3E%3C/svg%3E"),
+      repeating-linear-gradient(90deg, transparent 0 calc(var(--u) * 26), rgba(0, 0, 0, 0.28) calc(var(--u) * 26) calc(var(--u) * 26.2)),
+      linear-gradient(180deg, #8a5430 0%, #6f4022 50%, #5a321a 100%);
+  }
+  :global(:root[data-felt='marmol']) .felt {
+    background:
+      linear-gradient(118deg, transparent 21.6%, rgba(243, 216, 140, 0.34) 22%, transparent 22.5%, transparent 61.2%, rgba(243, 216, 140, 0.22) 61.5%, transparent 62%),
+      linear-gradient(74deg, transparent 37.7%, rgba(245, 255, 212, 0.16) 38%, transparent 38.4%, transparent 79.6%, rgba(243, 216, 140, 0.26) 80%, transparent 80.5%),
+      linear-gradient(151deg, transparent 47.8%, rgba(243, 216, 140, 0.14) 48%, transparent 48.3%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='700' height='500'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.005 .009' numOctaves='4' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .75 0 0 0 0 .9 0 0 0 0 .82 0 0 0 .9 -.34'/%3E%3C/filter%3E%3Crect width='700' height='500' filter='url(%23n)'/%3E%3C/svg%3E"),
+      radial-gradient(ellipse at 40% 35%, #26403a 0%, #142522 55%, #0a1412 100%);
+  }
+  /* Sin depender del color: el lado del rival se marca además con línea cortada. */
+  :global(.nocolor) .foehand .face,
+  :global(.nocolor) .foedeck .bump {
+    outline-style: dashed;
+  }
+  /* Se apoya abajo de su fila: arriba a la izquierda queda libre para el botón de pausa. */
   .plate.foe {
     grid-area: foe;
     justify-self: end;
+    align-self: end;
     border-color: var(--red);
   }
   .plate.mine {
     border-color: var(--green);
   }
+  .who {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * 1);
+    min-width: 0;
+  }
+  .who .mug {
+    width: calc(var(--u) * 4.4);
+    flex: none;
+  }
   .name {
-    font-size: calc(var(--u) * 1.9);
+    font-size: calc(var(--u) * 1.9 * var(--ts));
     color: var(--cream);
     white-space: nowrap;
     overflow: hidden;
@@ -611,6 +814,20 @@
       rotate: 0.7deg;
     }
   }
+  /* Con Niebla las cartas se dan vuelta; al disiparse vuelven a girar solas (cambia la animación). */
+  .foehand.fog .face {
+    animation: veil 0.34s backwards;
+  }
+  .myhand.fog .face {
+    animation:
+      veil 0.34s backwards,
+      float 4.2s ease-in-out calc(var(--i) * -1.1s) infinite;
+  }
+  @keyframes veil {
+    from {
+      transform: perspective(calc(var(--cw) * 5)) rotateY(80deg);
+    }
+  }
   .mover.mine {
     cursor: grab;
     touch-action: none;
@@ -680,13 +897,121 @@
     filter: grayscale(0.7) brightness(0.65);
   }
   .hand.fog .slot {
-    filter: blur(calc(var(--u) * 0.15)) brightness(0.8);
+    filter: brightness(0.8);
   }
-  .lockbar {
+  /* Barajar: las cartas saltan mientras cambian de lugar. */
+  .hand.mix .slot {
+    animation: hop 0.5s calc(var(--i) * 45ms) var(--spring);
+  }
+  @keyframes hop {
+    30% {
+      transform: translateY(calc(var(--u) * -3)) rotate(calc((var(--i) - 1.5) * 7deg));
+    }
+    65% {
+      transform: translateY(calc(var(--u) * 0.6));
+    }
+  }
+  /* Niebla del Lobby: un banco de bruma que entra por los costados y queda flotando sobre la mano. */
+  .fogbank {
+    position: absolute;
+    inset: calc(var(--cw) * -0.55) calc(var(--cw) * -0.9);
+    z-index: 6;
+    overflow: hidden;
+    pointer-events: none;
+    -webkit-mask: radial-gradient(closest-side, #000 45%, transparent);
+    mask: radial-gradient(closest-side, #000 45%, transparent);
+    animation: roll 0.7s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+  }
+  /* Tres capas de humo a distinta velocidad y sentido: la del fondo es lenta y densa, la de arriba fina y rápida. */
+  .fogbank i {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 200%;
+    height: 100%;
+    background-size: 50% 100%;
+    animation: drift calc(16s - var(--k) * 4s) linear infinite;
+  }
+  .fogbank i:nth-child(2) {
+    animation-direction: reverse;
+  }
+  @keyframes roll {
+    from {
+      opacity: 0;
+      scale: 1.6 0.6;
+    }
+  }
+  @keyframes drift {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  /* Cerrojo: una reja que cae de golpe sobre la mano. */
+  .cage {
+    position: absolute;
+    inset: calc(var(--cw) * -0.1) calc(var(--cw) * -0.12);
+    z-index: 5;
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+  .cage::before,
+  .cage::after {
+    content: '';
+    position: absolute;
+    left: calc(var(--cw) * -0.05);
+    right: calc(var(--cw) * -0.05);
+    height: calc(var(--cw) * 0.05);
+    background: linear-gradient(180deg, #f3d88c, #6c5a40);
+    box-shadow: 0 calc(var(--u) * 0.2) calc(var(--u) * 0.5) rgba(0, 0, 0, 0.6);
+    animation: rail 0.25s 0.2s backwards;
+  }
+  .cage::before {
+    top: 0;
+  }
+  .cage::after {
+    bottom: 0;
+  }
+  .cage i {
+    width: calc(var(--cw) * 0.045);
+    background: linear-gradient(90deg, #6c5a40, #f3d88c 45%, #8d7d51);
+    box-shadow: 0 0 calc(var(--u) * 0.5) rgba(0, 0, 0, 0.6);
+    animation: drop 0.34s calc(var(--k) * 22ms) var(--spring) backwards;
+  }
+  @keyframes drop {
+    from {
+      translate: 0 -130%;
+      opacity: 0;
+    }
+  }
+  @keyframes rail {
+    from {
+      opacity: 0;
+      scale: 0 1;
+    }
+  }
+  .notices {
     position: absolute;
     left: 50%;
     top: 50%;
     transform: translate(-50%, -50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: calc(var(--u) * 0.8);
+    pointer-events: none;
+    z-index: 7;
+  }
+  .lockbar.mist {
+    border-color: #a9c6e0;
+    color: #cfdcea;
+  }
+  .lockbar.mist em {
+    background: #a9c6e0;
+  }
+  .lockbar {
+    position: relative;
+    white-space: nowrap;
     display: flex;
     align-items: center;
     gap: calc(var(--u) * 1);
@@ -694,8 +1019,6 @@
     background: rgba(20, 18, 14, 0.92);
     border: calc(var(--u) * 0.2) solid var(--gold);
     color: var(--gold);
-    pointer-events: none;
-    z-index: 5;
   }
   .lockbar em,
   .pill em {
@@ -711,12 +1034,6 @@
     left: 50%;
     bottom: calc(var(--u) * -3.4);
     transform: translateX(-50%);
-    font: 600 calc(var(--u) * 1.4) / 1 var(--text);
-    color: var(--gold-dim);
-    border: calc(var(--u) * 0.12) solid var(--gold-dim);
-    padding: calc(var(--u) * 0.45) calc(var(--u) * 0.8) calc(var(--u) * 0.25);
-    border-radius: calc(var(--u) * 0.4);
-    white-space: nowrap;
     display: none;
   }
   @media (hover: hover) and (pointer: fine) {
@@ -886,17 +1203,91 @@
       box-shadow: 0 calc(var(--u) * 3) calc(var(--u) * 4) rgba(0, 0, 0, 0.5);
     }
   }
+  /*
+   * Espejismo que me tiraron: nadie lo anuncia. La carta falsa cae dándose vuelta, como una jugada
+   * más, y un destello la recorre: es rápido, pero alcanza para reconocer el power up.
+   */
   .stacked.fake .face {
-    animation: shimmer 0.5s;
+    animation: mirage 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
   }
-  @keyframes shimmer {
+  .stacked.fake .face::after {
+    background: linear-gradient(105deg, transparent 36%, rgba(255, 255, 255, 0.95) 50%, transparent 64%) no-repeat;
+    background-size: 300% 100%;
+    animation: glint 0.75s 0.18s ease-out backwards;
+  }
+  @keyframes mirage {
     from {
+      transform: perspective(calc(var(--cw) * 5)) rotateY(-90deg) scale(1.14);
+      filter: brightness(2.4) saturate(0.3);
+    }
+    55% {
+      filter: brightness(1.5);
+    }
+  }
+  @keyframes glint {
+    from {
+      opacity: 1;
+      background-position: 100% 0;
+    }
+    70% {
+      opacity: 1;
+    }
+    to {
       opacity: 0;
-      filter: brightness(2.2);
+      background-position: 0% 0;
     }
   }
   .center.glow .pile {
     box-shadow: 0 0 calc(var(--u) * 4) calc(var(--u) * 1) rgba(243, 216, 140, 0.9);
+    animation: alarm 0.42s ease-in-out infinite alternate;
+  }
+  @keyframes alarm {
+    to {
+      box-shadow: 0 0 calc(var(--u) * 7) calc(var(--u) * 2) rgba(255, 244, 200, 1);
+    }
+  }
+  /* Ojo del Croupier activo: una luz recorre la mesa buscando coincidencias. */
+  .center.eye::after,
+  .center.haze::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: calc(var(--u) * 3);
+    pointer-events: none;
+  }
+  .center.eye::after {
+    background: linear-gradient(90deg, transparent, rgba(243, 216, 140, 0.2), transparent) no-repeat;
+    background-size: 18% 100%;
+    animation: scan 2.4s ease-in-out infinite alternate;
+  }
+  @keyframes scan {
+    from {
+      background-position: 0% 0;
+    }
+    to {
+      background-position: 100% 0;
+    }
+  }
+  /* Mi Espejismo sigue en pie: la mesa tiembla como aire caliente. */
+  .center.haze::after {
+    background: repeating-linear-gradient(0deg, transparent 0 calc(var(--u) * 1.2), rgba(199, 80, 92, 0.09) calc(var(--u) * 1.2) calc(var(--u) * 2.4));
+    animation: heat 0.7s linear infinite;
+  }
+  .center.haze .pile {
+    animation: wobble 0.5s ease-in-out infinite alternate;
+  }
+  @keyframes heat {
+    to {
+      background-position: 0 calc(var(--u) * 2.4);
+    }
+  }
+  @keyframes wobble {
+    from {
+      transform: skewX(-1.6deg);
+    }
+    to {
+      transform: skewX(1.6deg);
+    }
   }
   .needs {
     position: absolute;
@@ -904,7 +1295,7 @@
     top: calc(100% + var(--u) * 1.2);
     transform: translateX(-50%);
     white-space: nowrap;
-    font-size: calc(var(--u) * 1.7);
+    font-size: calc(var(--u) * 1.7 * var(--ts));
     color: var(--cream);
     background: rgba(20, 18, 14, 0.85);
     padding: calc(var(--u) * 0.4) calc(var(--u) * 1.2);
@@ -940,16 +1331,33 @@
   }
   .chinbtn kbd {
     bottom: calc(var(--u) * -1.6);
-    background: #1b2f2c;
   }
+  .plaque {
+    fill: var(--ink);
+    transition: fill 0.16s;
+  }
+  /* Al apuntarlo o apretarlo la placa se enciende: dorada, con la palabra en oscuro. */
   @media (hover: hover) and (pointer: fine) {
     .chinbtn:hover {
       scale: 1.06;
-      filter: brightness(1.25);
+    }
+    .chinbtn:hover .plaque {
+      fill: var(--gold);
+    }
+    .chinbtn:hover span {
+      background: none;
+      color: var(--ink);
     }
   }
   .chinbtn:active {
     scale: 0.9;
+  }
+  .chinbtn:active .plaque {
+    fill: var(--gold);
+  }
+  .chinbtn:active span {
+    background: none;
+    color: var(--ink);
   }
   .stall {
     position: absolute;
@@ -962,12 +1370,12 @@
     text-align: center;
     white-space: nowrap;
     color: var(--gold);
-    font-size: calc(var(--u) * 2);
+    font-size: calc(var(--u) * 2 * var(--ts));
     z-index: 4;
   }
   .stall small {
     display: block;
-    font-size: calc(var(--u) * 1.7);
+    font-size: calc(var(--u) * 1.7 * var(--ts));
     color: #efe9d6;
   }
 
@@ -995,6 +1403,68 @@
       translate 0.18s var(--spring),
       opacity 0.3s,
       filter 0.3s;
+    animation:
+      arrive 0.5s calc(0.25s + var(--i) * 0.1s) var(--spring) backwards,
+      bob 2.8s ease-in-out calc(var(--i) * -0.9s) infinite;
+  }
+  /* Aro de luz que gira alrededor de cada power up disponible. */
+  .power::before {
+    content: '';
+    position: absolute;
+    inset: calc(var(--u) * -0.9);
+    border-radius: 50%;
+    background: conic-gradient(transparent 0 55%, var(--gold) 85%, #fff 94%, transparent);
+    -webkit-mask: radial-gradient(closest-side, transparent calc(100% - var(--u) * 0.5), #000 calc(100% - var(--u) * 0.45));
+    mask: radial-gradient(closest-side, transparent calc(100% - var(--u) * 0.5), #000 calc(100% - var(--u) * 0.45));
+    animation: spin 2.2s linear calc(var(--i) * -0.7s) infinite;
+    pointer-events: none;
+  }
+  .power.used::before {
+    display: none;
+  }
+  /* Recuperado con un Chin: reaparece con un fogonazo cuando se va el cartel del Chin. */
+  .power.fresh {
+    animation:
+      regain 0.9s 2.3s var(--spring) backwards,
+      bob 2.8s ease-in-out calc(var(--i) * -0.9s) infinite;
+  }
+  @keyframes regain {
+    from {
+      scale: 0;
+      rotate: -200deg;
+      filter: brightness(3);
+      box-shadow: 0 0 calc(var(--u) * 6) calc(var(--u) * 2) rgba(255, 244, 200, 1);
+    }
+    55% {
+      scale: 1.35;
+      filter: brightness(1.9);
+      box-shadow: 0 0 calc(var(--u) * 5) calc(var(--u) * 1.5) rgba(243, 216, 140, 0.9);
+    }
+  }
+  .power.used::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: calc(var(--u) * 0.5) solid var(--gold);
+    opacity: 0;
+    animation: wave 0.5s ease-out;
+  }
+  @keyframes arrive {
+    from {
+      scale: 0;
+      rotate: -140deg;
+    }
+  }
+  @keyframes bob {
+    50% {
+      transform: translateY(calc(var(--u) * -0.7));
+    }
+  }
+  @keyframes spin {
+    to {
+      rotate: 1turn;
+    }
   }
   @media (hover: hover) and (pointer: fine) {
     .power:hover:not(:disabled) {
@@ -1037,13 +1507,29 @@
     width: calc(var(--u) * 5);
     height: calc(var(--u) * 5);
   }
+  .pill {
+    animation: aura 1.5s ease-in-out infinite;
+  }
+  @keyframes aura {
+    50% {
+      box-shadow: 0 0 calc(var(--u) * 2.4) rgba(243, 216, 140, 0.75);
+    }
+  }
+  .beat {
+    animation: beat 1.2s ease-in-out infinite;
+  }
+  @keyframes beat {
+    50% {
+      scale: 1.25;
+    }
+  }
 
   .pausebtn {
     position: absolute;
-    left: calc(var(--u) * 3);
-    top: calc(var(--u) * 3);
-    width: calc(var(--u) * 6);
-    height: calc(var(--u) * 6);
+    left: var(--edge);
+    top: var(--edge);
+    width: calc(var(--u) * 5.5);
+    height: calc(var(--u) * 5.5);
     border: calc(var(--u) * 0.25) solid var(--gold);
     background: #2d2a23;
     display: grid;
@@ -1057,15 +1543,26 @@
     width: 60%;
   }
   .keys {
-    margin: 0;
-    font-size: calc(var(--u) * 1.5);
-    color: rgba(239, 233, 214, 0.55);
-    text-align: center;
+    list-style: none;
+    margin: calc(var(--u) * 0.6) 0 0;
+    padding: calc(var(--u) * 1.8) 0 0;
+    border-top: calc(var(--u) * 0.15) solid color-mix(in srgb, var(--gold-dim) 55%, transparent);
+    font-size: calc(var(--u) * 1.6 * var(--ts));
+    color: color-mix(in srgb, var(--on-bg) 80%, transparent);
+    grid-template-columns: auto auto;
+    justify-content: center;
+    gap: calc(var(--u) * 1.2) calc(var(--u) * 4);
     display: none;
+  }
+  .keys li {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * 0.9);
+    white-space: nowrap;
   }
   @media (hover: hover) and (pointer: fine) {
     .keys {
-      display: block;
+      display: grid;
     }
   }
 
@@ -1079,22 +1576,250 @@
     gap: calc(var(--u) * 1.4);
     align-items: center;
     padding: calc(var(--u) * 1.4);
-    background: rgba(26, 24, 19, 0.95);
-    border: calc(var(--u) * 0.25) solid var(--green);
+    --tint: var(--green);
+    background:
+      linear-gradient(110deg, transparent 40%, rgba(243, 216, 140, 0.3) 50%, transparent 60%) 0 0 / 250% 100% no-repeat,
+      rgba(26, 24, 19, 0.95);
+    border: calc(var(--u) * 0.25) solid var(--tint);
+    box-shadow: 0 0 calc(var(--u) * 3) color-mix(in srgb, var(--tint) 55%, transparent);
     z-index: 20;
     pointer-events: none;
+    animation: sheen 0.9s 0.2s backwards;
   }
   .toast.foe {
-    border-color: var(--red);
+    --tint: var(--red);
+  }
+  @keyframes sheen {
+    from {
+      background-position:
+        100% 0,
+        0 0;
+    }
+  }
+  .medal {
+    position: relative;
+    isolation: isolate;
+    animation: medal 0.55s var(--spring) backwards;
+  }
+  @keyframes medal {
+    from {
+      scale: 0;
+      rotate: -200deg;
+    }
+  }
+  .rays {
+    position: absolute;
+    inset: -45%;
+    z-index: -1;
+    border-radius: 50%;
+    background: repeating-conic-gradient(color-mix(in srgb, var(--tint) 45%, var(--gold)) 0 9deg, transparent 9deg 30deg);
+    -webkit-mask: radial-gradient(closest-side, #000 50%, transparent);
+    mask: radial-gradient(closest-side, #000 50%, transparent);
+    animation: spin 5s linear infinite;
+  }
+  .says {
+    animation: rise 0.35s 0.12s var(--spring) backwards;
+  }
+
+  /* El power up viaja como un proyectil desde quien lo usa y estalla donde pega. */
+  .fx {
+    --tint: var(--green);
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 25;
+    pointer-events: none;
+  }
+  .fx.foe {
+    --tint: var(--red);
+  }
+  .shot {
+    position: absolute;
+    width: calc(var(--u) * 7);
+    height: calc(var(--u) * 7);
+    margin: calc(var(--u) * -3.5);
+    border-radius: 50%;
+    box-shadow:
+      0 0 0 calc(var(--u) * 0.3) var(--gold),
+      0 0 calc(var(--u) * 3) calc(var(--u) * 0.8) var(--tint);
+    animation: shot 0.34s cubic-bezier(0.5, 0, 0.9, 0.7) both;
+  }
+  @keyframes shot {
+    from {
+      translate: var(--x0) var(--y0);
+      scale: 0.7;
+      rotate: -240deg;
+    }
+    80% {
+      opacity: 1;
+    }
+    to {
+      translate: var(--x1) var(--y1);
+      scale: 1.7;
+      opacity: 0;
+    }
+  }
+  .boom {
+    position: absolute;
+    left: var(--x1);
+    top: var(--y1);
+  }
+  .wave {
+    position: absolute;
+    width: calc(var(--u) * 10);
+    height: calc(var(--u) * 10);
+    margin: calc(var(--u) * -5);
+    border-radius: 50%;
+    border: calc(var(--u) * 0.5) solid var(--gold);
+    opacity: 0;
+    animation: wave 0.55s 0.28s ease-out;
+  }
+  .wave.late {
+    border-color: var(--tint);
+    animation-delay: 0.4s;
+  }
+  @keyframes wave {
+    from {
+      opacity: 0.9;
+      scale: 0.3;
+    }
+    to {
+      opacity: 0;
+      scale: 2.6;
+    }
+  }
+  .spark {
+    position: absolute;
+    width: calc(var(--u) * 1.2);
+    height: calc(var(--u) * 1.2);
+    margin: calc(var(--u) * -0.6);
+    background: var(--gold);
+    rotate: var(--a);
+    opacity: 0;
+    animation: spark 0.5s 0.3s ease-out;
+  }
+  @keyframes spark {
+    from {
+      opacity: 1;
+      transform: translateY(calc(var(--u) * -2)) rotate(45deg);
+    }
+    to {
+      opacity: 0;
+      transform: translateY(calc(var(--u) * -14)) rotate(45deg) scale(0.2);
+    }
+  }
+  /* Estocada: un tajo que cruza el centro. */
+  .slash {
+    position: absolute;
+    width: calc(var(--u) * 60);
+    height: calc(var(--u) * 1.2);
+    margin: calc(var(--u) * -0.6) calc(var(--u) * -30);
+    border-radius: 50%;
+    background: linear-gradient(90deg, transparent, #fff 30%, #a9cfe0 70%, transparent);
+    filter: drop-shadow(0 0 calc(var(--u) * 1) #a9cfe0);
+    rotate: -18deg;
+    opacity: 0;
+    animation: slash 0.42s 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @keyframes slash {
+    0% {
+      opacity: 1;
+      clip-path: inset(0 100% 0 0);
+    }
+    45% {
+      opacity: 1;
+      clip-path: inset(0 0 0 0);
+    }
+    100% {
+      opacity: 0;
+      clip-path: inset(0 0 0 100%);
+    }
+  }
+  /* Ojo del Croupier: un barrido de luz al activarse. */
+  .beam {
+    position: absolute;
+    width: calc(var(--u) * 1);
+    height: calc(var(--u) * 30);
+    margin: calc(var(--u) * -15) calc(var(--u) * -0.5);
+    background: linear-gradient(180deg, transparent, var(--gold), transparent);
+    box-shadow: 0 0 calc(var(--u) * 3) var(--gold);
+    opacity: 0;
+    animation: beam 0.7s 0.28s ease-in-out;
+  }
+  @keyframes beam {
+    from {
+      opacity: 1;
+      translate: calc(var(--u) * -34) 0;
+    }
+    80% {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+      translate: calc(var(--u) * 34) 0;
+    }
+  }
+  /* El Escudo frena el golpe. */
+  .guard,
+  .saved {
+    animation: guard 0.8s 0.26s var(--spring) backwards;
+  }
+  .guard {
+    position: absolute;
+    width: calc(var(--u) * 12);
+    height: calc(var(--u) * 12);
+    margin: calc(var(--u) * -6);
+    animation-fill-mode: both;
+  }
+  @keyframes guard {
+    0% {
+      opacity: 0;
+      scale: 0.3;
+    }
+    25% {
+      opacity: 1;
+      scale: 1.3;
+    }
+    70% {
+      opacity: 1;
+      scale: 1;
+    }
+    100% {
+      opacity: 0;
+      scale: 1.6;
+    }
+  }
+  .saved {
+    animation-name: medal;
+    animation-duration: 0.55s;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .power,
+    .power::before,
+    .pill,
+    .beat,
+    .rays,
+    .fogbank i,
+    .fogbank,
+    .center.eye::after,
+    .center.haze::after,
+    .center.haze .pile,
+    .center.glow .pile,
+    .stacked.fake .face {
+      animation: none;
+    }
+    .fx {
+      display: none;
+    }
   }
   .toast strong {
     display: block;
-    font-size: calc(var(--u) * 1.6);
+    font-size: calc(var(--u) * 1.6 * var(--ts));
     font-weight: 400;
     color: var(--gold);
   }
   .toast small {
-    font-size: calc(var(--u) * 1.6);
+    font-size: calc(var(--u) * 1.6 * var(--ts));
   }
 
   .veil {
@@ -1145,10 +1870,17 @@
   }
   .sub {
     margin: 0;
-    font-size: calc(var(--u) * 2.2);
+    font-size: calc(var(--u) * 2.2 * var(--ts));
     color: var(--cream);
     max-width: 92%;
     animation: rise 0.4s 0.22s var(--spring) backwards;
+  }
+  .regain {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * 1.2);
+    color: var(--gold);
+    animation-delay: 0.34s;
   }
   @keyframes rise {
     from {
@@ -1168,7 +1900,7 @@
   }
   .menu h2 {
     margin: 0;
-    font-size: calc(var(--u) * 3);
+    font-size: calc(var(--u) * 3 * var(--ts));
     font-weight: 400;
   }
   .menu .title {
@@ -1183,7 +1915,7 @@
     align-items: center;
     gap: calc(var(--u) * 2);
     color: var(--gold);
-    font-size: calc(var(--u) * 2);
+    font-size: calc(var(--u) * 2 * var(--ts));
   }
   .vol input {
     width: calc(var(--u) * 26);
@@ -1213,9 +1945,10 @@
     }
     .plate.foe {
       justify-self: center;
+      align-self: center;
     }
     .name {
-      font-size: calc(var(--u) * 2.6);
+      font-size: calc(var(--u) * 2.6 * var(--ts));
       max-width: calc(var(--u) * 48);
     }
     .hand {
@@ -1288,7 +2021,6 @@
     .pausebtn {
       width: calc(var(--u) * 8);
       height: calc(var(--u) * 8);
-      left: calc(var(--u) * 4);
     }
     .toast {
       left: 50%;
@@ -1299,27 +2031,27 @@
     }
     .toast strong,
     .toast small {
-      font-size: calc(var(--u) * 2.6);
+      font-size: calc(var(--u) * 2.6 * var(--ts));
     }
     .mini.big {
       width: calc(var(--u) * 10);
       height: calc(var(--u) * 10);
     }
     .needs {
-      font-size: calc(var(--u) * 2.4);
+      font-size: calc(var(--u) * 2.4 * var(--ts));
       top: auto;
       bottom: calc(100% + var(--u) * 0.6);
     }
     .stall {
       top: auto;
       bottom: calc(100% + var(--u) * 4);
-      font-size: calc(var(--u) * 3);
+      font-size: calc(var(--u) * 3 * var(--ts));
       background: rgba(20, 18, 14, 0.92);
       border: calc(var(--u) * 0.2) solid var(--gold-dim);
       padding: calc(var(--u) * 1) calc(var(--u) * 2.5);
     }
     .stall small {
-      font-size: calc(var(--u) * 2.3);
+      font-size: calc(var(--u) * 2.3 * var(--ts));
     }
     .big,
     .shout {
@@ -1330,7 +2062,7 @@
       padding: calc(var(--u) * 2) calc(var(--u) * 3);
     }
     .sub {
-      font-size: calc(var(--u) * 3);
+      font-size: calc(var(--u) * 3 * var(--ts));
     }
     .menu {
       min-width: 0;
@@ -1340,7 +2072,7 @@
       flex-direction: column;
     }
     .vol {
-      font-size: calc(var(--u) * 3);
+      font-size: calc(var(--u) * 3 * var(--ts));
     }
     .vol input {
       width: calc(var(--u) * 40);

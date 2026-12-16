@@ -8,6 +8,25 @@
     small = false,
     disabled = false,
   }: { onclick: () => void; children: Snippet; small?: boolean; disabled?: boolean } = $props();
+
+  /** Achica la letra lo justo para que un texto largo, o agrandado, no se salga de la placa. */
+  function fit(label: HTMLElement) {
+    const btn = label.parentElement!;
+    let scale = 1;
+    const measure = () => {
+      const room = btn.clientWidth * 0.8;
+      const natural = label.offsetWidth / scale;
+      if (!room || !natural) return;
+      const next = Math.min(1, room / natural);
+      if (Math.abs(next - scale) < 0.01) return;
+      scale = next;
+      btn.style.setProperty('--fit', next.toFixed(3));
+    };
+    const watch = new ResizeObserver(measure);
+    watch.observe(btn);
+    watch.observe(label);
+    return { destroy: () => watch.disconnect() };
+  }
 </script>
 
 <button
@@ -41,7 +60,7 @@
     <path d="M363 7.5H25V75.5H363V7.5Z" fill="url(#btn-fill)" stroke="url(#btn-line)" stroke-width="2" vector-effect="non-scaling-stroke" />
     <path d="M21 41.5L12 34L3.5 41.5L12 49Z M384.5 41.5L376 34L367 41.5L376 49Z" fill="#2B200F" stroke="#F3D88C" stroke-width="1.5" vector-effect="non-scaling-stroke" />
   </svg>
-  <span class="goldtext">{@render children()}</span>
+  <span class="goldtext" use:fit>{@render children()}</span>
 </button>
 
 <style>
@@ -49,7 +68,7 @@
     position: relative;
     width: calc(var(--u) * 34);
     height: calc(var(--u) * 7.2);
-    font-size: calc(var(--u) * 3);
+    font-size: calc(var(--u) * 3 * var(--ts) * var(--fit, 1));
     display: grid;
     place-items: center;
     transition:
@@ -61,7 +80,7 @@
   .btn.small {
     width: calc(var(--u) * 26);
     height: calc(var(--u) * 5.4);
-    font-size: calc(var(--u) * 1.9);
+    font-size: calc(var(--u) * 1.9 * var(--ts) * var(--fit, 1));
   }
   svg {
     position: absolute;
@@ -89,12 +108,12 @@
     .btn {
       width: calc(var(--u) * 58);
       height: calc(var(--u) * 12);
-      font-size: calc(var(--u) * 4.8);
+      font-size: calc(var(--u) * 4.8 * var(--fit, 1));
     }
     .btn.small {
       width: calc(var(--u) * 36);
       height: calc(var(--u) * 9);
-      font-size: calc(var(--u) * 3.4);
+      font-size: calc(var(--u) * 3.4 * var(--fit, 1));
     }
   }
   .btn:disabled {

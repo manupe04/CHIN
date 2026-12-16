@@ -7,18 +7,34 @@ Todo lo visual del juego, en un solo lugar, listo para llevar a Figma.
 - `figma/cartas.svg`: las 48 cartas, el comodín, el reverso y el mazo.
 - `figma/componentes.svg`: colores, tipografías, botones, placas, palos y power ups.
 - `figma/carta-*.svg`: algunas cartas sueltas.
-- `pantallas/`: capturas (JPG) de inicio, rivales, preparación y mesa, en escritorio (1440 × 810) y
-  celular (390 × 844).
+- `pantallas/`: capturas (JPG) de inicio, rivales, preparación, mesa, catálogo de power ups, personalización y tutorial, en escritorio (1440 × 810) y celular (390 × 844).
+- `figma/avatares.svg`: los avatares de los rivales y todas las piezas del generador (peinados, sombreros, accesorios, pieles y fondos). Sale de `src/avatar/avatar.ts`.
 
 ## Cómo llevarlo a Figma
 
 1. Abrir el archivo de Figma.
-2. Arrastrar `cartas.svg` y `componentes.svg` al lienzo. Entran como vectores y textos editables,
+2. Arrastrar `cartas.svg`, `componentes.svg` y `avatares.svg` al lienzo. Entran como vectores y textos editables,
    con cada carta en su propio grupo (`Carta Oro 7`, `Carta Comodín`, etc.).
 3. Arrastrar las capturas de `pantallas/` como referencia para armar los marcos.
 
 Las tipografías son Limelight (títulos) y Josefin Sans (números y textos). Las dos están en Google
 Fonts, así que Figma las reconoce sin instalar nada.
+
+## Temas y tapetes
+
+Cada tema cambia el fondo, los títulos y las líneas que se apoyan en él; los paneles, las cartas y
+los botones no cambian. Los valores están en `src/lib/look.ts`.
+
+| Tema | Fondo (centro, medio, borde) | Texto sobre el fondo |
+| --- | --- | --- |
+| Esmeralda (por defecto) | `#1e4b47` `#143330` `#0c211f` | `#efe9d6` |
+| Medianoche | `#24356b` `#162147` `#0b1128` | `#efe9d6` |
+| Borgoña | `#6b2233` `#451421` `#240a11` | `#f3ead8` |
+| Ónix | `#1c1c1c` `#0d0d0d` `#000000` | `#ffffff` |
+| Marfil (claro) | `#fbf6e6` `#efe6cc` `#dccfa9` | `#2d2a23` |
+
+El tapete es la superficie de la mesa durante la partida: paño, madera, mármol o ninguno. Los tres
+están dibujados con degradados y ruido en `src/ui/Table.svelte`, sin imágenes.
 
 ## Animaciones
 
@@ -34,6 +50,9 @@ Fonts, así que Figma las reconoce sin instalar nada.
 | Reparto inicial | Las cuatro cartas salen del mazo de a una | 70 ms entre cada una |
 | Chin | La mesa se sacude, el cartel entra de golpe y los montones vuelan al mazo de quien se los lleva | 0,5 s + 0,38 s |
 | Usar un power up | El ícono estalla y se apaga; el aviso entra con rebote | 0,4 s |
+| Señal del tutorial (arrastrar) | Un punto dorado va de la carta a su destino y vuelve a empezar; con "reducir movimiento" queda quieto sobre el destino | ciclo de 2,2 s |
+| Señal del tutorial (tocar) | El punto late sobre lo que hay que tocar | ciclo de 1,3 s |
+| Pista del tutorial | Aparece bajo el texto del Conserje cuando la jugada no es la pedida, y se va sola | 4,2 s |
 | Botones | Suben y crecen al pasar el mouse; se aplastan al apretar | 0,2 s |
 | Cambio de pantalla | Los bloques suben de a uno | 0,42 s, 70 ms entre cada uno |
 | Inicio | Las letras del título caen de a una y el abanico de cartas se abre | 0,6 s + 0,8 s |
