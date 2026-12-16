@@ -11,8 +11,6 @@ export interface Settings {
   look: Look;
   /** El retrato generado del jugador. Se conserva aunque use una imagen propia. */
   avatar: AvatarRecipe;
-  /** Si el Conserje habla durante el tutorial. */
-  voice: boolean;
   /** Si ya se le ofreció el tutorial a esta persona. */
   tutorialSeen: boolean;
 }
@@ -57,7 +55,6 @@ export function loadSettings(): Settings {
     options: defaultOptions(),
     look: defaultLook(),
     avatar: randomAvatar('huesped'),
-    voice: true,
     tutorialSeen: false,
   });
   // Lo guardado puede ser de una versión anterior: se completan las opciones que falten.
@@ -65,7 +62,6 @@ export function loadSettings(): Settings {
   s.options.decks = deckCount(s.options.decks);
   s.look = cleanLook(s.look);
   s.avatar = cleanAvatar(s.avatar, 'huesped');
-  s.voice = s.voice !== false;
   s.tutorialSeen = s.tutorialSeen === true;
   return s;
 }

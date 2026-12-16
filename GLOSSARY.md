@@ -119,5 +119,5 @@ Una **Partida** guiada, con cartas preparadas, en la que la persona aprende cada
 _Avoid_: Cómo se juega, demo, ayuda
 
 **Conserje**:
-El narrador del **Tutorial**, que explica cada paso con texto y voz.
+El narrador del **Tutorial**, que explica cada paso con texto.
 _Avoid_: Locutor, guía, asistente

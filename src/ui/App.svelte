@@ -16,7 +16,6 @@
   import Tutor from './Tutor.svelte';
   import { CONSERJE } from './conserje';
   import { BASICS, tutorialText, type LessonId } from '../game/tutorial';
-  import { speak } from '../lib/voice';
   import { searchPowers } from '../lib/catalog';
   import { tilt } from './juice';
 
@@ -93,11 +92,6 @@
     seen();
     go('home');
   }
-  $effect(() => {
-    if (screen !== 'tutorial') return;
-    if (app.settings.voice) return speak(i18n.lang, tutEnd ? 'outro' : 'intro', app.settings.volume);
-  });
-
   $effect(() => {
     if (session.result && screen === 'table') {
       const id = setTimeout(() => go('result'), 900);
@@ -259,7 +253,6 @@
             <Btn onclick={() => learn(BASICS)}>{t.tutStart}</Btn>
             <Btn onclick={skipTutorial}>{app.settings.tutorialSeen ? t.back : t.tutLater}</Btn>
           {/if}
-          <small class="credit">{t.voiceCredit}</small>
         </div>
       {:else if screen === 'result' && session.result}
         {@const r = session.result}
@@ -1040,10 +1033,6 @@
   .concierge {
     width: calc(var(--u) * 15);
   }
-  .credit {
-    font-size: calc(var(--u) * 1.4 * var(--ts));
-    color: rgba(239, 233, 214, 0.7);
-  }
   .say {
     margin: 0 0 calc(var(--u) * 1.5);
     font-size: calc(var(--u) * 2.1 * var(--ts));
@@ -1288,9 +1277,6 @@
     }
     .say {
       font-size: calc(var(--u) * 3.4 * var(--ts));
-    }
-    .credit {
-      font-size: calc(var(--u) * 2.4 * var(--ts));
     }
     .rulesbox {
       font-size: calc(var(--u) * 3.3);
