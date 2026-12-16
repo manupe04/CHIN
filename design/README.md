@@ -7,7 +7,7 @@ Todo lo visual del juego, en un solo lugar, listo para llevar a Figma.
 - `figma/cartas.svg`: las 48 cartas, el comodín, el reverso y el mazo.
 - `figma/componentes.svg`: colores, tipografías, botones, placas, palos y power ups.
 - `figma/carta-*.svg`: algunas cartas sueltas.
-- `pantallas/`: capturas (JPG) de inicio, rivales, preparación, mesa, catálogo de power ups y personalización, en escritorio (1440 × 810) y celular (390 × 844).
+- `pantallas/`: capturas (JPG) de inicio, rivales, preparación, mesa, catálogo de power ups, personalización y tutorial, en escritorio (1440 × 810) y celular (390 × 844).
 - `figma/avatares.svg`: los avatares de los rivales y todas las piezas del generador (peinados, sombreros, accesorios, pieles y fondos). Sale de `src/avatar/avatar.ts`.
 
 ## Cómo llevarlo a Figma
@@ -50,6 +50,9 @@ están dibujados con degradados y ruido en `src/ui/Table.svelte`, sin imágenes.
 | Reparto inicial | Las cuatro cartas salen del mazo de a una | 70 ms entre cada una |
 | Chin | La mesa se sacude, el cartel entra de golpe y los montones vuelan al mazo de quien se los lleva | 0,5 s + 0,38 s |
 | Usar un power up | El ícono estalla y se apaga; el aviso entra con rebote | 0,4 s |
+| Señal del tutorial (arrastrar) | Un punto dorado va de la carta a su destino y vuelve a empezar; con "reducir movimiento" queda quieto sobre el destino | ciclo de 2,2 s |
+| Señal del tutorial (tocar) | El punto late sobre lo que hay que tocar | ciclo de 1,3 s |
+| Pista del tutorial | Aparece bajo el texto del Conserje cuando la jugada no es la pedida, y se va sola | 4,2 s |
 | Botones | Suben y crecen al pasar el mouse; se aplastan al apretar | 0,2 s |
 | Cambio de pantalla | Los bloques suben de a uno | 0,42 s, 70 ms entre cada uno |
 | Inicio | Las letras del título caen de a una y el abanico de cartas se abre | 0,6 s + 0,8 s |

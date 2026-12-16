@@ -13,11 +13,16 @@
   import PowerIcon from './PowerIcon.svelte';
   import Sprites from './Sprites.svelte';
   import Table from './Table.svelte';
+  import Tutor from './Tutor.svelte';
+  import { CONSERJE } from './conserje';
+  import { BASICS, tutorialText, type LessonId } from '../game/tutorial';
+  import { hush, speak } from '../lib/voice';
   import { searchPowers } from '../lib/catalog';
   import { tilt } from './juice';
 
-  type Screen = 'home' | 'rivals' | 'prep' | 'table' | 'result' | 'powers' | 'options' | 'settings' | 'custom' | 'rules';
-  let screen = $state<Screen>('home');
+  type Screen = 'home' | 'rivals' | 'prep' | 'table' | 'result' | 'powers' | 'options' | 'settings' | 'custom' | 'rules' | 'tutorial';
+  // La primera vez se ofrece el tutorial antes que la portada.
+  let screen = $state<Screen>(app.settings.tutorialSeen ? 'home' : 'tutorial');
   const DECKS = Array.from({ length: MAX_DECKS }, (_, i) => i + 1);
   let rival = $state.raw<RivalProfile>(RIVALS[0]);
   let detail = $state<PowerId | null>(null);
@@ -52,9 +57,47 @@
     session.begin();
   }
   function quit() {
-    session.stop();
+    session.leaveTutorial();
     go('home');
   }
+
+  /** El tutorial: una tanda de lecciones, de a una por vez sobre la mesa. */
+  let chapter = $state.raw<LessonId[]>(BASICS);
+  let lessonAt = $state(0);
+  let tutEnd = $state(false);
+  let powersDone = $state(false);
+  function seen() {
+    if (app.settings.tutorialSeen) return;
+    app.settings.tutorialSeen = true;
+    app.save();
+  }
+  function openTutorial() {
+    tutEnd = false;
+    go('tutorial');
+  }
+  function learn(ids: LessonId[]) {
+    seen();
+    chapter = ids;
+    lessonAt = 0;
+    session.teach(ids[0]);
+    go('table');
+  }
+  function nextLesson() {
+    if (lessonAt + 1 < chapter.length) return session.teach(chapter[++lessonAt]);
+    if (chapter[0] === 'power') powersDone = true;
+    session.leaveTutorial();
+    tutEnd = true;
+    go('tutorial');
+  }
+  function skipTutorial() {
+    seen();
+    go('home');
+  }
+  $effect(() => {
+    if (screen !== 'tutorial') return;
+    if (app.settings.voice) speak(i18n.lang, tutEnd ? 'outro' : 'intro', app.settings.volume);
+    return hush;
+  });
 
   $effect(() => {
     if (session.result && screen === 'table') {
@@ -198,6 +241,26 @@
         </div>
       {:else if screen === 'table'}
         <Table onquit={quit} />
+        {#if session.tutor}
+          <Tutor index={lessonAt} total={chapter.length} onnext={nextLesson} onexit={quit} />
+        {/if}
+      {:else if screen === 'tutorial'}
+        {@const tx = tutorialText(i18n.lang)}
+        <div class="panel menu welcome">
+          <span class="concierge"><Avatar recipe={CONSERJE} /></span>
+          <h1 class="display creamtext">{tutEnd ? t.tutDone : app.settings.tutorialSeen ? t.tutorial : t.tutOffer}</h1>
+          <p class="say">{tutEnd ? tx.outro : tx.intro}</p>
+          {#if tutEnd}
+            <Btn onclick={() => prepare(RIVALS[0])}>{t.tutPlay}</Btn>
+            {#if !powersDone}
+              <Btn onclick={() => learn(['power'])}>{t.tutPowers}</Btn>
+            {/if}
+            <Btn onclick={() => go('home')}>{t.tutHome}</Btn>
+          {:else}
+            <Btn onclick={() => learn(BASICS)}>{t.tutStart}</Btn>
+            <Btn onclick={skipTutorial}>{app.settings.tutorialSeen ? t.back : t.tutLater}</Btn>
+          {/if}
+        </div>
       {:else if screen === 'result' && session.result}
         {@const r = session.result}
         <h1 class="title huge display" class:silver={r.won} class:lost={!r.won}>{r.won ? t.victory : t.defeat}</h1>
@@ -283,6 +346,7 @@
           <h1 class="display creamtext">{t.options}</h1>
           <Btn onclick={() => go('custom')}>{t.customize}</Btn>
           <Btn onclick={() => go('settings')}>{t.settings}</Btn>
+          <Btn onclick={openTutorial}>{t.tutorial}</Btn>
           <Btn onclick={() => go('rules')}>{t.rules}</Btn>
           <span class="gap"></span>
           <Btn onclick={() => go('home')}>{t.back}</Btn>
@@ -960,6 +1024,23 @@
   .gap {
     height: calc(var(--u) * 2);
   }
+  .welcome {
+    width: calc(var(--u) * 64);
+    padding: calc(var(--u) * 4) calc(var(--u) * 6);
+  }
+  .welcome h1 {
+    margin-bottom: 0;
+    text-align: center;
+  }
+  .concierge {
+    width: calc(var(--u) * 15);
+  }
+  .say {
+    margin: 0 0 calc(var(--u) * 1.5);
+    font-size: calc(var(--u) * 2.1 * var(--ts));
+    line-height: 1.45;
+    text-align: center;
+  }
   /* El marco queda quieto y el texto se desliza por dentro, sin pasar por detrás de las líneas doradas. */
   .rulesbox {
     width: calc(var(--u) * min(130, var(--sw) - 10));
@@ -1172,6 +1253,15 @@
     }
     .menu h1 {
       font-size: calc(var(--u) * 6);
+    }
+    .welcome {
+      width: calc(var(--u) * 78);
+    }
+    .concierge {
+      width: calc(var(--u) * 24);
+    }
+    .say {
+      font-size: calc(var(--u) * 3.4 * var(--ts));
     }
     .rulesbox {
       font-size: calc(var(--u) * 3.3);
