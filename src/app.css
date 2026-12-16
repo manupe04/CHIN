@@ -26,6 +26,8 @@
   --line: #aa9762;
   --weave: rgba(255, 255, 255, 0.018);
   --ts: 1;
+  /* Margen de la mesa: lo que flota sobre ella (pausa, conserje, avisos) se apoya acá, por dentro de las esquinas redondeadas. */
+  --edge: calc(var(--u) * 5);
 }
 @media (orientation: portrait) {
   :root {
@@ -107,6 +109,27 @@ input:focus-visible {
     0 calc(var(--u) * 1) calc(var(--u) * 4) rgba(0, 0, 0, 0.45);
   padding: calc(var(--u) * 3.5);
   color: #efe9d6;
+  /* El panel es siempre oscuro: adentro, títulos y texto suelto vuelven a ser claros sea cual sea el tema. */
+  --on-bg: #efe9d6;
+  --on-bg-dim: #aa9762;
+  --title-a: #ffffff;
+  --title-b: #9c9c9c;
+}
+
+/* Tecla: una plaquita como las de los nombres, con la letra del juego. */
+kbd,
+.keycap {
+  font: 400 calc(var(--u) * 1.5) / 1 var(--display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold);
+  background: var(--ink);
+  border: calc(var(--u) * 0.15) solid var(--gold-dim);
+  box-shadow: 0 calc(var(--u) * 0.25) 0 rgba(0, 0, 0, 0.35);
+  padding: calc(var(--u) * 0.5) calc(var(--u) * 0.8) calc(var(--u) * 0.45) calc(var(--u) * 0.9);
+  min-width: calc(var(--u) * 3);
+  text-align: center;
+  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {

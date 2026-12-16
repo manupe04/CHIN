@@ -669,7 +669,7 @@
     display: flex;
     align-items: center;
     gap: calc(var(--u) * 3);
-    width: calc(var(--u) * min(78, var(--sw) - 10));
+    width: calc(var(--u) * min(78, var(--sw) - 12));
     padding: calc(var(--u) * 2.4) calc(var(--u) * 3.5);
   }
   .portrait {
@@ -703,7 +703,7 @@
 
   /* Preparación y ajustes */
   .prepbox {
-    width: calc(var(--u) * min(96, var(--sw) - 10));
+    width: calc(var(--u) * min(96, var(--sw) - 12));
     display: flex;
     flex-direction: column;
     gap: calc(var(--u) * 1.8);
@@ -808,7 +808,7 @@
 
   /* Resultado */
   .stats {
-    width: calc(var(--u) * min(70, var(--sw) - 10));
+    width: calc(var(--u) * min(70, var(--sw) - 12));
     padding: calc(var(--u) * 4) calc(var(--u) * 6);
   }
   dl {
@@ -971,6 +971,10 @@
     width: calc(var(--u) * 54);
     display: flex;
     padding: calc(var(--u) * 3) calc(var(--u) * 4);
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--gold-dim) transparent;
   }
   .sheet {
     margin: auto;
@@ -982,9 +986,10 @@
     line-height: 1.45;
     font-size: calc(var(--u) * 1.9 * var(--ts));
   }
+  /* Con el texto más grande el dibujo cede lugar, para que la ficha siga entrando entera. */
   .sheet .ic.big {
-    width: calc(var(--u) * 15);
-    height: calc(var(--u) * 15);
+    width: calc(var(--u) * (15 - (var(--ts) - 1) * 30));
+    height: calc(var(--u) * (15 - (var(--ts) - 1) * 30));
   }
   .sheet h2 {
     font-size: calc(var(--u) * 3 * var(--ts));
@@ -1047,7 +1052,7 @@
   }
   /* El marco queda quieto y el texto se desliza por dentro, sin pasar por detrás de las líneas doradas. */
   .rulesbox {
-    width: calc(var(--u) * min(130, var(--sw) - 10));
+    width: calc(var(--u) * min(130, var(--sw) - 12));
     flex: 1;
     min-height: 0;
     display: flex;
@@ -1081,23 +1086,40 @@
 
   /* Preparación en horizontal: con los power ups a la vista hay que apretar todo para no salirse del marco. */
   @media (orientation: landscape) {
-    .screen.prep {
+    .screen.prep,
+    .screen.custom {
       gap: calc(var(--u) * 2.2);
     }
-    .screen.prep .title {
+    .screen.prep .title,
+    .screen.custom .title {
       font-size: calc(var(--u) * 5.5);
       line-height: 1.1;
     }
+    .screen.prep {
+      padding-block: calc(var(--u) * 6);
+      gap: calc(var(--u) * 1.8);
+    }
+    .screen.prep .title {
+      font-size: calc(var(--u) * 4.8);
+    }
+    /* Si con el texto agrandado aun así no entra, el panel se desliza por dentro en vez de salirse del marco. */
     .screen.prep .prepbox {
-      gap: calc(var(--u) * 1.2);
-      padding: calc(var(--u) * 2.6) calc(var(--u) * 5);
+      gap: calc(var(--u) * 1);
+      padding: calc(var(--u) * 2.2) calc(var(--u) * 5);
+      min-height: 0;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--gold-dim) transparent;
+    }
+    .screen.prep .dealtcard {
+      gap: calc(var(--u) * 0.3);
     }
     .screen.prep .hint.head {
       margin-top: calc(var(--u) * 0.4);
     }
     .screen.prep .ic {
-      width: calc(var(--u) * 6);
-      height: calc(var(--u) * 6);
+      width: calc(var(--u) * 5);
+      height: calc(var(--u) * 5);
     }
   }
 

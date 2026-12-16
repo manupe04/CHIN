@@ -125,10 +125,10 @@
 <style>
   .tutor {
     position: absolute;
-    left: calc(var(--u) * 3);
+    left: var(--edge);
     top: 50%;
     translate: 0 -50%;
-    width: calc(var(--u) * 35);
+    width: calc(var(--u) * 33);
     padding: calc(var(--u) * 2.2);
     display: flex;
     flex-direction: column;
@@ -290,10 +290,11 @@
 
   @media (orientation: portrait) {
     .tutor {
-      left: calc(var(--u) * 4);
-      right: calc(var(--u) * 4);
+      left: var(--edge);
+      right: var(--edge);
       width: auto;
-      top: calc(var(--u) * 12);
+      /* Debajo del botón de pausa, sin taparlo. */
+      top: calc(var(--edge) + var(--u) * 9.5);
       translate: none;
       padding: calc(var(--u) * 2.6);
     }

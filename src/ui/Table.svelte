@@ -369,7 +369,7 @@
           <button class="chinbtn display" onclick={() => session.send({ type: 'chin' })}>
             <svg viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden="true">
               <path d="M100 3L190 50L100 97L10 50Z" fill="none" stroke="#f3d88c" stroke-width="2" vector-effect="non-scaling-stroke" />
-              <path d="M30 22H170V78H30Z" fill="#2d2a23" stroke="#f3d88c" stroke-width="3" vector-effect="non-scaling-stroke" />
+              <path class="plaque" d="M30 22H170V78H30Z" stroke="#f3d88c" stroke-width="3" vector-effect="non-scaling-stroke" />
             </svg>
             <span class="goldtext">Chin</span>
             <kbd>{t.space}</kbd>
@@ -559,7 +559,11 @@
           </label>
           <Btn onclick={() => session.pause(false)}>{t.resume}</Btn>
           <Btn onclick={() => (confirmQuit = true)}>{t.quit}</Btn>
-          <p class="keys">{t.keys}{manual ? t.keysManual : ''}</p>
+          <ul class="keys">
+            {#each manual ? [...t.keys, t.keysManual] : t.keys as [cap, does]}
+              <li><span class="keycap">{cap}</span>{does}</li>
+            {/each}
+          </ul>
         {/if}
       </div>
     </div>
@@ -580,7 +584,7 @@
       'foe foehand foedeck'
       'status center .'
       'seat myhand mydeck';
-    padding: calc(var(--u) * 4) calc(var(--u) * 3) calc(var(--u) * 6.5);
+    padding: calc(var(--u) * 5) calc(var(--u) * 3) calc(var(--u) * 6.5);
     column-gap: calc(var(--u) * 5);
     row-gap: calc(var(--u) * 1);
     place-items: center;
@@ -633,6 +637,8 @@
   :global(:root:not([data-felt='ninguno'])) .table {
     --on-bg: #efe9d6;
     --on-bg-dim: #aa9762;
+    --title-a: #ffffff;
+    --title-b: #9c9c9c;
   }
   :global(:root:not([data-felt='ninguno'])) .felt {
     display: block;
@@ -661,9 +667,11 @@
   :global(.nocolor) .foedeck .bump {
     outline-style: dashed;
   }
+  /* Se apoya abajo de su fila: arriba a la izquierda queda libre para el botón de pausa. */
   .plate.foe {
     grid-area: foe;
     justify-self: end;
+    align-self: end;
     border-color: var(--red);
   }
   .plate.mine {
@@ -1026,12 +1034,6 @@
     left: 50%;
     bottom: calc(var(--u) * -3.4);
     transform: translateX(-50%);
-    font: 600 calc(var(--u) * 1.4) / 1 var(--text);
-    color: var(--on-bg-dim);
-    border: calc(var(--u) * 0.12) solid var(--on-bg-dim);
-    padding: calc(var(--u) * 0.45) calc(var(--u) * 0.8) calc(var(--u) * 0.25);
-    border-radius: calc(var(--u) * 0.4);
-    white-space: nowrap;
     display: none;
   }
   @media (hover: hover) and (pointer: fine) {
@@ -1329,16 +1331,33 @@
   }
   .chinbtn kbd {
     bottom: calc(var(--u) * -1.6);
-    background: #1b2f2c;
   }
+  .plaque {
+    fill: var(--ink);
+    transition: fill 0.16s;
+  }
+  /* Al apuntarlo o apretarlo la placa se enciende: dorada, con la palabra en oscuro. */
   @media (hover: hover) and (pointer: fine) {
     .chinbtn:hover {
       scale: 1.06;
-      filter: brightness(1.25);
+    }
+    .chinbtn:hover .plaque {
+      fill: var(--gold);
+    }
+    .chinbtn:hover span {
+      background: none;
+      color: var(--ink);
     }
   }
   .chinbtn:active {
     scale: 0.9;
+  }
+  .chinbtn:active .plaque {
+    fill: var(--gold);
+  }
+  .chinbtn:active span {
+    background: none;
+    color: var(--ink);
   }
   .stall {
     position: absolute;
@@ -1507,10 +1526,10 @@
 
   .pausebtn {
     position: absolute;
-    left: calc(var(--u) * 3);
-    top: calc(var(--u) * 3);
-    width: calc(var(--u) * 6);
-    height: calc(var(--u) * 6);
+    left: var(--edge);
+    top: var(--edge);
+    width: calc(var(--u) * 5.5);
+    height: calc(var(--u) * 5.5);
     border: calc(var(--u) * 0.25) solid var(--gold);
     background: #2d2a23;
     display: grid;
@@ -1524,15 +1543,26 @@
     width: 60%;
   }
   .keys {
-    margin: 0;
-    font-size: calc(var(--u) * 1.5 * var(--ts));
-    color: color-mix(in srgb, var(--on-bg) 60%, transparent);
-    text-align: center;
+    list-style: none;
+    margin: calc(var(--u) * 0.6) 0 0;
+    padding: calc(var(--u) * 1.8) 0 0;
+    border-top: calc(var(--u) * 0.15) solid color-mix(in srgb, var(--gold-dim) 55%, transparent);
+    font-size: calc(var(--u) * 1.6 * var(--ts));
+    color: color-mix(in srgb, var(--on-bg) 80%, transparent);
+    grid-template-columns: auto auto;
+    justify-content: center;
+    gap: calc(var(--u) * 1.2) calc(var(--u) * 4);
     display: none;
+  }
+  .keys li {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * 0.9);
+    white-space: nowrap;
   }
   @media (hover: hover) and (pointer: fine) {
     .keys {
-      display: block;
+      display: grid;
     }
   }
 
@@ -1915,6 +1945,7 @@
     }
     .plate.foe {
       justify-self: center;
+      align-self: center;
     }
     .name {
       font-size: calc(var(--u) * 2.6 * var(--ts));
@@ -1990,7 +2021,6 @@
     .pausebtn {
       width: calc(var(--u) * 8);
       height: calc(var(--u) * 8);
-      left: calc(var(--u) * 4);
     }
     .toast {
       left: 50%;

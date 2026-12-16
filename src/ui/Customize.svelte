@@ -82,7 +82,7 @@
       {:else}
         <Btn small onclick={() => picker?.click()}>{t.uploadPhoto}</Btn>
       {/if}
-      <p class="note" class:bad={photoError} role={photoError ? 'alert' : undefined}>{photoError ? t.photoError : t.photoNote}</p>
+      <p class="note" class:bad={photoError} role={photoError ? 'alert' : undefined}>{photoError ? t.photoError : app.photo ? t.photoOn : t.photoNote}</p>
     </div>
     <div class="parts" class:off={!!app.photo}>
       {#each parts as p (p.part)}
@@ -157,13 +157,13 @@
 <style>
   .customize {
     display: flex;
-    gap: calc(var(--u) * 2.4);
+    gap: calc(var(--u) * 2.6);
     align-items: stretch;
   }
   .panel {
-    padding: calc(var(--u) * 2.6) calc(var(--u) * 3);
+    padding: calc(var(--u) * 3.2) calc(var(--u) * 3.4);
     display: grid;
-    gap: calc(var(--u) * 1.4) calc(var(--u) * 3);
+    gap: calc(var(--u) * 2.2) calc(var(--u) * 3.4);
   }
   h2 {
     grid-column: 1 / -1;
@@ -179,11 +179,15 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: calc(var(--u) * 1.4);
+    gap: calc(var(--u) * 1.8);
     width: calc(var(--u) * 20);
   }
+  /* El botón ocupa el ancho de la columna: así no pisa lo que tiene al lado. */
+  .profile .me :global(.btn.small) {
+    width: 100%;
+  }
   .portrait {
-    width: calc(var(--u) * 16);
+    width: calc(var(--u) * 14);
   }
   input[type='text'] {
     font: inherit;
@@ -210,29 +214,34 @@
     line-height: 1.3;
     text-align: center;
     color: rgba(239, 233, 214, 0.75);
+    /* La nota se acomoda al ancho de su columna, no lo estira. */
+    width: 0;
+    min-width: 100%;
   }
   .note.bad {
     color: #f0a3ac;
   }
+  /* Una sola grilla para todas las filas: cada columna toma el ancho de su contenido más largo. */
   .parts {
-    display: flex;
-    flex-direction: column;
-    gap: calc(var(--u) * 1);
+    display: grid;
+    grid-template-columns: auto auto minmax(calc(var(--u) * 9), auto) auto;
+    align-items: center;
+    gap: calc(var(--u) * 1.5) calc(var(--u) * 1);
+    color: var(--gold);
+    font-size: calc(var(--u) * 1.8 * var(--ts));
   }
   .parts.off {
     opacity: 0.4;
   }
   .part {
-    display: grid;
-    grid-template-columns: calc(var(--u) * 15) auto calc(var(--u) * 14) auto;
-    align-items: center;
-    gap: calc(var(--u) * 0.8);
-    color: var(--gold);
-    font-size: calc(var(--u) * 1.8 * var(--ts));
+    display: contents;
+  }
+  .part > span {
+    padding-right: calc(var(--u) * 1);
   }
   .part button {
-    width: calc(var(--u) * 4.4);
-    height: calc(var(--u) * 4.4);
+    width: calc(var(--u) * 4);
+    height: calc(var(--u) * 4);
     font-size: calc(var(--u) * 3);
     line-height: 1;
     color: var(--gold);
@@ -260,9 +269,10 @@
     border: calc(var(--u) * 0.15) solid var(--gold-dim);
   }
   .roll {
+    grid-column: 1 / -1;
     display: flex;
     justify-content: center;
-    margin-top: calc(var(--u) * 0.6);
+    margin-top: calc(var(--u) * 1.2);
   }
 
   .looks {
@@ -272,26 +282,30 @@
   .opts {
     display: flex;
     flex-direction: column;
-    gap: calc(var(--u) * 1.3);
-    width: calc(var(--u) * 54);
+    gap: calc(var(--u) * 2);
   }
   .opt {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: calc(var(--u) * 2);
+    gap: calc(var(--u) * 3);
     color: var(--gold);
     font-size: calc(var(--u) * 1.8 * var(--ts));
+    line-height: 1.2;
+  }
+  /* Un nombre largo se parte en dos renglones antes que empujar el panel. */
+  .opt > .display {
+    max-width: calc(var(--u) * 17 * var(--ts));
   }
   .seg {
     display: flex;
     border: calc(var(--u) * 0.2) solid var(--gold-dim);
   }
   .seg button {
-    padding: calc(var(--u) * 0.8) calc(var(--u) * 1.3);
+    padding: calc(var(--u) * 0.8) calc(var(--u) * 1);
     font-family: var(--display);
     font-size: calc(var(--u) * 1.5 * var(--ts));
-    letter-spacing: 0.05em;
+    letter-spacing: 0.04em;
     color: var(--gold-dim);
     white-space: nowrap;
   }
@@ -301,7 +315,7 @@
   }
   .themes {
     display: flex;
-    gap: calc(var(--u) * 1);
+    gap: calc(var(--u) * 1.4);
   }
   .themes button {
     display: flex;
@@ -335,8 +349,8 @@
     display: flex;
     flex-direction: column;
     gap: calc(var(--u) * 1.4);
-    padding: calc(var(--u) * 1.8);
-    border-radius: calc(var(--u) * 2);
+    padding: calc(var(--u) * 1.4);
+    border-radius: calc(var(--u) * 1.8);
     border: calc(var(--u) * 0.25) solid var(--gold-dim);
     background: radial-gradient(ellipse at 50% 45%, var(--bg1), var(--bg3));
   }
@@ -354,14 +368,14 @@
       radial-gradient(ellipse at 40% 35%, #26403a, #0a1412);
   }
   .c {
-    width: calc(var(--u) * 9);
+    width: calc(var(--u) * 7.6);
     aspect-ratio: 180 / 250;
   }
 
   @media (orientation: portrait) {
     .customize {
       flex-direction: column;
-      width: calc(var(--u) * 82);
+      width: calc(var(--u) * 78);
       max-height: calc(var(--u) * 108);
       overflow-y: auto;
       overscroll-behavior: contain;
@@ -370,8 +384,8 @@
     }
     .panel {
       flex: none;
-      padding: calc(var(--u) * 4);
-      gap: calc(var(--u) * 3);
+      padding: calc(var(--u) * 5) calc(var(--u) * 4.5);
+      gap: calc(var(--u) * 4);
     }
     .profile,
     .looks {
@@ -383,7 +397,10 @@
     }
     .me {
       width: calc(var(--u) * 50);
-      gap: calc(var(--u) * 2.4);
+      gap: calc(var(--u) * 3);
+    }
+    .profile .me :global(.btn.small) {
+      width: calc(var(--u) * 42);
     }
     .portrait {
       width: calc(var(--u) * 30);
@@ -397,14 +414,18 @@
     .opts {
       width: 100%;
     }
-    .parts,
     .opts {
-      gap: calc(var(--u) * 2.2);
+      gap: calc(var(--u) * 3.4);
       width: 100%;
     }
-    .part {
-      grid-template-columns: 1fr auto calc(var(--u) * 26) auto;
+    .parts {
+      grid-template-columns: 1fr auto minmax(calc(var(--u) * 20), auto) auto;
+      gap: calc(var(--u) * 2.8) calc(var(--u) * 1.6);
+      width: 100%;
       font-size: calc(var(--u) * 3.1 * var(--ts));
+    }
+    .roll {
+      margin-top: calc(var(--u) * 2);
     }
     .part button {
       width: calc(var(--u) * 8);
@@ -418,8 +439,11 @@
     .opt {
       flex-direction: column;
       align-items: stretch;
-      gap: calc(var(--u) * 1.2);
+      gap: calc(var(--u) * 1.6);
       font-size: calc(var(--u) * 3.1 * var(--ts));
+    }
+    .opt > .display {
+      max-width: none;
     }
     .seg button {
       flex: 1;
