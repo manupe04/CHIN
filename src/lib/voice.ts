@@ -9,13 +9,18 @@ export function hush() {
   current = null;
 }
 
-export function speak(lang: string, key: string, volume: number) {
+/** Dice una línea y devuelve cómo callar esa línea, sin cortar otra que haya empezado después. */
+export function speak(lang: string, key: string, volume: number): () => void {
   hush();
-  if (volume <= 0 || typeof Audio === 'undefined') return;
+  if (volume <= 0 || typeof Audio === 'undefined') return () => {};
   const audio = new Audio(`${import.meta.env.BASE_URL}voz/${lang}/${key}.mp3`);
   audio.volume = Math.min(1, volume);
   current = audio;
   audio.play().catch(() => {
     if (current === audio) current = null;
   });
+  return () => {
+    audio.pause();
+    if (current === audio) current = null;
+  };
 }

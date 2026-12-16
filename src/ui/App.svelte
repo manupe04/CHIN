@@ -16,7 +16,7 @@
   import Tutor from './Tutor.svelte';
   import { CONSERJE } from './conserje';
   import { BASICS, tutorialText, type LessonId } from '../game/tutorial';
-  import { hush, speak } from '../lib/voice';
+  import { speak } from '../lib/voice';
   import { searchPowers } from '../lib/catalog';
   import { tilt } from './juice';
 
@@ -95,8 +95,7 @@
   }
   $effect(() => {
     if (screen !== 'tutorial') return;
-    if (app.settings.voice) speak(i18n.lang, tutEnd ? 'outro' : 'intro', app.settings.volume);
-    return hush;
+    if (app.settings.voice) return speak(i18n.lang, tutEnd ? 'outro' : 'intro', app.settings.volume);
   });
 
   $effect(() => {

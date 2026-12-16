@@ -20,9 +20,8 @@
 
   $effect(() => {
     const key = voiceKey;
-    if (app.settings.voice) speak(i18n.lang, key, app.settings.volume);
-    else hush();
-    return hush;
+    if (app.settings.voice) return speak(i18n.lang, key, app.settings.volume);
+    hush();
   });
 
   /** La pista aparece cuando la persona hace otra cosa, y se va sola. */
