@@ -4,10 +4,13 @@
  * in the Svelte shell and the session.
  */
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { isChin } from '../../engine/rules';
 import { POWER_KIND, type GameState } from '../../engine/types';
-import { CARD_T, CHIN_POS, DECKS, FOE_HAND, MY_HAND, PILE_SHOWN, PILE_X, PILE_Z, UNDER_STEP, cameraFor, powerPos, scatter, slotX } from './layout';
-import { CardKit, FLAT, Label, cage, chinPlaque, fogSheet, powerPiece, quat, ring, setUsed, tableTop, type CardObject } from './meshes';
+import { ANCHORS } from './anchors';
+import { Art, CHIN_KEY_NODE, MODELS, pieceNode } from './assets';
+import { CARD_T, CHIN_POS, DECKS, FELT_Y, FOE_HAND, MY_HAND, PILE_SHOWN, PILE_X, PILE_Z, UNDER_STEP, cameraFor, handFan, powerPos, scatter, slotX } from './layout';
+import { CardKit, FLAT, Label, cage, chinPlaque, fogSheet, modelPiece, powerPiece, quat, ring, setUsed, tableTop, type CardObject } from './meshes';
 import { deckOf, diff, places, zoneKey, type Place } from './places';
 import { Tweens } from './tweens';
 
@@ -27,8 +30,10 @@ export interface SyncInput {
   needs: [string, string];
 }
 
-const HAND_TILT = FLAT + 0.82;
+/** My Mano leans in the rack like the Blender cards: tilted back from the table, each slot turned a little. */
+const HAND_TILT = FLAT + MY_HAND.tilt;
 const HAND_Q = quat(HAND_TILT, 0, 0);
+const handQ = (slot: number, n: number) => quat(HAND_TILT, 0, handFan(slot, n));
 /** Directions of a tilted hand card: its face normal and its "up" along the card. */
 const HAND_N = new THREE.Vector3(0, 0, 1).applyQuaternion(HAND_Q);
 const HAND_UP = new THREE.Vector3(0, 1, 0).applyQuaternion(HAND_Q);
@@ -61,7 +66,13 @@ export class TableScene {
   #needLabels: Label[];
   #slotLabels: Label[] = [];
   #chin: THREE.Group;
+  /** The CHIN key of the loaded button, its rest height and how far it sinks. */
+  #chinKey: { node: THREE.Object3D; y: number; travel: number } | null = null;
   #press = 0;
+  #art: Art;
+  #table: THREE.Object3D;
+  #pieces: THREE.Object3D | null = null;
+  #keyLabels: Label[] = [];
   #powers: [THREE.Group[], THREE.Group[]] = [[], []];
   #powerSig = ['', ''];
   #shields: THREE.Group[];
@@ -83,52 +94,50 @@ export class TableScene {
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.15;
+    // Blender renders through Khronos PBR Neutral; three has the same curve.
+    this.renderer.toneMapping = THREE.NeutralToneMapping;
+    this.renderer.toneMappingExposure = 1.0;
     this.#aniso = this.renderer.capabilities.getMaxAnisotropy();
-    this.#kit = new CardKit(this.#aniso);
+    this.#art = new Art(this.#aniso);
+    this.#kit = new CardKit(this.#aniso, this.#art);
     this.#tweens = new Tweens(reduced);
 
     const s = this.scene;
     s.background = new THREE.Color('#0d0907');
-    s.add(tableTop(this.#aniso));
-    s.add(new THREE.HemisphereLight('#ffe9c9', '#1a100a', 0.55));
-    const lamp = new THREE.SpotLight('#ffdca8', 520, 40, 0.68, 0.75, 2);
-    lamp.position.set(0.8, 11, 1.2);
-    lamp.target.position.set(0, 0, 0);
-    lamp.castShadow = true;
-    lamp.shadow.mapSize.set(2048, 2048);
-    lamp.shadow.bias = -0.0005;
-    lamp.shadow.radius = 4;
-    s.add(lamp, lamp.target);
-    const fill = new THREE.DirectionalLight('#9fc4ff', 0.25);
-    fill.position.set(-6, 5, 8);
-    s.add(fill);
+    // The tavern fades into the dark behind the table instead of a depth of field blur.
+    s.fog = new THREE.Fog('#0d0907', 15, 40);
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    s.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    s.environmentIntensity = 0.16;
+    pmrem.dispose();
+    this.#table = tableTop(this.#aniso);
+    s.add(this.#table);
+    this.#lights(s);
 
-    this.#decks = DECKS.map((d, i) => {
+    this.#decks = DECKS.map((d) => {
       const g = this.#kit.deck();
-      g.quaternion.copy(quat(FLAT, 0, i ? -0.05 : 0.06));
-      g.position.set(d.x, 0, d.z);
+      g.quaternion.copy(quat(FLAT, 0, d.yaw));
+      g.position.set(d.x, FELT_Y, d.z);
       s.add(g);
       return g;
     });
     this.#deckLabels = DECKS.map((d) => {
       const l = new Label(0.9, { bg: 'rgba(20,18,14,0.85)' });
-      l.position.set(d.x, 0.2, d.z + 1);
+      l.position.set(d.x, FELT_Y + 0.2, d.z + 1);
       s.add(l);
       return l;
     });
     this.#pileBodies = PILE_X.map((x) => {
       const g = this.#kit.deck();
       g.quaternion.copy(FACE_UP_Q);
-      g.position.set(x, 0, PILE_Z);
+      g.position.set(x, FELT_Y, PILE_Z);
       s.add(g);
       return g;
     });
     this.#pileHits = PILE_X.map((x, i) => {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 2.1), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 2.1), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
       m.rotation.x = FLAT;
-      m.position.set(x, 0.05, PILE_Z);
+      m.position.set(x, FELT_Y + 0.05, PILE_Z);
       m.userData.hit = { kind: 'pile', pile: i as 0 | 1 } satisfies Hit;
       s.add(m);
       return m;
@@ -136,7 +145,7 @@ export class TableScene {
     const rings = (color: string) =>
       PILE_X.map((x) => {
         const m = ring(color);
-        m.position.set(x, 0.008, PILE_Z);
+        m.position.set(x, FELT_Y + 0.008, PILE_Z);
         s.add(m);
         return m;
       });
@@ -145,43 +154,148 @@ export class TableScene {
     this.#hazeRings = rings('#c7a6ff');
     this.#needLabels = PILE_X.map((x) => {
       const l = new Label(1.9, { bg: 'rgba(20,18,14,0.88)', font: '400 40px Limelight, Georgia, serif' });
-      l.position.set(x, 0.3, PILE_Z + 1.25);
+      l.position.set(x, FELT_Y + 0.3, PILE_Z + 1.25);
       s.add(l);
       return l;
     });
 
-    this.#chin = chinPlaque(this.#aniso);
-    this.#chin.position.set(CHIN_POS.x, 0.06, CHIN_POS.z);
+    this.#chin = new THREE.Group();
+    this.#chin.add(chinPlaque(this.#aniso));
+    this.#chin.children[0].position.y = 0.06;
+    this.#chin.position.set(CHIN_POS.x, CHIN_POS.y, CHIN_POS.z);
     this.#chin.userData.hit = { kind: 'chin' } satisfies Hit;
     s.add(this.#chin);
 
     this.#shields = [0, 1].map((who) => {
       const g = powerPiece('escudo', 'defensa', '', this.#aniso);
       g.scale.setScalar(who ? 0.8 : 1.1);
-      g.position.set(-5.6, 0.9, who ? -2.2 : 1.1);
+      g.position.set(-6.2, 0.9, who ? -2.2 : 1.1);
       g.quaternion.copy(quat(0.9, 0, 0));
       g.visible = false;
       s.add(g);
       return g;
     });
     this.#cages = [0, 1].map((who) => {
-      const c = cage(who ? 5.4 : 5.6);
-      c.position.set(0, 0, who ? FOE_HAND.z : MY_HAND.z + 0.25);
+      const c = cage(who ? 5.4 : 5.8);
+      c.position.set(who ? FOE_HAND.x : MY_HAND.x, FELT_Y, who ? FOE_HAND.z : MY_HAND.z + 0.25);
       if (!who) c.rotation.x = -0.3;
       s.add(c);
       return c;
     });
     this.#fogs = [0, 1].map((who) => {
       const f = fogSheet(6.2, 2.4);
-      if (who) f.position.set(0, 0.25, FOE_HAND.z);
+      if (who) f.position.set(FOE_HAND.x, FELT_Y + 0.25, FOE_HAND.z);
       else {
         // Laid over my tilted Mano, a little in front of the cards.
-        f.position.set(0, MY_HAND.y, MY_HAND.z).addScaledVector(HAND_N, 0.15);
+        f.position.set(MY_HAND.x, MY_HAND.y, MY_HAND.z).addScaledVector(HAND_N, 0.15);
         f.rotation.x = HAND_TILT;
       }
       s.add(f);
       return f;
     });
+    this.#loadArt();
+  }
+
+  /** Real-time stand-ins for the Blender lights: the hanging lamp as key, a dim warm tavern behind. */
+  #lights(s: THREE.Scene) {
+    const L = ANCHORS.lamp;
+    const warm = new THREE.Color(...L.color);
+    s.add(new THREE.HemisphereLight('#ffdcae', '#1c120b', 0.18));
+    const lamp = new THREE.SpotLight(warm, 330, 0, L.angle, L.blend, 2);
+    lamp.position.set(L.pos[0], L.pos[1] - 0.4, L.pos[2]);
+    lamp.target.position.set(L.pos[0] * 0.3, 0, L.pos[2] * 0.3 + 0.3);
+    lamp.castShadow = true;
+    lamp.shadow.mapSize.set(2048, 2048);
+    lamp.shadow.focus = 0.72;
+    lamp.shadow.bias = -0.0004;
+    lamp.shadow.normalBias = 0.01;
+    lamp.shadow.radius = 5;
+    lamp.shadow.camera.near = 4;
+    lamp.shadow.camera.far = 24;
+    s.add(lamp, lamp.target);
+    // A soft fill from the player's side, so the leaning Mano reads (Blender's Front_Fill).
+    const front = new THREE.DirectionalLight('#ffd9b0', 0.55);
+    front.position.set(0, 4, 11);
+    s.add(front);
+    // Cool rim from the left (Blender's Rim_Cool).
+    const rim = new THREE.DirectionalLight('#9fbcff', 0.35);
+    rim.position.set(-14, 8, 6);
+    s.add(rim);
+    // The tavern: warm sconces and the shelf lights, kept low so the background never competes with the table.
+    for (const l of ANCHORS.lights) {
+      if (l.kind === 'area' && l.name !== 'Shelf_Light_1') continue;
+      const p = new THREE.PointLight(new THREE.Color(...l.color), l.kind === 'area' ? 24 : 14, 16, 1.6);
+      p.position.set(l.pos[0], l.pos[1], l.pos[2] + (l.kind === 'area' ? 0.8 : 0.4));
+      s.add(p);
+    }
+  }
+
+  /** Swaps the drawn stand-ins for the Blender models as each file arrives; a failed file keeps its stand-in. */
+  #loadArt() {
+    const live = () => this.renderer.getContext() && !this.#disposed;
+    this.#art
+      .model(MODELS.env)
+      .then((env) => {
+        if (!live()) return;
+        env.traverse((o) => {
+          const m = o as THREE.Mesh;
+          if (!m.isMesh) return;
+          const back = m.name.startsWith('Back_');
+          m.receiveShadow = !back;
+          // Blender's depth of field and darker exposure keep the tavern behind the game; here it is dimmed.
+          if (back) dim(m, /Tiles|Plaster/.test(m.name) ? 0.12 : 0.42);
+          // Props cast; the table top and the felt only receive.
+          m.castShadow = !back && !/Felt|TableTop|Thread|Cream|Tiles/.test(m.name);
+        });
+        this.scene.remove(this.#table);
+        disposeTree(this.#table);
+        this.#table = env;
+        this.scene.add(env);
+      })
+      .catch(() => {});
+    this.#art
+      .model(MODELS.chin)
+      .then((chin) => {
+        if (!live()) return;
+        chin.traverse((o) => {
+          if ((o as THREE.Mesh).isMesh) o.castShadow = o.receiveShadow = true;
+        });
+        const key = chin.getObjectByName(CHIN_KEY_NODE);
+        for (const c of [...this.#chin.children]) {
+          this.#chin.remove(c);
+          disposeTree(c);
+        }
+        this.#chin.add(chin);
+        if (key) this.#chinKey = { node: key, y: key.position.y, travel: (key.userData.press_travel as number) ?? 0.05 };
+      })
+      .catch(() => {});
+    this.#art
+      .model(MODELS.powers)
+      .then((pieces) => {
+        if (!live()) return;
+        this.#pieces = pieces;
+        this.#shields.forEach((g, who) => {
+          const shield = this.#piece('escudo');
+          if (!shield) return;
+          shield.scale.copy(g.scale);
+          shield.position.copy(g.position);
+          shield.quaternion.copy(g.quaternion);
+          shield.visible = g.visible;
+          this.scene.remove(g);
+          disposeTree(g);
+          this.scene.add(shield);
+          this.#shields[who] = shield;
+        });
+        this.#powerSig = ['', ''];
+        if (this.#last) this.#syncPowers(this.#last.view);
+      })
+      .catch(() => {});
+  }
+
+  /** A loaded piece (`null`: the Rival's neutral face-down piece), or null while powerups.glb is missing. */
+  #piece(id: Parameters<typeof pieceNode>[0]) {
+    const node = this.#pieces?.getObjectByName(pieceNode(id));
+    return node ? modelPiece(node) : null;
   }
 
   /** Where a card of `place` rests, before hover lift or shake. */
@@ -189,26 +303,31 @@ export class TableScene {
     const z = place.zone;
     if (z.kind === 'hand' && z.who === 0) {
       const n = view.players[0].hand.length;
-      const p = new THREE.Vector3(slotX(z.slot, n, MY_HAND.gap), MY_HAND.y, MY_HAND.z);
+      const p = new THREE.Vector3(slotX(z.slot, n, MY_HAND.gap, MY_HAND.x), MY_HAND.y, MY_HAND.z);
       p.addScaledVector(HAND_UP, z.depth * UNDER_STEP * 1.3).addScaledVector(HAND_N, -z.depth * CARD_T * 1.2);
-      return { p, q: HAND_Q.clone() };
+      return { p, q: handQ(z.slot, n) };
     }
     if (z.kind === 'hand') {
-      // The Rival's cards lie flat; an Apilar stack peeks out toward the Rival, top card highest.
+      // The Rival's cards lie flat, turned toward the Rival as in the art; an Apilar stack peeks out toward the
+      // Rival, top card highest.
       const n = view.players[1].hand.length;
       const height = view.players[1].under[z.slot].length - z.depth;
-      const p = new THREE.Vector3(slotX(z.slot, n, FOE_HAND.gap), CARD_T / 2 + 0.006 + height * CARD_T, FOE_HAND.z - z.depth * UNDER_STEP);
-      return { p, q: quat(FLAT, 0, scatter(place.card.id).rot * 0.15) };
+      const p = new THREE.Vector3(
+        slotX(z.slot, n, FOE_HAND.gap, FOE_HAND.x),
+        FELT_Y + CARD_T / 2 + 0.006 + height * CARD_T,
+        FOE_HAND.z - z.depth * UNDER_STEP,
+      );
+      return { p, q: quat(FLAT, 0, Math.PI + scatter(place.card.id).rot * 0.15) };
     }
     const sc = scatter(place.card.id);
-    const p = new THREE.Vector3(PILE_X[z.pile] + sc.dx, z.index * CARD_T + CARD_T / 2 + 0.006, PILE_Z + sc.dz);
+    const p = new THREE.Vector3(PILE_X[z.pile] + sc.dx, FELT_Y + z.index * CARD_T + CARD_T / 2 + 0.006, PILE_Z + sc.dz);
     return { p, q: quat(FLAT, 0, sc.rot) };
   }
 
   #deckPose(who: 0 | 1) {
     const d = this.#decks[who];
     const n = this.#last?.view.players[who].deck.length ?? 0;
-    return { p: new THREE.Vector3(d.position.x, Math.max(n, 1) * CARD_T + 0.02, d.position.z), q: FACE_DOWN_Q.clone() };
+    return { p: new THREE.Vector3(d.position.x, FELT_Y + Math.max(n, 1) * CARD_T + 0.02, d.position.z), q: FACE_DOWN_Q.clone() };
   }
 
   sync(input: SyncInput) {
@@ -305,7 +424,7 @@ export class TableScene {
     }
     hand.forEach((_, i) => {
       const l = this.#slotLabels[i];
-      l.position.set(slotX(i, hand.length, MY_HAND.gap), 0.05, MY_HAND.z + 0.95);
+      l.position.set(slotX(i, hand.length, MY_HAND.gap, MY_HAND.x), FELT_Y + 0.05, MY_HAND.z + 0.95);
       const extra = view.players[0].under[i].length;
       l.set(extra ? `${i + 1}  ×${extra + 1}` : String(i + 1));
     });
@@ -316,26 +435,54 @@ export class TableScene {
       const who = w as 0 | 1;
       const sig = pl.powers.map((p) => p.id).join(',');
       if (sig !== this.#powerSig[who]) {
-        for (const g of this.#powers[who]) this.scene.remove(g);
+        for (const g of this.#powers[who]) {
+          this.scene.remove(g);
+          disposeTree(g);
+        }
         this.#powers[who] = pl.powers.map((p, i) => {
-          // The Rival's pieces are blank: which power ups it holds stays hidden.
-          const g = who === 0 ? powerPiece(p.id, POWER_KIND[p.id], 'QWE'[i] ?? '', this.#aniso) : powerPiece(null, null, '', this.#aniso);
+          // The Rival's pieces are a neutral face-down token: which power ups it holds stays hidden (the three kinds
+          // have different shapes, so its real pieces would give them away).
+          const id = who === 0 ? p.id : null;
+          const g =
+            this.#piece(id) ??
+            (who === 0 ? powerPiece(p.id, POWER_KIND[p.id], '', this.#aniso) : powerPiece(null, null, '', this.#aniso));
           const at = powerPos(who, i);
-          g.position.set(at.x, 0.056, at.z);
-          if (who === 1) g.scale.setScalar(0.62);
+          g.position.set(at.x, at.y + (g.userData.base as number), at.z);
+          g.rotation.y = at.yaw;
           g.userData.hit = who === 0 ? ({ kind: 'power', index: i } satisfies Hit) : null;
           this.scene.add(g);
           return g;
         });
         this.#powerSig[who] = sig;
+        if (who === 0) this.#syncKeyLabels();
       }
       pl.powers.forEach((p, i) => {
         const g = this.#powers[who][i];
         if (!setUsed(g, p.used)) return;
         // Spent: the piece turns over and lies dull, face down.
         const piece = g.userData.piece as THREE.Group;
-        this.#tweens.fly(piece, new THREE.Vector3(0, 0, 0), p.used ? quat(Math.PI, 0, 0.4) : new THREE.Quaternion(), { dur: 0.5, arc: 0.6 });
+        const h = g.userData.height as number;
+        const down = g.userData.base ? new THREE.Vector3() : new THREE.Vector3(0, h, 0);
+        this.#tweens.fly(piece, p.used ? down : new THREE.Vector3(), p.used ? quat(Math.PI, 0, 0.4) : new THREE.Quaternion(), {
+          dur: 0.5,
+          arc: 0.6,
+        });
       });
+    });
+  }
+
+  /** The Q W E key under each of my pieces. */
+  #syncKeyLabels() {
+    for (const l of this.#keyLabels) {
+      this.scene.remove(l);
+      l.dispose();
+    }
+    this.#keyLabels = this.#powers[0].map((g, i) => {
+      const l = new Label(0.42, { color: '#f3d88c', bg: 'rgba(20,18,14,0.8)' });
+      l.set('QWE'[i] ?? '');
+      l.position.set(g.position.x, FELT_Y + 0.05, g.position.z + 0.72);
+      this.scene.add(l);
+      return l;
     });
   }
 
@@ -421,10 +568,16 @@ export class TableScene {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     const c = cameraFor(this.camera.aspect);
+    this.camera.fov = c.fov;
     this.#cam.pos.set(c.pos.x, c.pos.y, c.pos.z);
     this.#cam.look.set(c.look.x, c.look.y, c.look.z);
     this.camera.updateProjectionMatrix();
     if (this.camera.position.lengthSq() === 0) this.camera.position.copy(this.#cam.pos);
+    // The fog starts just past the table, wherever the camera had to stand.
+    const fog = this.scene.fog as THREE.Fog;
+    const dist = this.#cam.pos.distanceTo(this.#cam.look);
+    fog.near = dist + 3;
+    fog.far = dist + 26;
   }
 
   start() {
@@ -502,15 +655,28 @@ export class TableScene {
 
     if (this.#press > 0) this.#press = Math.max(0, this.#press - dt * 4);
     const press = calm ? 0 : Math.sin(this.#press * Math.PI);
-    this.#chin.position.y = 0.06 - press * 0.05;
-    this.#chin.scale.setScalar(1 + (this.#hover?.kind === 'chin' ? 0.05 : 0) + press * 0.06);
+    const hoverChin = this.#hover?.kind === 'chin' ? 1 : 0;
+    if (this.#chinKey) {
+      // The key sinks into its brass collar; the board stays put.
+      const key = this.#chinKey;
+      key.node.position.y = key.y - key.travel * Math.max(press, hoverChin * 0.25);
+      this.#chin.scale.setScalar(1 + hoverChin * 0.02);
+    } else {
+      this.#chin.position.y = CHIN_POS.y - press * 0.05;
+      this.#chin.scale.setScalar(1 + hoverChin * 0.05 + press * 0.06);
+    }
     this.#powers[0].forEach((g, i) => {
       const on = this.#hover?.kind === 'power' && this.#hover.index === i && !(g.userData.used as boolean);
-      g.position.y += ((on ? 0.18 : 0.056) - g.position.y) * k(12);
+      const rest = FELT_Y + (g.userData.base as number);
+      g.position.y += ((on ? rest + 0.14 : rest) - g.position.y) * k(12);
     });
   }
 
+  #disposed = false;
+
   dispose() {
+    this.#disposed = true;
+    this.#art.dispose();
     this.renderer.setAnimationLoop(null);
     const geos = new Set<THREE.BufferGeometry>();
     const mats = new Set<THREE.Material>();
@@ -526,8 +692,37 @@ export class TableScene {
       m.dispose();
     });
     this.#kit.dispose();
+    if (this.#pieces) disposeTree(this.#pieces);
+    (this.scene.environment as THREE.Texture | null)?.dispose();
     this.renderer.dispose();
   }
+}
+
+/** Frees what an object owns. Loaded pieces share geometry and textures with powerups.glb: only their own
+ * material copies go. */
+/** Darkens a background mesh's surface colour; its glow (lamps, the sign) stays. */
+function dim(m: THREE.Mesh, k: number) {
+  for (const mat of Array.isArray(m.material) ? m.material : [m.material]) {
+    const std = mat as THREE.MeshStandardMaterial;
+    std.color?.multiplyScalar(k);
+  }
+}
+
+function disposeTree(root: THREE.Object3D) {
+  const shared = root.userData.mats as { mat: THREE.Material }[] | undefined;
+  if (shared) {
+    for (const { mat } of shared) mat.dispose();
+    return;
+  }
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) return;
+    m.geometry.dispose();
+    for (const mat of Array.isArray(m.material) ? m.material : [m.material]) {
+      (mat as THREE.MeshStandardMaterial).map?.dispose();
+      mat.dispose();
+    }
+  });
 }
 
 function fade(m: THREE.Mesh, to: number, k: number) {

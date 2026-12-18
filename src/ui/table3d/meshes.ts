@@ -6,7 +6,8 @@
 import * as THREE from 'three';
 import type { Card, PowerId, PowerKind } from '../../engine/types';
 import { ICONS } from '../icons';
-import { CARD_H, CARD_T, CARD_W } from './layout';
+import { CARD_H, CARD_T, CARD_W, FELT_Y } from './layout';
+import { BACK_FILE, cardFile, type Art } from './assets';
 import { DISPLAY_FONT, FACE_H, FACE_W, INK, PAPER, drawBack, drawFace, faceKey } from './faces';
 
 export const FLAT = -Math.PI / 2;
@@ -61,10 +62,26 @@ export class CardKit {
   readonly back: THREE.MeshStandardMaterial;
   #faces = new Map<string, THREE.MeshStandardMaterial>();
 
-  constructor(private aniso: number) {
+  constructor(
+    private aniso: number,
+    private art: Art | null = null,
+  ) {
     this.body.translate(0, 0, -CARD_T / 2);
     this.block.translate(0, 0, -0.5);
     this.back = new THREE.MeshStandardMaterial({ map: canvasTexture(FACE_W, FACE_H, (g) => drawBack(g), aniso), roughness: 0.5 });
+    this.#paint(this.back, BACK_FILE);
+  }
+
+  /** Swaps the drawn stand-in for the Blender card texture once it has loaded; keeps the drawing if it fails. */
+  #paint(m: THREE.MeshStandardMaterial, file: string) {
+    this.art
+      ?.texture(file)
+      .then((t) => {
+        m.map?.dispose();
+        m.map = t;
+        m.needsUpdate = true;
+      })
+      .catch(() => {});
   }
 
   face(card: Pick<Card, 'v' | 's'>) {
@@ -73,6 +90,7 @@ export class CardKit {
     if (!m) {
       m = new THREE.MeshStandardMaterial({ map: canvasTexture(FACE_W, FACE_H, (g) => drawFace(g, card), this.aniso), roughness: 0.55 });
       this.#faces.set(k, m);
+      this.#paint(m, cardFile(card));
     }
     return m;
   }
@@ -114,7 +132,7 @@ export class CardKit {
     const { body, top } = g.userData as { body: THREE.Mesh; top: THREE.Mesh };
     body.scale.z = t;
     top.position.z = t / 2 + 0.0008;
-    g.position.y = t / 2 + 0.004;
+    g.position.y = FELT_Y + t / 2 + 0.004;
     g.visible = n > 0;
   }
 
@@ -303,16 +321,60 @@ export function powerPiece(id: PowerId | null, kind: PowerKind | null, key: stri
   const piece = new THREE.Group();
   piece.add(rim, top);
   g.add(piece);
-  g.userData = { piece, rimMat, topMat, color, used: false };
+  g.userData = { piece, rimMat, topMat, color, used: false, height: 0.1, base: 0.052 };
   return g;
 }
+/**
+ * A power up piece from the Blender export: `template` is the piece's node in powerups.glb. Materials are cloned
+ * so a spent piece can dim on its own. The piece sits on its base; `height` lets it turn over without sinking.
+ */
+export function modelPiece(template: THREE.Object3D) {
+  const g = new THREE.Group();
+  const model = template.clone(true);
+  model.position.set(0, 0, 0);
+  model.quaternion.identity();
+  const mats: { mat: THREE.MeshStandardMaterial; color: THREE.Color; metalness: number }[] = [];
+  model.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) return;
+    m.castShadow = true;
+    m.receiveShadow = true;
+    const clone = (x: THREE.Material) => {
+      const c = x.clone() as THREE.MeshStandardMaterial;
+      mats.push({ mat: c, color: c.color.clone(), metalness: c.metalness });
+      return c;
+    };
+    m.material = Array.isArray(m.material) ? m.material.map(clone) : clone(m.material);
+  });
+  const box = new THREE.Box3().setFromObject(model);
+  const piece = new THREE.Group();
+  piece.add(model);
+  g.add(piece);
+  g.userData = { piece, mats, used: false, height: box.max.y, base: 0 };
+  return g;
+}
+
+/** Marks a piece spent (dull) or ready; false when nothing changed. Works for drawn and loaded pieces. */
 export function setUsed(g: THREE.Group, used: boolean) {
-  const d = g.userData as { rimMat: THREE.MeshStandardMaterial; topMat: THREE.MeshStandardMaterial; color: string; used: boolean };
+  const d = g.userData as {
+    used: boolean;
+    rimMat?: THREE.MeshStandardMaterial;
+    topMat?: THREE.MeshStandardMaterial;
+    color?: string;
+    mats?: { mat: THREE.MeshStandardMaterial; color: THREE.Color; metalness: number }[];
+  };
   if (d.used === used) return false;
   d.used = used;
-  d.rimMat.color.set(used ? '#3b352c' : d.color);
-  d.rimMat.metalness = used ? 0.2 : 0.7;
-  d.topMat.color.set(used ? '#6d675c' : '#ffffff');
+  if (d.mats) {
+    for (const { mat, color, metalness } of d.mats) {
+      mat.color.copy(color).multiplyScalar(used ? 0.4 : 1);
+      mat.metalness = used ? metalness * 0.4 : metalness;
+    }
+    return true;
+  }
+  d.rimMat!.color.set(used ? '#3b352c' : d.color!);
+  d.rimMat!.metalness = used ? 0.2 : 0.7;
+  d.topMat!.color.set(used ? '#6d675c' : '#ffffff');
   return true;
 }
 
@@ -379,7 +441,7 @@ export function tableTop(aniso: number) {
     }),
   );
   felt.rotation.x = FLAT;
-  felt.position.set(0, 0.004, -0.15);
+  felt.position.set(0, FELT_Y - 0.001, -0.15);
   felt.receiveShadow = true;
   g.add(top, felt);
   return g;
@@ -440,7 +502,8 @@ export function ring(color: string) {
     new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }),
   );
   m.rotation.x = FLAT;
-  m.scale.set(1, 1.3, 1);
+  // An oval just around one card, narrow enough to clear the CHIN button beside each Montón.
+  m.scale.set(0.68, 0.88, 1);
   m.renderOrder = 4;
   return m;
 }
