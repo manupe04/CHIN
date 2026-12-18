@@ -48,7 +48,10 @@ def stack_edge_material():
     return m
 
 
-def card_mesh(name, face_key, thickness=CT, top="face"):
+BACK = "back_1"  # the red back of Baraja 1: the table scene is a one-Baraja Partida
+
+
+def card_mesh(name, face_key, thickness=CT, top="face", back=BACK):
     """Rounded-corner slab. Material slots: 0 top, 1 bottom, 2 edge. UVs map the full texture to the card."""
     me = bpy.data.meshes.new(name)
     bm = bmesh.new()
@@ -73,9 +76,9 @@ def card_mesh(name, face_key, thickness=CT, top="face"):
     bm.free()
     if top == "face":
         me.materials.append(card_material(face_key))
-        me.materials.append(card_material("back"))
+        me.materials.append(card_material(back))
     else:
-        me.materials.append(card_material("back"))
+        me.materials.append(card_material(back))
         me.materials.append(card_material(face_key))
     me.materials.append(card_edge_material() if thickness <= CT * 1.5 else stack_edge_material())
     return me
@@ -102,7 +105,7 @@ def place_deck(coll, name, x, y, n_cards, rot_deg, seed=1):
     z = 0.0
     for k in range(chunks):
         t = per * CT
-        me = bpy.data.meshes.get(f"DeckChunk_{per}") or card_mesh(f"DeckChunk_{per}", "back", thickness=t, top="back")
+        me = bpy.data.meshes.get(f"DeckChunk_{per}") or card_mesh(f"DeckChunk_{per}", BACK, thickness=t, top="back")
         o = bpy.data.objects.new(f"{name}_Chunk{k}", me)
         coll.objects.link(o)
         o.parent = root
@@ -198,12 +201,12 @@ def build_card_rack(y_r, z_r, th, x0=-2.75, x1=2.75):
     return o
 
 
-SHEET_ROWS = [["oro_01", "copa_04", "espada_07", "basto_09", "comodin"], ["espada_10", "copa_11", "oro_12", "back"]]
+SHEET_ROWS = [["oro_01", "copa_04", "espada_07", "basto_09", "comodin"], ["espada_10", "copa_11", "oro_12", "back_1", "back_2", "back_3"]]
 
 
 def render_card_sheet(path=os.path.join(ROOT, "renders", "cards-sheet.png")):
     """Flat contact sheet in its own 'CardSheet' scene: one numbered card per suit, the 10, 11 and 12,
-    the comodin and the back, lit evenly from above and shot with an ortho camera."""
+    the comodin and the three backs (one per Baraja), lit evenly from above and shot with an ortho camera."""
     sc = bpy.data.scenes.get("CardSheet") or bpy.data.scenes.new("CardSheet")
     coll = sc.collection
     for o in list(coll.objects):
@@ -227,9 +230,9 @@ def render_card_sheet(path=os.path.join(ROOT, "renders", "cards-sheet.png")):
         x0 = -(len(row) - 1) * (CW + gap) / 2
         y = (0.5 - r) * (CH + 0.26)
         for i, key in enumerate(row):
-            face_up = key != "back"
+            face_up = not key.startswith("back")
             me = bpy.data.meshes.get("CardMesh_" + key) or card_mesh("CardMesh_" + key, key, top="face") if face_up else \
-                bpy.data.meshes.get("CardMesh_back_up") or card_mesh("CardMesh_back_up", "back", top="back")
+                bpy.data.meshes.get("CardMesh_" + key + "_up") or card_mesh("CardMesh_" + key + "_up", "oro_01", top="back", back=key)
             o = bpy.data.objects.new("CardSheet_" + key, me)
             coll.objects.link(o)
             o.location = (x0 + i * (CW + gap), y, 0)
@@ -241,7 +244,7 @@ def render_card_sheet(path=os.path.join(ROOT, "renders", "cards-sheet.png")):
     lo.rotation_euler = (math.radians(14), 0, 0)
     cd = bpy.data.cameras.get("Cam_CardSheet") or bpy.data.cameras.new("Cam_CardSheet")
     cd.type = "ORTHO"
-    cd.ortho_scale = 6.6
+    cd.ortho_scale = 7.6
     cam = bpy.data.objects.new("Cam_CardSheet", cd)
     coll.objects.link(cam)
     cam.location = (0, 0, 5)

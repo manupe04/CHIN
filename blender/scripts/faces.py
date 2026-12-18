@@ -8,7 +8,8 @@ OUT = os.path.join(TEX, "cards")
 os.makedirs(OUT, exist_ok=True)
 PX = 1 / 512.0  # mockup pixel -> card unit (card is 1 x 1.4)
 # Texture naming scheme (1024 x 1434 px PNG, RGB): "<suit>_<value two digits>.png" for the 48 numbered cards
-# (oro_01 ... basto_12), plus "comodin.png" and "back.png". face_key() builds the key from a card.
+# (oro_01 ... basto_12), plus "comodin.png" and one back per Baraja: "back_1.png" (red, diamond lattice),
+# "back_2.png" (blue, diagonal stripes), "back_3.png" (aubergine violet, small squares). face_key() builds the key.
 SUITS = ("oro", "copa", "espada", "basto")
 
 
@@ -16,7 +17,9 @@ def face_key(suit, value):
     return f"{suit}_{value:02d}"
 
 
-ALL_FACES = [face_key(s, v) for s in SUITS for v in range(1, 13)] + ["comodin", "back"]
+# One back per Baraja of a Partida (1 to 3): lattice colour and pattern, so they differ without relying on colour.
+BACKS = {"back_1": ("#b52e20", "diamonds"), "back_2": ("#22528f", "stripes"), "back_3": ("#5e2b63", "squares")}
+ALL_FACES = [face_key(s, v) for s in SUITS for v in range(1, 13)] + ["comodin"] + list(BACKS)
 
 
 def P(x, y):
@@ -118,38 +121,66 @@ def paper_mat():
     return m
 
 
-def back_lattice_mat():
-    m = bpy.data.materials.get("Studio_BackLattice")
-    if m:
-        return m
-    m = bpy.data.materials.new("Studio_BackLattice")
+def back_lattice_mat(key):
+    """Back field: the Baraja's colour with a lighter pattern over it (diamond lattice, diagonal stripes or
+    small squares). Rebuilt on every call so tweaks show up."""
+    color, pattern = BACKS[key]
+    name = "Studio_BackLattice_" + key
+    old = bpy.data.materials.get(name)
+    if old:
+        bpy.data.materials.remove(old)
+    m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
     nt.nodes.clear()
     N = nt.nodes.new
     L = nt.links.new
+
+    def math_node(op, a, b=None):
+        n = N("ShaderNodeMath")
+        n.operation = op
+        for k, v in enumerate((a, b)):
+            if v is None:
+                continue
+            if isinstance(v, (int, float)):
+                n.inputs[k].default_value = v
+            else:
+                L(v, n.inputs[k])
+        return n.outputs[0]
+
     out = N("ShaderNodeOutputMaterial")
     em = N("ShaderNodeEmission")
     tc = N("ShaderNodeTexCoord")
     sep = N("ShaderNodeSeparateXYZ")
     L(tc.outputs["Object"], sep.inputs[0])
-    d = 34 * PX
-    lw = 4 * 1.414 * PX / d
-    lines = []
-    for sign in (1, -1):
-        mul = N("ShaderNodeMath"); mul.operation = "MULTIPLY"; mul.inputs[1].default_value = sign
-        L(sep.outputs[1], mul.inputs[0])
-        add = N("ShaderNodeMath"); add.operation = "ADD"; L(sep.outputs[0], add.inputs[0]); L(mul.outputs[0], add.inputs[1])
-        div = N("ShaderNodeMath"); div.operation = "DIVIDE"; div.inputs[1].default_value = d; L(add.outputs[0], div.inputs[0])
-        fr = N("ShaderNodeMath"); fr.operation = "FRACT"; L(div.outputs[0], fr.inputs[0])
-        lt = N("ShaderNodeMath"); lt.operation = "LESS_THAN"; lt.inputs[1].default_value = lw; L(fr.outputs[0], lt.inputs[0])
-        lines.append(lt)
-    mx = N("ShaderNodeMath"); mx.operation = "MAXIMUM"; L(lines[0].outputs[0], mx.inputs[0]); L(lines[1].outputs[0], mx.inputs[1])
-    fac = N("ShaderNodeMath"); fac.operation = "MULTIPLY"; fac.inputs[1].default_value = 0.45; L(mx.outputs[0], fac.inputs[0])
+    x, y = sep.outputs[0], sep.outputs[1]
+
+    def band(u, period, width):
+        """1 on a line `width` wide every `period` along u (lines centred on multiples of period)."""
+        f = math_node("FRACT", math_node("DIVIDE", math_node("ADD", u, width / 2), period))
+        return math_node("LESS_THAN", f, width / period)
+
+    if pattern == "diamonds":
+        d, w = 34 * PX, 4 * 1.414 * PX
+        a = band(math_node("ADD", x, y), d, w)
+        b = band(math_node("SUBTRACT", x, y), d, w)
+        mask = math_node("MAXIMUM", a, b)
+        strength = 0.45
+    elif pattern == "stripes":
+        d, w = 22 * PX, 7 * 1.414 * PX
+        mask = band(math_node("SUBTRACT", x, y), d, w)
+        strength = 0.4
+    else:  # small squares on a grid, in rows offset like brickwork so it never reads as a plaid
+        d, sq = 28 * PX, 12 * PX
+        row = math_node("FLOOR", math_node("DIVIDE", math_node("ADD", y, sq / 2), d))
+        xs = math_node("ADD", x, math_node("MULTIPLY", row, d / 2))
+        mask = math_node("MULTIPLY", band(xs, d, sq), band(y, d, sq))
+        strength = 0.5
+    fac = math_node("MULTIPLY", mask, strength)
     mix = N("ShaderNodeMix"); mix.data_type = "RGBA"
-    mix.inputs[6].default_value = hexc("#b52e20")
+    mix.inputs[6].default_value = hexc(color)
     mix.inputs[7].default_value = hexc(PAPER)
-    L(fac.outputs[0], mix.inputs["Factor"])
+    L(fac, mix.inputs["Factor"])
     L(mix.outputs[2], em.inputs["Color"])
     L(em.outputs[0], out.inputs["Surface"])
     return m
@@ -206,7 +237,8 @@ def centre_obj(o, x, y):
     """Moves a text/curve object so its evaluated bounding box is centred on (x, y)."""
     bpy.context.view_layer.update()
     ev = o.evaluated_get(bpy.context.evaluated_depsgraph_get())
-    bb = [o.matrix_world @ Vector(c) for c in ev.bound_box]
+    m = o.matrix_world if o.parent else o.matrix_basis  # see world_bbox()
+    bb = [m @ Vector(c) for c in ev.bound_box]
     cx = (min(v.x for v in bb) + max(v.x for v in bb)) / 2
     cy = (min(v.y for v in bb) + max(v.y for v in bb)) / 2
     o.location.x += x - cx
@@ -221,68 +253,117 @@ def rombo(coll, x, y, r, fill, ink):
     obj_from_mesh("rombo", d(r - 4.5 * PX, 0.004), coll).data.materials.append(fill)
 
 
+# Centre number sizes (text size in mockup px): one digit, and the two-digit figures under their mark.
+NUM_SIZE, FIG_SIZE = 520, 370
+# Corner index: number centre (mockup px from the top-left), number size, suit icon size, and the gap between
+# the number's ink and the icon's ink, so the pair stays tight whatever the icon's shape.
+IDX_X, IDX_NUM_Y, IDX_NUM, IDX_ICON, IDX_GAP = 84, 104, 66, 44, 7
+
+
+def world_bbox(o):
+    bpy.context.view_layer.update()
+    ev = o.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    # matrix_basis, not matrix_world: a freshly created object's world matrix is only refreshed for the scene
+    # in the window, and these objects have no parent
+    bb = [o.matrix_basis @ Vector(c) for c in ev.bound_box]
+    return min(v.x for v in bb), min(v.y for v in bb), max(v.x for v in bb), max(v.y for v in bb)
+
+
+def corner_index(coll, label, size, mat_ink, icon_key, icon_mat, icon_size):
+    """The small number with its suit icon right under it, top-left and (turned) bottom-right. Both are centred
+    on their ink bounding box, so one- and two-digit values line up on the same axis, and the icon hangs a
+    fixed gap under the number."""
+    for rot, sign in ((0, 1), (math.pi, -1)):
+        nx, ny = P(IDX_X, IDX_NUM_Y)
+        if sign < 0:
+            nx, ny = -nx, -ny
+        t = centre_obj(text_obj("idx", label, coll, size * PX, 0, 0, 0.003, mat_ink, rot=rot), nx, ny)
+        tb = world_bbox(t)
+        # the icon's height from its raw curve bounds (an evaluated bound box of a fresh import can be stale here)
+        ic = import_icon(icon_key, coll, icon_size * PX, nx, ny, 0.003, icon_mat, rot=rot)
+        raw = [Vector(c) for c in ic.bound_box]
+        w = max(v.x for v in raw) - min(v.x for v in raw)
+        h = max(v.y for v in raw) - min(v.y for v in raw)
+        half = icon_size * PX * h / max(w, h) / 2
+        iy = tb[1] - IDX_GAP * PX - half if sign > 0 else tb[3] + IDX_GAP * PX + half
+        ic.location.y += iy - ny
+
+
 def build_face(coll, v, s):
     ink = emit_mat("Studio_Ink", INK)
     paper_flat = emit_mat("Studio_PaperFlat", "#f6eedb")
     paper = obj_from_mesh("paper", mesh_from_polys("paper", [[(-0.5, -0.7), (0.5, -0.7), (0.5, 0.7), (-0.5, 0.7)]]), coll)
     paper.data.materials.append(paper_mat())
     if s == "comodin":
+        # no word: the jester alone fills the centre, with its small copies in the corners
         frame(coll, ink, 0, paper_flat)
         red = emit_mat("Studio_Copa", SUIT_COLOR["copa"])
-        import_icon("comodin", coll, 0.62, 0, 0.08, 0.003, red)
-        text_obj("label", "COMODÍN", coll, 0.11, 0, -0.43, 0.003, ink, spacing=1.05)
-        for rot, (x, y) in ((0, P(84, 112)), (math.pi, P(512 - 84, 717 - 112))):
+        import_icon("comodin", coll, 0.7, 0, 0.0, 0.003, red)
+        for rot, (x, y) in ((0, P(IDX_X, 116)), (math.pi, P(512 - IDX_X, 717 - 116))):
             import_icon("comodin", coll, 0.1, x, y, 0.003, red, rot=rot)
         return
     col = emit_mat("Studio_" + s, SUIT_COLOR[s])
     frame(coll, ink, PINTAS[s], paper_mat())
     # the number owns the centre; no suit emblem and no figure name under it
     figure = v >= 10
-    big = 330 if figure else 430
-    ny = 388 if figure else 358.5
+    big = FIG_SIZE if figure else NUM_SIZE
+    ny = 400 if figure else 358.5
     centre_obj(text_obj("value", str(v), coll, big * PX, 0, 0, 0.003, ink), *P(256, ny))
     if figure:
+        # small mark above the number, clearly secondary to it
         gold = emit_mat("Studio_MarkGold", MARK_GOLD)
+        my = 232
         if v == 12:
-            outline = import_icon("corona", coll, 132 * PX, *P(256, 196), 0.003, ink, name="corona_ink")
-            outline.data.offset = 4.0 * PX / outline.scale.x  # grow the black copy into an outline
-            import_icon("corona", coll, 132 * PX, *P(256, 196), 0.004, gold, name="corona")
+            outline = import_icon("corona", coll, 76 * PX, *P(256, my), 0.003, ink, name="corona_ink")
+            outline.data.offset = 3.0 * PX / outline.scale.x  # grow the black copy into an outline
+            import_icon("corona", coll, 76 * PX, *P(256, my), 0.004, gold, name="corona")
         elif v == 11:
-            rombo(coll, *P(256 - 24, 196), 21 * PX, gold, ink)
-            rombo(coll, *P(256 + 24, 196), 21 * PX, gold, ink)
+            rombo(coll, *P(256 - 18, my), 15 * PX, gold, ink)
+            rombo(coll, *P(256 + 18, my), 15 * PX, gold, ink)
         else:
-            rombo(coll, *P(256, 196), 23 * PX, gold, ink)
-    for rot, sign in ((0, 1), (math.pi, -1)):
-        nx, ny2 = P(86, 104)
-        sx, sy = P(86, 168)
-        if sign < 0:
-            nx, ny2, sx, sy = -nx, -ny2, -sx, -sy
-        t = text_obj("idx", str(v), coll, 68 * PX, nx, ny2, 0.003, ink)
-        t.rotation_euler.z = rot
-        import_icon(s, coll, 52 * PX, sx, sy, 0.003, col, rot=rot)
+            rombo(coll, *P(256, my), 16 * PX, gold, ink)
+    corner_index(coll, str(v), IDX_NUM, ink, s, col, IDX_ICON)
 
 
-def build_back(coll):
+def chin_logo(coll, z=0.004):
+    """The CHIN button seen from above, flat for print: black body with a brass collar, yellow enamel field,
+    red filete line and cream CHIN lettering with a black outline. Same outline and proportions as
+    build_chin_button() in table.py (button units, CHIN_HEX / CHIN_RED)."""
+    S = 1.4 * PX  # card units per button unit
+    hexr = rounded_poly(CHIN_HEX, 7, 5)
+    red_line = rounded_poly(CHIN_RED, 3, 3)
+    sc = lambda pts: [(x * S, y * S) for x, y in pts]
+    lay = [
+        ("logo_edge", offset_poly(hexr, -14), None, INK),
+        ("logo_collar", offset_poly(hexr, -11.5), offset_poly(hexr, -6), "#d3a24a"),
+        ("logo_body", offset_poly(hexr, -6), None, INK),
+        ("logo_field", offset_poly(hexr, 3), None, "#f2b705"),
+        ("logo_filete", offset_poly(red_line, -2.4), offset_poly(red_line, 2.4), "#cf3a2b"),
+    ]
+    for k, (name, outer, inner, color) in enumerate(lay):
+        zz = z + k * 0.0005
+        me = ring_mesh(name, sc(outer), sc(inner), zz) if inner else mesh_from_polys(name, [sc(outer)], zz)
+        obj_from_mesh(name, me, coll).data.materials.append(emit_mat("Studio_Logo_" + color.strip("#"), color))
+    font = r"C:\Windows\Fonts\BOOKOSBI.TTF"
+    zz = z + len(lay) * 0.0005
+    ol = text_obj("logo_letters_ink", "CHIN", coll, 74 * S, 0, 0, zz, emit_mat("Studio_Ink", INK), font=font, spacing=1.04)
+    ol.data.offset = 3.2 * S
+    tx = text_obj("logo_letters", "CHIN", coll, 74 * S, 0, 0, zz + 0.0005, emit_mat("Studio_Logo_cream", "#fbf3df"), font=font, spacing=1.04)
+    centre_obj(ol, 0, 1.5 * S)
+    tx.location.x, tx.location.y = ol.location.x, ol.location.y
+
+
+def build_back(coll, key="back_1"):
+    """Black outer frame, the Baraja's coloured lattice inside it, and the CHIN logo in the middle."""
     ink = emit_mat("Studio_Ink", INK)
     paper = obj_from_mesh("paper", mesh_from_polys("paper", [[(-0.5, -0.7), (0.5, -0.7), (0.5, 0.7), (-0.5, 0.7)]]), coll)
     paper.data.materials.append(paper_mat())
-    # same bold black frame band as the faces, the red lattice fills everything inside it
     band("frame", coll, FRAME_INSET, FRAME_W, FRAME_R, ink, 0.002)
     ins = FRAME_INSET + FRAME_W - 1
     w, h = 1 - 2 * ins * PX, 1.4 - 2 * ins * PX
-    red = obj_from_mesh("red", mesh_from_polys("red", [rrect_pts(w, h, (FRAME_R - FRAME_W) * PX, 10)], 0.001), coll)
-    red.data.materials.append(back_lattice_mat())
-    pf = emit_mat("Studio_PaperFlat", "#f6eedb")
-    band("frame_in", coll, ins + 14, 2.6, 10, ink, 0.002)
-    w2, h2, l2 = w - 50 * PX, h - 50 * PX, 3 * PX
-    obj_from_mesh("innerline", ring_mesh("innerline", rrect_pts(w2 + l2, h2 + l2, 12 * PX), rrect_pts(w2 - l2, h2 - l2, 12 * PX - l2), 0.002), coll).data.materials.append(pf)
-    circ = lambda r, n=96: [(r * math.cos(2 * math.pi * i / n), r * math.sin(2 * math.pi * i / n)) for i in range(n)]
-    obj_from_mesh("medal_ink", mesh_from_polys("medal_ink", [circ(104 * PX)], 0.003), coll).data.materials.append(ink)
-    obj_from_mesh("medal", mesh_from_polys("medal", [circ(97 * PX)], 0.004), coll).data.materials.append(paper_mat())
-    obj_from_mesh("medal_ring", ring_mesh("medal_ring", circ(84 * PX), circ(81 * PX), 0.005), coll).data.materials.append(ink)
-    import_icon("oro", coll, 118 * PX, 0, 0, 0.006, emit_mat("Studio_oro", SUIT_COLOR["oro"]))
-    for sgn in (1, -1):
-        text_obj("chin", "CHIN", coll, 46 * PX, 0, sgn * 0.42, 0.006, pf, spacing=1.2).rotation_euler.z = 0 if sgn > 0 else math.pi
+    field = obj_from_mesh("field", mesh_from_polys("field", [rrect_pts(w, h, (FRAME_R - FRAME_W) * PX, 10)], 0.001), coll)
+    field.data.materials.append(back_lattice_mat(key))
+    chin_logo(coll)
 
 
 def render_all(cards):
@@ -297,8 +378,8 @@ def render_all(cards):
     try:
         for key in cards:
             clear(coll)
-            if key == "back":
-                build_back(coll)
+            if key in BACKS:
+                build_back(coll, key)
             elif key == "comodin":
                 build_face(coll, 0, "comodin")
             else:

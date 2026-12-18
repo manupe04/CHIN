@@ -1,9 +1,10 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildDeck } from '../../engine/rules';
-import { ALL_POWERS } from '../../engine/types';
-import { BACK_FILE, CHIN_KEY_NODE, MODELS, cardFile, pieceNode } from './assets';
+import { ALL_POWERS, MAX_DECKS } from '../../engine/types';
+import { BACK_FILES, CHIN_KEY_NODE, MODELS, backFile, cardFile, pieceNode } from './assets';
+import { barajaOf } from './baraja';
 
 const DIR = join(__dirname, '../../../public/bodegon');
 
@@ -22,10 +23,28 @@ describe('bodegón art files', () => {
     expect(cardFile({ v: 0, s: 'comodin' })).toBe('cards/comodin.webp');
   });
 
-  it('has a texture for every card the engine can deal, and for the back', () => {
-    const files = new Set(buildDeck(2).map(cardFile));
-    expect(files.size).toBe(49);
-    for (const f of [...files, BACK_FILE]) expect(existsSync(join(DIR, f)), f).toBe(true);
+  it('names one back per Baraja: red, blue, violet', () => {
+    expect(BACK_FILES).toEqual(['cards/back_1.webp', 'cards/back_2.webp', 'cards/back_3.webp']);
+    expect(backFile(0)).toBe('cards/back_1.webp');
+    expect(backFile(2)).toBe('cards/back_3.webp');
+    expect(backFile(7)).toBe('cards/back_1.webp');
+  });
+
+  for (let decks = 1; decks <= MAX_DECKS; decks++) {
+    it(`has a face and a back texture for every card of a Partida with ${decks} Baraja(s)`, () => {
+      const deck = buildDeck(decks);
+      const faces = new Set(deck.map(cardFile));
+      const backs = new Set(deck.map((c) => backFile(barajaOf(c, decks))));
+      expect(faces.size).toBe(49);
+      expect(backs.size).toBe(decks);
+      for (const f of [...faces, ...backs]) expect(existsSync(join(DIR, f)), f).toBe(true);
+    });
+  }
+
+  it('ships no card texture that nothing uses', () => {
+    const used = new Set([...buildDeck(1).map(cardFile), ...BACK_FILES]);
+    const shipped = readdirSync(join(DIR, 'cards')).map((f) => `cards/${f}`);
+    expect(shipped.filter((f) => !used.has(f))).toEqual([]);
   });
 
   it('has a model for every power up and the neutral Rival piece', () => {

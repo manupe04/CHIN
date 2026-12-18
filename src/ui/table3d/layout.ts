@@ -8,7 +8,7 @@ import { ANCHORS as A } from './anchors';
 
 export const CARD_W = A.card.w;
 export const CARD_H = A.card.h;
-export const CARD_T = 0.02;
+export const CARD_T = 0.007;
 
 /** Height of the Tapete's top: cards, Mazos and pieces rest on it. */
 export const FELT_Y = A.feltY;

@@ -9,7 +9,7 @@ What it writes:
   public/bodegon/env.glb        table, Tapete + stitching, card rack, props, tavern background, hanging lamp
   public/bodegon/chin.glb       the CHIN button; node "ChinButton_Key" sinks by extras.press_travel
   public/bodegon/powerups.glb   one node per PowerId ("PU_estocada", ...) plus "PU_hidden" (neutral, for the Rival)
-  public/bodegon/cards/*.webp   the 50 card textures (512 x 717)
+  public/bodegon/cards/*.webp   the 52 card textures (512 x 717): 48 numbered, comodin, back_1..back_3
   src/ui/table3d/anchors.ts     where things sit, read from the scene (three.js axes: y up, +z toward the player)
 
 Procedural materials are baked to image textures (material properties only: base colour, and roughness /
@@ -130,6 +130,12 @@ def export_cards():
         bpy.data.images.remove(img)
         n += 1
     bpy.data.scenes.remove(sc)
+    # drop textures whose source is gone (for example the single back.webp before one back per Baraja)
+    keep = {f[:-4] for f in os.listdir(CARDS_SRC) if f.endswith(".png")}
+    for f in os.listdir(dst):
+        if f.endswith(".webp") and f[:-5] not in keep:
+            os.remove(os.path.join(dst, f))
+            log("removed stale", f)
     log("cards:", n)
 
 

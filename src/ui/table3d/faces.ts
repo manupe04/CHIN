@@ -175,36 +175,49 @@ export function drawFace(g: CanvasRenderingContext2D, card: Pick<Card, 'v' | 's'
   g.restore();
 }
 
-/** The card back, as in the rest of the game: dark art déco diamonds with a coin in the middle. */
-export function drawBack(g: CanvasRenderingContext2D) {
+/** Lattice ink of each Baraja's back (red, blue, violet), as in the Blender textures that replace this drawing. */
+export const BACK_INKS = ['#b52e20', '#24589a', '#5e2b63'] as const;
+
+/**
+ * Stand-in card back until the Blender texture loads: black frame, the Baraja's coloured lattice and the CHIN
+ * plate in the middle.
+ */
+export function drawBack(g: CanvasRenderingContext2D, ink: string = BACK_INKS[0]) {
   const w = FACE_W;
   const h = FACE_H;
   g.fillStyle = PAPER;
   g.fillRect(0, 0, w, h);
-  const grad = g.createRadialGradient(w / 2, h * 0.42, 20, w / 2, h / 2, h * 0.7);
-  grad.addColorStop(0, '#3a372c');
-  grad.addColorStop(1, '#1d1b16');
-  rrect(g, 16, 16, w - 32, h - 32, 26);
-  g.fillStyle = grad;
+  rrect(g, 24, 24, w - 48, h - 48, 26);
+  g.fillStyle = INK;
   g.fill();
-  g.lineWidth = 7;
-  g.strokeStyle = '#b9966e';
-  rrect(g, 36, 36, w - 72, h - 72, 14);
-  g.stroke();
-  const sx = w / 180;
-  const sy = h / 250;
+  rrect(g, 37, 37, w - 74, h - 74, 14);
+  g.fillStyle = PAPER;
+  g.fill();
   g.save();
-  g.scale(sx, sy);
-  g.strokeStyle = '#6a5f48';
-  g.lineWidth = 2;
-  g.stroke(new Path2D('M90 34L150 125L90 216L30 125Z M90 62L132 125L90 188L48 125Z M18 18L48 62M162 18L132 62M18 232L48 188M162 232L132 188'));
+  g.clip();
+  g.strokeStyle = ink;
+  g.lineWidth = 6;
+  for (let d = -h; d < w + h; d += 34) {
+    g.beginPath();
+    g.moveTo(d, 0);
+    g.lineTo(d + h, h);
+    g.moveTo(d, h);
+    g.lineTo(d + h, 0);
+    g.stroke();
+  }
   g.restore();
+  const r = 92;
   g.beginPath();
-  g.ellipse(w / 2, h / 2, 34 * sx, 34 * sx, 0, 0, Math.PI * 2);
-  g.fillStyle = '#26241d';
+  for (let k = 0; k < 6; k++) {
+    const a = (Math.PI / 3) * k;
+    g.lineTo(w / 2 + r * Math.cos(a), h / 2 + r * Math.sin(a));
+  }
+  g.closePath();
+  g.fillStyle = INK;
   g.fill();
-  g.lineWidth = 7;
-  g.strokeStyle = '#b9966e';
-  g.stroke();
-  icon(g, 'oro', w / 2, h / 2, 40 * sx, GOLD_LIGHT);
+  g.fillStyle = GOLD_LIGHT;
+  g.font = `64px ${DISPLAY_FONT}`;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText('CHIN', w / 2, h / 2 + 4);
 }

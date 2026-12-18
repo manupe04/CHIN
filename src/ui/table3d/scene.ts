@@ -13,6 +13,7 @@ import { CARD_T, CHIN_POS, DECKS, FELT_Y, FOE_HAND, MY_HAND, PILE_SHOWN, PILE_X,
 import { CardKit, FLAT, Label, cage, chinPlaque, fogSheet, modelPiece, powerPiece, quat, ring, setUsed, tableTop, type CardObject } from './meshes';
 import { deckOf, diff, places, zoneKey, type Place } from './places';
 import { Tweens } from './tweens';
+import { barajaOf } from './baraja';
 
 export type Hit =
   | { kind: 'card'; slot: number }
@@ -339,7 +340,7 @@ export class TableScene {
     const countdown = view.phase === 'countdown';
 
     for (const place of d.enter) {
-      const obj = this.#kit.card(place.card);
+      const obj = this.#kit.card(place.card, barajaOf(place.card, view.options.decks));
       this.scene.add(obj);
       const live: Live = { obj, place, lift: 0 };
       this.#cards.set(place.card.id, live);
@@ -369,7 +370,8 @@ export class TableScene {
       this.#tweens.fly(live.obj, to.p, to.q, { dur: 0.32, arc });
     }
     for (const place of d.stay) this.#cards.get(place.card.id)!.place = place;
-    for (const place of ps) this.#kit.show(this.#cards.get(place.card.id)!.obj, place.card, place.faceUp);
+    for (const place of ps)
+      this.#kit.show(this.#cards.get(place.card.id)!.obj, place.card, place.faceUp, barajaOf(place.card, view.options.decks));
 
     for (const id of d.leave) {
       const live = this.#cards.get(id)!;
@@ -397,12 +399,14 @@ export class TableScene {
 
     // Mazos, the hidden part of each Montón, and the labels.
     view.players.forEach((pl, who) => {
-      this.#kit.setDeck(this.#decks[who], pl.deck.length);
+      const top = pl.deck.at(-1);
+      this.#kit.setDeck(this.#decks[who], pl.deck.length, top ? barajaOf(top, view.options.decks) : 0);
       this.#deckLabels[who].set(pl.deck.length ? String(pl.deck.length) : '');
     });
     view.piles.forEach((pile, i) => {
       const hidden = Math.max(0, pile.length - PILE_SHOWN);
-      this.#kit.setDeck(this.#pileBodies[i], hidden);
+      const under = pile[hidden - 1];
+      this.#kit.setDeck(this.#pileBodies[i], hidden, under ? barajaOf(under, view.options.decks) : 0);
       this.#needLabels[i].set(input.needs[i]);
     });
     this.#syncSlotLabels(view);

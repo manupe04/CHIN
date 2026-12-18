@@ -8,7 +8,9 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Card, PowerId } from '../../engine/types';
 
 export const ART_DIR = 'bodegon/';
-export const BACK_FILE = 'cards/back.webp';
+/** One back per Baraja of the Partida: red, blue, violet (each with its own lattice). */
+export const BACK_FILES = ['cards/back_1.webp', 'cards/back_2.webp', 'cards/back_3.webp'] as const;
+export const backFile = (baraja: number): string => BACK_FILES[baraja] ?? BACK_FILES[0];
 export const MODELS = { env: 'env.glb', chin: 'chin.glb', powers: 'powerups.glb' } as const;
 /** Node names inside the exported files. */
 export const CHIN_KEY_NODE = 'ChinButton_Key';

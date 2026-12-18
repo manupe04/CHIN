@@ -7,8 +7,8 @@ import * as THREE from 'three';
 import type { Card, PowerId, PowerKind } from '../../engine/types';
 import { ICONS } from '../icons';
 import { CARD_H, CARD_T, CARD_W, FELT_Y } from './layout';
-import { BACK_FILE, cardFile, type Art } from './assets';
-import { DISPLAY_FONT, FACE_H, FACE_W, INK, PAPER, drawBack, drawFace, faceKey } from './faces';
+import { BACK_FILES, cardFile, type Art } from './assets';
+import { BACK_INKS, DISPLAY_FONT, FACE_H, FACE_W, INK, PAPER, drawBack, drawFace, faceKey } from './faces';
 
 export const FLAT = -Math.PI / 2;
 export const quat = (x: number, y: number, z: number) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, 'XYZ'));
@@ -48,7 +48,7 @@ function fitUv<T extends THREE.BufferGeometry>(geo: T, w: number, h: number): T 
 }
 
 export interface CardObject extends THREE.Group {
-  userData: { face: THREE.Mesh; id: number };
+  userData: { face: THREE.Mesh; back: THREE.Mesh; id: number };
 }
 
 /** Card meshes and their materials, shared and cached per face. */
@@ -59,7 +59,8 @@ export class CardKit {
   /** A unit-thick body for Mazos, scaled by how many cards they hold. */
   readonly block = new THREE.ExtrudeGeometry(this.shape, { depth: 1, bevelEnabled: false, curveSegments: 6 });
   readonly edge = new THREE.MeshStandardMaterial({ color: '#ebe1c8', roughness: 0.8 });
-  readonly back: THREE.MeshStandardMaterial;
+  /** One back material per Baraja (see `baraja.ts`), index 0 is the red one. */
+  readonly backs: THREE.MeshStandardMaterial[];
   #faces = new Map<string, THREE.MeshStandardMaterial>();
 
   constructor(
@@ -68,8 +69,16 @@ export class CardKit {
   ) {
     this.body.translate(0, 0, -CARD_T / 2);
     this.block.translate(0, 0, -0.5);
-    this.back = new THREE.MeshStandardMaterial({ map: canvasTexture(FACE_W, FACE_H, (g) => drawBack(g), aniso), roughness: 0.5 });
-    this.#paint(this.back, BACK_FILE);
+    this.backs = BACK_FILES.map((file, b) => {
+      const m = new THREE.MeshStandardMaterial({ map: canvasTexture(FACE_W, FACE_H, (g) => drawBack(g, BACK_INKS[b]), aniso), roughness: 0.5 });
+      this.#paint(m, file);
+      return m;
+    });
+  }
+
+  /** The back of Baraja `baraja` (0-based). */
+  back(baraja = 0) {
+    return this.backs[baraja] ?? this.backs[0];
   }
 
   /** Swaps the drawn stand-in for the Blender card texture once it has loaded; keeps the drawing if it fails. */
@@ -95,26 +104,28 @@ export class CardKit {
     return m;
   }
 
-  /** One card: body with its edge, face toward +Z and back toward -Z. */
-  card(card: Card): CardObject {
+  /** One card of Baraja `baraja`: body with its edge, face toward +Z and back toward -Z. */
+  card(card: Card, baraja = 0): CardObject {
     const g = new THREE.Group() as CardObject;
     const body = new THREE.Mesh(this.body, this.edge);
     body.castShadow = body.receiveShadow = true;
     const face = new THREE.Mesh(this.sheet, this.face(card));
     face.position.z = CARD_T / 2 + 0.0008;
     face.receiveShadow = true;
-    const back = new THREE.Mesh(this.sheet, this.back);
+    const back = new THREE.Mesh(this.sheet, this.back(baraja));
     back.position.z = -CARD_T / 2 - 0.0008;
     back.rotation.y = Math.PI;
     g.add(body, face, back);
-    g.userData = { face, id: card.id };
+    g.userData = { face, back, id: card.id };
     return g;
   }
 
-  /** Shows the card's face, or its back on the face side (Niebla). */
-  show(obj: CardObject, card: Card, faceUp: boolean) {
-    const m = faceUp ? this.face(card) : this.back;
+  /** Shows the card's face, or its Baraja's back on the face side (Niebla). */
+  show(obj: CardObject, card: Card, faceUp: boolean, baraja = 0) {
+    const back = this.back(baraja);
+    const m = faceUp ? this.face(card) : back;
     if (obj.userData.face.material !== m) obj.userData.face.material = m;
+    if (obj.userData.back.material !== back) obj.userData.back.material = back;
   }
 
   /** A Mazo: a stack of backs whose height follows its count. */
@@ -122,14 +133,17 @@ export class CardKit {
     const g = new THREE.Group();
     const body = new THREE.Mesh(this.block, this.edge);
     body.castShadow = body.receiveShadow = true;
-    const top = new THREE.Mesh(this.sheet, this.back);
+    const top = new THREE.Mesh(this.sheet, this.back());
     g.add(body, top);
     g.userData = { body, top };
     return g;
   }
-  setDeck(g: THREE.Group, n: number) {
+  /** `baraja` is the Baraja of the top card, whose back shows. */
+  setDeck(g: THREE.Group, n: number, baraja = 0) {
     const t = Math.max(n, 1) * CARD_T;
     const { body, top } = g.userData as { body: THREE.Mesh; top: THREE.Mesh };
+    const back = this.back(baraja);
+    if (top.material !== back) top.material = back;
     body.scale.z = t;
     top.position.z = t / 2 + 0.0008;
     g.position.y = FELT_Y + t / 2 + 0.004;
@@ -141,8 +155,10 @@ export class CardKit {
     this.body.dispose();
     this.block.dispose();
     this.edge.dispose();
-    this.back.map?.dispose();
-    this.back.dispose();
+    for (const m of this.backs) {
+      m.map?.dispose();
+      m.dispose();
+    }
     for (const m of this.#faces.values()) {
       m.map?.dispose();
       m.dispose();
