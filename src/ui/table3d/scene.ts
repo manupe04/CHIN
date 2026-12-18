@@ -1,0 +1,536 @@
+/**
+ * The bodegón table as a live Three.js scene. It only draws: every snapshot of the game comes in
+ * through `sync`, and pointer questions go out through `hit` / drag helpers. Rules and orders stay
+ * in the Svelte shell and the session.
+ */
+import * as THREE from 'three';
+import { isChin } from '../../engine/rules';
+import { POWER_KIND, type GameState } from '../../engine/types';
+import { CARD_T, CHIN_POS, DECKS, FOE_HAND, MY_HAND, PILE_SHOWN, PILE_X, PILE_Z, UNDER_STEP, cameraFor, powerPos, scatter, slotX } from './layout';
+import { CardKit, FLAT, Label, cage, chinPlaque, fogSheet, powerPiece, quat, ring, setUsed, tableTop, type CardObject } from './meshes';
+import { deckOf, diff, places, zoneKey, type Place } from './places';
+import { Tweens } from './tweens';
+
+export type Hit =
+  | { kind: 'card'; slot: number }
+  | { kind: 'pile'; pile: 0 | 1 }
+  | { kind: 'deck' }
+  | { kind: 'chin' }
+  | { kind: 'power'; index: number };
+
+export interface SyncInput {
+  view: GameState;
+  now: number;
+  /** My selected Mano slot. */
+  selected: number | null;
+  /** Text shown over each Montón when it ends in a comodín ("pide 4 · 5"), or ''. */
+  needs: [string, string];
+}
+
+const HAND_TILT = FLAT + 0.82;
+const HAND_Q = quat(HAND_TILT, 0, 0);
+/** Directions of a tilted hand card: its face normal and its "up" along the card. */
+const HAND_N = new THREE.Vector3(0, 0, 1).applyQuaternion(HAND_Q);
+const HAND_UP = new THREE.Vector3(0, 1, 0).applyQuaternion(HAND_Q);
+const FACE_UP_Q = quat(FLAT, 0, 0);
+const FACE_DOWN_Q = quat(-FLAT, 0, 0);
+
+interface Live {
+  obj: CardObject;
+  place: Place;
+  lift: number;
+}
+
+export class TableScene {
+  readonly renderer: THREE.WebGLRenderer;
+  readonly scene = new THREE.Scene();
+  readonly camera = new THREE.PerspectiveCamera(35, 16 / 9, 0.1, 100);
+  #kit: CardKit;
+  #tweens: Tweens;
+  #reduced: boolean;
+  #cards = new Map<number, Live>();
+  #keys = new Map<number, string>();
+  #last: SyncInput | null = null;
+  #decks: THREE.Group[];
+  #deckLabels: Label[];
+  #pileBodies: THREE.Group[];
+  #pileHits: THREE.Mesh[];
+  #armRings: THREE.Mesh[];
+  #eyeRings: THREE.Mesh[];
+  #hazeRings: THREE.Mesh[];
+  #needLabels: Label[];
+  #slotLabels: Label[] = [];
+  #chin: THREE.Group;
+  #press = 0;
+  #powers: [THREE.Group[], THREE.Group[]] = [[], []];
+  #powerSig = ['', ''];
+  #shields: THREE.Group[];
+  #cages: THREE.Group[];
+  #fogs: THREE.Mesh[];
+  #shakes = new Map<number, number>();
+  #hover: Hit | null = null;
+  #drag: { live: Live; pile: 0 | 1 | null } | null = null;
+  #ray = new THREE.Raycaster();
+  #pointer = new THREE.Vector2();
+  #cam = { pos: new THREE.Vector3(), look: new THREE.Vector3() };
+  #time = 0;
+  #prevT = 0;
+  #aniso: number;
+
+  constructor(canvas: HTMLCanvasElement, reduced: boolean) {
+    this.#reduced = reduced;
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.15;
+    this.#aniso = this.renderer.capabilities.getMaxAnisotropy();
+    this.#kit = new CardKit(this.#aniso);
+    this.#tweens = new Tweens(reduced);
+
+    const s = this.scene;
+    s.background = new THREE.Color('#0d0907');
+    s.add(tableTop(this.#aniso));
+    s.add(new THREE.HemisphereLight('#ffe9c9', '#1a100a', 0.55));
+    const lamp = new THREE.SpotLight('#ffdca8', 520, 40, 0.68, 0.75, 2);
+    lamp.position.set(0.8, 11, 1.2);
+    lamp.target.position.set(0, 0, 0);
+    lamp.castShadow = true;
+    lamp.shadow.mapSize.set(2048, 2048);
+    lamp.shadow.bias = -0.0005;
+    lamp.shadow.radius = 4;
+    s.add(lamp, lamp.target);
+    const fill = new THREE.DirectionalLight('#9fc4ff', 0.25);
+    fill.position.set(-6, 5, 8);
+    s.add(fill);
+
+    this.#decks = DECKS.map((d, i) => {
+      const g = this.#kit.deck();
+      g.quaternion.copy(quat(FLAT, 0, i ? -0.05 : 0.06));
+      g.position.set(d.x, 0, d.z);
+      s.add(g);
+      return g;
+    });
+    this.#deckLabels = DECKS.map((d) => {
+      const l = new Label(0.9, { bg: 'rgba(20,18,14,0.85)' });
+      l.position.set(d.x, 0.2, d.z + 1);
+      s.add(l);
+      return l;
+    });
+    this.#pileBodies = PILE_X.map((x) => {
+      const g = this.#kit.deck();
+      g.quaternion.copy(FACE_UP_Q);
+      g.position.set(x, 0, PILE_Z);
+      s.add(g);
+      return g;
+    });
+    this.#pileHits = PILE_X.map((x, i) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 2.1), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+      m.rotation.x = FLAT;
+      m.position.set(x, 0.05, PILE_Z);
+      m.userData.hit = { kind: 'pile', pile: i as 0 | 1 } satisfies Hit;
+      s.add(m);
+      return m;
+    });
+    const rings = (color: string) =>
+      PILE_X.map((x) => {
+        const m = ring(color);
+        m.position.set(x, 0.008, PILE_Z);
+        s.add(m);
+        return m;
+      });
+    this.#armRings = rings('#f2b705');
+    this.#eyeRings = rings('#9fe3b0');
+    this.#hazeRings = rings('#c7a6ff');
+    this.#needLabels = PILE_X.map((x) => {
+      const l = new Label(1.9, { bg: 'rgba(20,18,14,0.88)', font: '400 40px Limelight, Georgia, serif' });
+      l.position.set(x, 0.3, PILE_Z + 1.25);
+      s.add(l);
+      return l;
+    });
+
+    this.#chin = chinPlaque(this.#aniso);
+    this.#chin.position.set(CHIN_POS.x, 0.06, CHIN_POS.z);
+    this.#chin.userData.hit = { kind: 'chin' } satisfies Hit;
+    s.add(this.#chin);
+
+    this.#shields = [0, 1].map((who) => {
+      const g = powerPiece('escudo', 'defensa', '', this.#aniso);
+      g.scale.setScalar(who ? 0.8 : 1.1);
+      g.position.set(-5.6, 0.9, who ? -2.2 : 1.1);
+      g.quaternion.copy(quat(0.9, 0, 0));
+      g.visible = false;
+      s.add(g);
+      return g;
+    });
+    this.#cages = [0, 1].map((who) => {
+      const c = cage(who ? 5.4 : 5.6);
+      c.position.set(0, 0, who ? FOE_HAND.z : MY_HAND.z + 0.25);
+      if (!who) c.rotation.x = -0.3;
+      s.add(c);
+      return c;
+    });
+    this.#fogs = [0, 1].map((who) => {
+      const f = fogSheet(6.2, 2.4);
+      if (who) f.position.set(0, 0.25, FOE_HAND.z);
+      else {
+        // Laid over my tilted Mano, a little in front of the cards.
+        f.position.set(0, MY_HAND.y, MY_HAND.z).addScaledVector(HAND_N, 0.15);
+        f.rotation.x = HAND_TILT;
+      }
+      s.add(f);
+      return f;
+    });
+  }
+
+  /** Where a card of `place` rests, before hover lift or shake. */
+  #target(place: Place, view: GameState): { p: THREE.Vector3; q: THREE.Quaternion } {
+    const z = place.zone;
+    if (z.kind === 'hand' && z.who === 0) {
+      const n = view.players[0].hand.length;
+      const p = new THREE.Vector3(slotX(z.slot, n, MY_HAND.gap), MY_HAND.y, MY_HAND.z);
+      p.addScaledVector(HAND_UP, z.depth * UNDER_STEP * 1.3).addScaledVector(HAND_N, -z.depth * CARD_T * 1.2);
+      return { p, q: HAND_Q.clone() };
+    }
+    if (z.kind === 'hand') {
+      // The Rival's cards lie flat; an Apilar stack peeks out toward the Rival, top card highest.
+      const n = view.players[1].hand.length;
+      const height = view.players[1].under[z.slot].length - z.depth;
+      const p = new THREE.Vector3(slotX(z.slot, n, FOE_HAND.gap), CARD_T / 2 + 0.006 + height * CARD_T, FOE_HAND.z - z.depth * UNDER_STEP);
+      return { p, q: quat(FLAT, 0, scatter(place.card.id).rot * 0.15) };
+    }
+    const sc = scatter(place.card.id);
+    const p = new THREE.Vector3(PILE_X[z.pile] + sc.dx, z.index * CARD_T + CARD_T / 2 + 0.006, PILE_Z + sc.dz);
+    return { p, q: quat(FLAT, 0, sc.rot) };
+  }
+
+  #deckPose(who: 0 | 1) {
+    const d = this.#decks[who];
+    const n = this.#last?.view.players[who].deck.length ?? 0;
+    return { p: new THREE.Vector3(d.position.x, Math.max(n, 1) * CARD_T + 0.02, d.position.z), q: FACE_DOWN_Q.clone() };
+  }
+
+  sync(input: SyncInput) {
+    const { view, now } = input;
+    const prev = this.#last;
+    this.#last = input;
+    const ps = places(view, now);
+    const d = diff(this.#keys, ps);
+    const countdown = view.phase === 'countdown';
+
+    for (const place of d.enter) {
+      const obj = this.#kit.card(place.card);
+      this.scene.add(obj);
+      const live: Live = { obj, place, lift: 0 };
+      this.#cards.set(place.card.id, live);
+      const to = this.#target(place, view);
+      const z = place.zone;
+      if (place.fake) {
+        // The Espejismo card turns over in place: it never travelled.
+        obj.position.copy(to.p).add(new THREE.Vector3(0, 0.25, 0));
+        obj.quaternion.copy(FACE_DOWN_Q);
+        this.#tweens.fly(obj, to.p, to.q, { dur: 0.22, arc: 0.1 });
+      } else {
+        const from = (prev && deckOf(prev.view, place.card.id)) ?? (z.kind === 'hand' ? z.who : z.pile);
+        const start = this.#deckPose(from);
+        obj.position.copy(start.p);
+        obj.quaternion.copy(start.q);
+        const delay = countdown && z.kind === 'hand' ? z.slot * 0.07 + z.who * 0.05 : 0;
+        this.#tweens.fly(obj, to.p, to.q, { dur: 0.42, arc: 0.6, delay });
+      }
+    }
+    for (const place of d.move) {
+      const live = this.#cards.get(place.card.id)!;
+      const was = live.place.zone;
+      live.place = place;
+      if (this.#drag?.live === live) this.#drag = null;
+      const to = this.#target(place, view);
+      const arc = was.kind !== place.zone.kind ? 0.55 : 0.25;
+      this.#tweens.fly(live.obj, to.p, to.q, { dur: 0.32, arc });
+    }
+    for (const place of d.stay) this.#cards.get(place.card.id)!.place = place;
+    for (const place of ps) this.#kit.show(this.#cards.get(place.card.id)!.obj, place.card, place.faceUp);
+
+    for (const id of d.leave) {
+      const live = this.#cards.get(id)!;
+      this.#cards.delete(id);
+      if (this.#drag?.live === live) this.#drag = null;
+      const obj = live.obj;
+      const remove = () => this.scene.remove(obj);
+      const buried = view.piles.some((p) => p.some((c) => c.id === id));
+      if (buried || live.place.fake) {
+        this.#tweens.cancel(obj);
+        remove();
+        continue;
+      }
+      const owner = deckOf(view, id);
+      if (owner !== null) {
+        const to = this.#deckPose(owner);
+        this.#tweens.fly(obj, to.p, to.q, { dur: 0.42, arc: 0.7, delay: Math.random() * 0.08, done: remove });
+      } else {
+        // Out of play (the Escudo saved a Chin): the cards slide off the table.
+        const to = obj.position.clone().add(new THREE.Vector3(0, 0.6, -7));
+        this.#tweens.fly(obj, to, obj.quaternion.clone(), { dur: 0.5, arc: 0.5, done: remove });
+      }
+    }
+    this.#keys = new Map(ps.map((p) => [p.card.id, zoneKey(p.zone)]));
+
+    // Mazos, the hidden part of each Montón, and the labels.
+    view.players.forEach((pl, who) => {
+      this.#kit.setDeck(this.#decks[who], pl.deck.length);
+      this.#deckLabels[who].set(pl.deck.length ? String(pl.deck.length) : '');
+    });
+    view.piles.forEach((pile, i) => {
+      const hidden = Math.max(0, pile.length - PILE_SHOWN);
+      this.#kit.setDeck(this.#pileBodies[i], hidden);
+      this.#needLabels[i].set(input.needs[i]);
+    });
+    this.#syncSlotLabels(view);
+    this.#syncPowers(view);
+
+    view.players.forEach((pl, who) => {
+      this.#shields[who].visible = pl.shield;
+      this.#cages[who].visible = now < pl.lockedUntil;
+      this.#fogs[who].visible = now < pl.fogUntil;
+    });
+  }
+
+  #syncSlotLabels(view: GameState) {
+    const hand = view.players[0].hand;
+    while (this.#slotLabels.length < hand.length) {
+      const l = new Label(0.7, { color: '#f3d88c' });
+      this.scene.add(l);
+      this.#slotLabels.push(l);
+    }
+    hand.forEach((_, i) => {
+      const l = this.#slotLabels[i];
+      l.position.set(slotX(i, hand.length, MY_HAND.gap), 0.05, MY_HAND.z + 0.95);
+      const extra = view.players[0].under[i].length;
+      l.set(extra ? `${i + 1}  ×${extra + 1}` : String(i + 1));
+    });
+  }
+
+  #syncPowers(view: GameState) {
+    view.players.forEach((pl, w) => {
+      const who = w as 0 | 1;
+      const sig = pl.powers.map((p) => p.id).join(',');
+      if (sig !== this.#powerSig[who]) {
+        for (const g of this.#powers[who]) this.scene.remove(g);
+        this.#powers[who] = pl.powers.map((p, i) => {
+          // The Rival's pieces are blank: which power ups it holds stays hidden.
+          const g = who === 0 ? powerPiece(p.id, POWER_KIND[p.id], 'QWE'[i] ?? '', this.#aniso) : powerPiece(null, null, '', this.#aniso);
+          const at = powerPos(who, i);
+          g.position.set(at.x, 0.056, at.z);
+          if (who === 1) g.scale.setScalar(0.62);
+          g.userData.hit = who === 0 ? ({ kind: 'power', index: i } satisfies Hit) : null;
+          this.scene.add(g);
+          return g;
+        });
+        this.#powerSig[who] = sig;
+      }
+      pl.powers.forEach((p, i) => {
+        const g = this.#powers[who][i];
+        if (!setUsed(g, p.used)) return;
+        // Spent: the piece turns over and lies dull, face down.
+        const piece = g.userData.piece as THREE.Group;
+        this.#tweens.fly(piece, new THREE.Vector3(0, 0, 0), p.used ? quat(Math.PI, 0, 0.4) : new THREE.Quaternion(), { dur: 0.5, arc: 0.6 });
+      });
+    });
+  }
+
+  /** A short wiggle on a Mano slot after a rejected order. */
+  shake(slot: number) {
+    if (!this.#reduced) this.#shakes.set(slot, 0.32);
+  }
+  pressChin() {
+    this.#press = 1;
+  }
+
+  #setPointer(x: number, y: number) {
+    const r = this.renderer.domElement.getBoundingClientRect();
+    this.#pointer.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
+    this.#ray.setFromCamera(this.#pointer, this.camera);
+  }
+
+  /** What is under a screen point: one of my cards, a Montón, my Mazo, the CHIN plaque or a power up. */
+  hit(x: number, y: number, opts: { skipDragged?: boolean } = {}): Hit | null {
+    this.#setPointer(x, y);
+    const mine = [...this.#cards.values()].filter(
+      (l) => l.place.zone.kind === 'hand' && l.place.zone.who === 0 && !(opts.skipDragged && this.#drag?.live === l),
+    );
+    const owner = new Map<THREE.Object3D, Hit>();
+    for (const l of mine) if (l.place.zone.kind === 'hand') owner.set(l.obj, { kind: 'card', slot: l.place.zone.slot });
+    owner.set(this.#decks[0], { kind: 'deck' });
+    const targets: THREE.Object3D[] = [...mine.map((l) => l.obj), ...this.#pileHits, this.#decks[0], this.#chin, ...this.#powers[0]];
+    for (const h of this.#ray.intersectObjects(targets, true)) {
+      let o: THREE.Object3D | null = h.object;
+      while (o) {
+        const found = owner.get(o) ?? (o.userData.hit as Hit | undefined);
+        if (found) return found;
+        o = o.parent;
+      }
+    }
+    return null;
+  }
+
+  hover(x: number, y: number) {
+    this.#hover = this.hit(x, y);
+    return this.#hover;
+  }
+  clearHover() {
+    this.#hover = null;
+  }
+
+  /** Starts dragging the visible card of one of my slots. */
+  beginDrag(slot: number) {
+    for (const l of this.#cards.values()) {
+      const z = l.place.zone;
+      if (z.kind === 'hand' && z.who === 0 && z.slot === slot && z.depth === 0) {
+        this.#tweens.cancel(l.obj);
+        this.#drag = { live: l, pile: null };
+        return true;
+      }
+    }
+    return false;
+  }
+  /** Moves the dragged card under the pointer; returns the Montón it is over, if any. */
+  dragTo(x: number, y: number): 0 | 1 | null {
+    if (!this.#drag) return null;
+    this.#setPointer(x, y);
+    const at = new THREE.Vector3();
+    if (this.#ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.9), at)) this.#drag.live.obj.position.copy(at);
+    const hit = this.#ray.intersectObjects(this.#pileHits, false)[0];
+    this.#drag.pile = hit ? (hit.object.userData.hit as { pile: 0 | 1 }).pile : null;
+    return this.#drag.pile;
+  }
+  /** Lets go of the dragged card; if nothing took it, it flies back to its slot. */
+  endDrag() {
+    const d = this.#drag;
+    this.#drag = null;
+    if (!d || !this.#last || !this.#cards.has(d.live.place.card.id)) return;
+    const to = this.#target(d.live.place, this.#last.view);
+    this.#tweens.fly(d.live.obj, to.p, to.q, { dur: 0.25, arc: 0.1 });
+  }
+  get dragging() {
+    return this.#drag !== null;
+  }
+
+  resize(w: number, h: number) {
+    if (!w || !h) return;
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    const c = cameraFor(this.camera.aspect);
+    this.#cam.pos.set(c.pos.x, c.pos.y, c.pos.z);
+    this.#cam.look.set(c.look.x, c.look.y, c.look.z);
+    this.camera.updateProjectionMatrix();
+    if (this.camera.position.lengthSq() === 0) this.camera.position.copy(this.#cam.pos);
+  }
+
+  start() {
+    this.#prevT = performance.now();
+    this.renderer.setAnimationLoop((t) => this.#frame(t));
+  }
+
+  #frame(t: number) {
+    const dt = Math.min((t - this.#prevT) / 1000, 0.05);
+    this.#prevT = t;
+    this.#time += dt;
+    const k = (rate: number) => Math.min(1, dt * rate);
+    this.#tweens.update(dt);
+    const input = this.#last;
+    if (input) this.#animate(input, dt, k);
+
+    const sway = this.#reduced ? 0 : 1;
+    const want = new THREE.Vector3(this.#cam.pos.x + this.#pointer.x * 0.45 * sway, this.#cam.pos.y + this.#pointer.y * 0.2 * sway, this.#cam.pos.z);
+    this.camera.position.lerp(want, this.#reduced ? 1 : k(3));
+    this.camera.lookAt(this.#cam.look);
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  #animate(input: SyncInput, dt: number, k: (rate: number) => number) {
+    const { view, now, selected } = input;
+    const calm = this.#reduced;
+    for (const [slot, left] of this.#shakes) {
+      if (left - dt <= 0) this.#shakes.delete(slot);
+      else this.#shakes.set(slot, left - dt);
+    }
+    for (const l of this.#cards.values()) {
+      if (this.#tweens.busy(l.obj)) continue;
+      const z = l.place.zone;
+      if (this.#drag?.live === l) {
+        l.obj.quaternion.slerp(FACE_UP_Q, k(12));
+        continue;
+      }
+      const to = this.#target(l.place, view);
+      if (z.kind === 'hand' && z.who === 0 && z.depth === 0) {
+        const hovered = this.#hover?.kind === 'card' && this.#hover.slot === z.slot;
+        const wantLift = selected === z.slot ? 0.55 : hovered ? 0.22 : 0;
+        l.lift = calm ? wantLift : l.lift + (wantLift - l.lift) * k(14);
+        to.p.y += l.lift + (calm ? 0 : Math.sin(this.#time * 1.6 + z.slot) * 0.012);
+        to.p.z -= l.lift * 0.45;
+        const shake = this.#shakes.get(z.slot);
+        if (shake) to.p.x += Math.sin(shake * 60) * 0.06;
+      }
+      l.obj.position.copy(to.p);
+      l.obj.quaternion.copy(to.q);
+    }
+
+    // Montones: armed target, Ojo de lince and the Espejismo still fooling the Rival.
+    const armed = selected !== null || this.#drag !== null;
+    const overPile = this.#drag?.pile ?? (this.#hover?.kind === 'pile' ? this.#hover.pile : null);
+    const me = view.players[0];
+    const foe = view.players[1];
+    const eye = now < me.eyeUntil;
+    const glow = eye && view.phase === 'playing' && isChin(view);
+    const pulse = calm ? 0.5 : 0.5 + Math.sin(this.#time * 6) * 0.5;
+    this.#armRings.forEach((r, i) => fade(r, armed ? (overPile === i ? 0.7 : 0.3) : 0, k(10)));
+    this.#eyeRings.forEach((r) => fade(r, eye ? (glow ? 0.5 + pulse * 0.5 : 0.3) : 0, k(8)));
+    const haze = foe.mirage && now < foe.mirage.until ? foe.mirage.pile : null;
+    this.#hazeRings.forEach((r, i) => fade(r, haze === i ? 0.25 + pulse * 0.35 : 0, k(8)));
+
+    for (const f of this.#fogs) {
+      if (!f.visible) {
+        (f.material as THREE.MeshBasicMaterial).opacity = 0;
+        continue;
+      }
+      fade(f, 0.85, k(6));
+      const map = (f.material as THREE.MeshBasicMaterial).map!;
+      if (!calm) map.offset.x = (map.offset.x + dt * 0.04) % 1;
+    }
+    for (const s of this.#shields) if (s.visible && !calm) s.rotation.y += dt * 1.2;
+
+    if (this.#press > 0) this.#press = Math.max(0, this.#press - dt * 4);
+    const press = calm ? 0 : Math.sin(this.#press * Math.PI);
+    this.#chin.position.y = 0.06 - press * 0.05;
+    this.#chin.scale.setScalar(1 + (this.#hover?.kind === 'chin' ? 0.05 : 0) + press * 0.06);
+    this.#powers[0].forEach((g, i) => {
+      const on = this.#hover?.kind === 'power' && this.#hover.index === i && !(g.userData.used as boolean);
+      g.position.y += ((on ? 0.18 : 0.056) - g.position.y) * k(12);
+    });
+  }
+
+  dispose() {
+    this.renderer.setAnimationLoop(null);
+    const geos = new Set<THREE.BufferGeometry>();
+    const mats = new Set<THREE.Material>();
+    this.scene.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.geometry) geos.add(m.geometry);
+      if (m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => mats.add(x));
+    });
+    for (const l of this.#cards.values()) this.scene.remove(l.obj);
+    geos.forEach((g) => g.dispose());
+    mats.forEach((m) => {
+      (m as THREE.MeshStandardMaterial).map?.dispose();
+      m.dispose();
+    });
+    this.#kit.dispose();
+    this.renderer.dispose();
+  }
+}
+
+function fade(m: THREE.Mesh, to: number, k: number) {
+  const mat = m.material as THREE.MeshBasicMaterial;
+  mat.opacity += (to - mat.opacity) * k;
+}

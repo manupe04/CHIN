@@ -6,10 +6,13 @@
 export const THEMES = ['esmeralda', 'medianoche', 'borgona', 'onix', 'marfil'] as const;
 export const FELTS = ['pano', 'madera', 'marmol', 'ninguno'] as const;
 export const SIZES = [0, 1, 2] as const;
+/** Dónde transcurre el juego: el hotel de siempre o el bodegón, con su mesa en 3D. */
+export const AMBIENTS = ['hotel', 'bodegon'] as const;
 
 export type Theme = (typeof THEMES)[number];
 export type Felt = (typeof FELTS)[number];
 export type Size = (typeof SIZES)[number];
+export type Ambient = (typeof AMBIENTS)[number];
 
 export interface Look {
   theme: Theme;
@@ -20,9 +23,11 @@ export interface Look {
   num: Size;
   /** Suma forma y contraste a lo que de otro modo se distingue solo por color. */
   noColor: boolean;
+  /** La Ambientación elegida. */
+  ambient: Ambient;
 }
 
-export const defaultLook = (): Look => ({ theme: 'esmeralda', felt: 'pano', text: 0, num: 0, noColor: false });
+export const defaultLook = (): Look => ({ theme: 'esmeralda', felt: 'pano', text: 0, num: 0, noColor: false, ambient: 'hotel' });
 
 /** Cuánto crece el texto en cada paso. */
 export const TEXT_SCALE = [1, 1.12, 1.25];
@@ -103,6 +108,7 @@ export function cleanLook(saved: Partial<Look> | null | undefined): Look {
     text: oneOf(saved?.text, SIZES, d.text),
     num: oneOf(saved?.num, SIZES, d.num),
     noColor: saved?.noColor === true,
+    ambient: oneOf(saved?.ambient, AMBIENTS, d.ambient),
   };
 }
 

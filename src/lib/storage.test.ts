@@ -37,12 +37,17 @@ describe('ajustes guardados', () => {
 
   it('sin apariencia guardada usa el tema Esmeralda con paño y tamaños normales', () => {
     stored({ name: 'Ana' });
-    expect(loadSettings().look).toEqual({ theme: 'esmeralda', felt: 'pano', text: 0, num: 0, noColor: false });
+    expect(loadSettings().look).toEqual({ theme: 'esmeralda', felt: 'pano', text: 0, num: 0, noColor: false, ambient: 'hotel' });
   });
 
   it('una apariencia rota se corrige campo por campo y conserva lo válido', () => {
     stored({ look: { theme: 'fucsia', felt: 'marmol', text: 9, num: 2, noColor: 'sí' } });
-    expect(loadSettings().look).toEqual({ theme: 'esmeralda', felt: 'marmol', text: 0, num: 2, noColor: false });
+    expect(loadSettings().look).toEqual({ theme: 'esmeralda', felt: 'marmol', text: 0, num: 2, noColor: false, ambient: 'hotel' });
+  });
+
+  it('la ambientación bodegón guardada se conserva', () => {
+    stored({ look: { theme: 'onix', felt: 'madera', text: 1, num: 0, noColor: true, ambient: 'bodegon' } });
+    expect(loadSettings().look).toEqual({ theme: 'onix', felt: 'madera', text: 1, num: 0, noColor: true, ambient: 'bodegon' });
   });
 
   it('el jugador siempre tiene un avatar válido, y el mismo mientras no lo cambie', () => {

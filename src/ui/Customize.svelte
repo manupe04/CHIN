@@ -2,7 +2,7 @@
   import { BACKDROPS, EXTRAS, HAIRS, HAIR_COLORS, HATS, SKINS, randomAvatar, type AvatarRecipe } from '../avatar/avatar';
   import { app } from '../game/session.svelte';
   import { i18n } from '../lib/i18n.svelte';
-  import { FELTS, PALETTES, SIZES, THEMES } from '../lib/look';
+  import { AMBIENTS, FELTS, PALETTES, SIZES, THEMES } from '../lib/look';
   import { fileToPhoto } from '../lib/photo';
   import Avatar from './Avatar.svelte';
   import Btn from './Btn.svelte';
@@ -102,6 +102,14 @@
   <section class="panel looks">
     <h2 class="display creamtext">{t.appearance}</h2>
     <div class="opts">
+      <div class="opt">
+        <span class="display">{t.ambient}</span>
+        <div class="seg" role="group" aria-label={t.ambient}>
+          {#each AMBIENTS as a}
+            <button class:on={look.ambient === a} aria-pressed={look.ambient === a} onclick={() => set('ambient', a)}>{t.ambients[a]}</button>
+          {/each}
+        </div>
+      </div>
       <div class="opt">
         <span class="display">{t.theme}</span>
         <div class="themes" role="group" aria-label={t.theme}>

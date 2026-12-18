@@ -233,7 +233,14 @@
           <Btn onclick={start}>{t.start}</Btn>
         </div>
       {:else if screen === 'table'}
-        <Table onquit={quit} />
+        {#if app.settings.look.ambient === 'bodegon' && !session.tutor}
+          <!-- Three.js only loads for the bodegón: the default Ambientación does not pay for it. -->
+          {#await import('./Table3D.svelte') then { default: Table3D }}
+            <Table3D onquit={quit} />
+          {/await}
+        {:else}
+          <Table onquit={quit} />
+        {/if}
         {#if session.tutor}
           <Tutor index={lessonAt} total={chapter.length} onnext={nextLesson} onexit={quit} />
         {/if}
