@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { fade, scale } from 'svelte/transition';
   import { backOut } from 'svelte/easing';
   import { canStack, isJoker, neededValues, visibleTops } from '../engine/rules';
@@ -51,6 +52,7 @@
       built.resize(box.clientWidth, box.clientHeight);
       built.start();
       scene = built;
+      if (import.meta.env.DEV) (window as unknown as { __table3d?: TableScene }).__table3d = built;
     });
     return () => {
       live = false;
@@ -77,6 +79,15 @@
   });
   $effect(() => {
     if (session.chin) scene?.pressChin();
+  });
+  // Power up effects follow the session's events only: a scene built later does not replay an old one.
+  $effect(() => {
+    const n = session.notice;
+    if (n) untrack(() => scene?.activate(n));
+  });
+  $effect(() => {
+    const r = session.regain;
+    if (r) untrack(() => scene?.regain(r));
   });
   $effect(() => {
     const n = session.notice;

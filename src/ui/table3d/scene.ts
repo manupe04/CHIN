@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { isChin } from '../../engine/rules';
-import { POWER_KIND, type GameState } from '../../engine/types';
+import { POWER_KIND, type GameState, type PowerId } from '../../engine/types';
 import { ANCHORS } from './anchors';
 import { Art, CHIN_KEY_NODE, MODELS, pieceNode } from './assets';
 import { CARD_T, CHIN_POS, DECKS, FELT_Y, FOE_HAND, MY_HAND, PILE_SHOWN, PILE_X, PILE_Z, UNDER_STEP, cameraFor, handFan, powerPos, scatter, slotX } from './layout';
@@ -14,6 +14,8 @@ import { CardKit, FLAT, Label, cage, chinPlaque, fogSheet, modelPiece, powerPiec
 import { deckOf, diff, places, zoneKey, type Place } from './places';
 import { Tweens } from './tweens';
 import { barajaOf } from './baraja';
+import { PowerFx } from './fx';
+import { fxAim, type FxAim } from './fxTimeline';
 
 export type Hit =
   | { kind: 'card'; slot: number }
@@ -29,6 +31,14 @@ export interface SyncInput {
   selected: number | null;
   /** Text shown over each Montón when it ends in a comodín ("pide 4 · 5"), or ''. */
   needs: [string, string];
+}
+
+/** A Power up just used (the session's notice): `n` tells one use from the next. */
+export interface PowerNotice {
+  n: number;
+  who: 0 | 1;
+  power: PowerId;
+  blocked: boolean;
 }
 
 /** My Mano leans in the rack like the Blender cards: tilted back from the table, each slot turned a little. */
@@ -88,6 +98,13 @@ export class TableScene {
   #time = 0;
   #prevT = 0;
   #aniso: number;
+  #fx: PowerFx;
+  /** Pieces an activation effect is moving: their spent flip waits until it ends. */
+  #held = new Set<THREE.Group>();
+  #seenNotice = 0;
+  #seenRegain = 0;
+  /** Pieces recovered by a Chin that still have to turn back up, with their flourish. */
+  #regains: { who: 0 | 1; index: number }[] = [];
 
   constructor(canvas: HTMLCanvasElement, reduced: boolean) {
     this.#reduced = reduced;
@@ -102,6 +119,7 @@ export class TableScene {
     this.#art = new Art(this.#aniso);
     this.#kit = new CardKit(this.#aniso, this.#art);
     this.#tweens = new Tweens(reduced);
+    this.#fx = new PowerFx(this.scene, reduced);
 
     const s = this.scene;
     s.background = new THREE.Color('#0d0907');
@@ -460,19 +478,119 @@ export class TableScene {
         this.#powerSig[who] = sig;
         if (who === 0) this.#syncKeyLabels();
       }
-      pl.powers.forEach((p, i) => {
-        const g = this.#powers[who][i];
-        if (!setUsed(g, p.used)) return;
-        // Spent: the piece turns over and lies dull, face down.
-        const piece = g.userData.piece as THREE.Group;
-        const h = g.userData.height as number;
-        const down = g.userData.base ? new THREE.Vector3() : new THREE.Vector3(0, h, 0);
-        this.#tweens.fly(piece, p.used ? down : new THREE.Vector3(), p.used ? quat(Math.PI, 0, 0.4) : new THREE.Quaternion(), {
-          dur: 0.5,
-          arc: 0.6,
-        });
-      });
+      pl.powers.forEach((p, i) => this.#settlePower(who, i, p.used, view));
     });
+  }
+
+  /** Shows a piece spent or ready. Waits while an activation effect moves it, and while the Chin veil is up. */
+  #settlePower(who: 0 | 1, i: number, used: boolean, view: GameState) {
+    const g = this.#powers[who][i];
+    if (!g || this.#held.has(g)) return;
+    const back = !used && (g.userData.used as boolean);
+    // A piece recovered by a Chin turns back up once the veil lifts, so the player sees it.
+    if (back && view.phase === 'chin') return;
+    if (!setUsed(g, used)) return;
+    // Spent: the piece turns over and lies dull, face down.
+    const piece = g.userData.piece as THREE.Group;
+    const h = g.userData.height as number;
+    const down = g.userData.base ? new THREE.Vector3() : new THREE.Vector3(0, h, 0);
+    this.#tweens.fly(piece, used ? down : new THREE.Vector3(), used ? quat(Math.PI, 0, 0.4) : new THREE.Quaternion(), {
+      dur: 0.5,
+      arc: 0.6,
+    });
+    const r = back ? this.#regains.findIndex((x) => x.who === who && x.index === i) : -1;
+    if (r >= 0) {
+      this.#regains.splice(r, 1);
+      this.#fx.flourish(g.position);
+    }
+  }
+
+  /** The piece of `who` that played `power`: preferably one the snapshot shows spent and that has not turned yet. */
+  #pieceFor(who: 0 | 1, power: PowerId, view: GameState) {
+    let best = -1;
+    let score = -1;
+    view.players[who].powers.forEach((p, i) => {
+      const g = this.#powers[who][i];
+      if (p.id !== power || !g || this.#held.has(g)) return;
+      const fresh = !(g.userData.used as boolean) || this.#tweens.busy(g.userData.piece as THREE.Object3D);
+      const s = (p.used ? 2 : 0) + (fresh ? 1 : 0);
+      if (s > score) {
+        score = s;
+        best = i;
+      }
+    });
+    return best;
+  }
+
+  /** Where an effect travels to on the table (null: it stays on the piece). */
+  #aimPoint(aim: FxAim): THREE.Vector3 | null {
+    switch (aim.to) {
+      case 'self':
+        return null;
+      case 'hand':
+        return aim.who === 0 ? new THREE.Vector3(MY_HAND.x, MY_HAND.y, MY_HAND.z) : new THREE.Vector3(FOE_HAND.x, FELT_Y + 0.15, FOE_HAND.z);
+      case 'piles':
+        return new THREE.Vector3((PILE_X[0] + PILE_X[1]) / 2, FELT_Y + 0.2, PILE_Z);
+      case 'deck': {
+        const d = DECKS[aim.who];
+        return new THREE.Vector3(d.x, FELT_Y + 0.3, d.z);
+      }
+    }
+  }
+
+  /**
+   * Plays a Power up's activation on the piece of whoever used it (the Rival's stays its neutral token), and sends
+   * it to where it hits. The piece stays bright through the effect and turns over spent once it lands. Once per `n`.
+   */
+  activate(n: PowerNotice) {
+    const view = this.#last?.view;
+    if (!view || n.n === this.#seenNotice) return;
+    this.#seenNotice = n.n;
+    const who = n.who;
+    const i = this.#pieceFor(who, n.power, view);
+    const g = i >= 0 ? this.#powers[who][i] : null;
+    const spot = g ? g.position : powerPos(who, 0);
+    const aim = fxAim(n.power, who, n.blocked);
+    const moves = g && !this.#reduced ? g : null;
+    if (moves) {
+      // Whichever came first: a spent flip already under way is undone, the piece lights up again.
+      const piece = moves.userData.piece as THREE.Object3D;
+      this.#tweens.cancel(piece);
+      piece.position.set(0, 0, 0);
+      piece.quaternion.identity();
+      setUsed(moves, false);
+      this.#held.add(moves);
+    }
+    this.#fx.play({
+      kind: POWER_KIND[n.power],
+      piece: moves,
+      at: new THREE.Vector3(spot.x, FELT_Y, spot.z),
+      aim,
+      target: this.#aimPoint(aim),
+      done: () => {
+        if (!moves) return;
+        this.#held.delete(moves);
+        const at = this.#powers[who].indexOf(moves);
+        const now = this.#last?.view;
+        if (at >= 0 && now) this.#settlePower(who, at, now.players[who].powers[at]?.used ?? false, now);
+      },
+    });
+  }
+
+  /** A piece recovered by a Chin: it turns back up with a small flourish when the Chin veil lifts. Once per `n`. */
+  regain(r: { n?: number; who: 0 | 1; index: number }) {
+    if (r.n !== undefined) {
+      if (r.n === this.#seenRegain) return;
+      this.#seenRegain = r.n;
+    }
+    this.#regains = [...this.#regains.filter((x) => x.who !== r.who || x.index !== r.index), { who: r.who, index: r.index }].slice(-4);
+    const view = this.#last?.view;
+    if (view) view.players[r.who].powers.forEach((p, i) => this.#settlePower(r.who, i, p.used, view));
+  }
+
+  /** The power up effects (dev tools slow them down through its `timeScale`). */
+  get fx() {
+    return this.#fx;
   }
 
   /** The Q W E key under each of my pieces. */
@@ -595,6 +713,7 @@ export class TableScene {
     this.#time += dt;
     const k = (rate: number) => Math.min(1, dt * rate);
     this.#tweens.update(dt);
+    this.#fx.update(dt);
     const input = this.#last;
     if (input) this.#animate(input, dt, k);
 
@@ -680,6 +799,7 @@ export class TableScene {
 
   dispose() {
     this.#disposed = true;
+    this.#fx.dispose();
     this.#art.dispose();
     this.renderer.setAnimationLoop(null);
     const geos = new Set<THREE.BufferGeometry>();
