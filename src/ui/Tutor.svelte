@@ -3,7 +3,6 @@
   import { app, session } from '../game/session.svelte';
   import { cueFor, tutorialText, type Cue } from '../game/tutorial';
   import { i18n } from '../lib/i18n.svelte';
-  import { hush, speak } from '../lib/voice';
   import Avatar from './Avatar.svelte';
   import Btn from './Btn.svelte';
   import { CONSERJE } from './conserje';
@@ -15,14 +14,6 @@
   const words = $derived(tutorialText(i18n.lang).lessons[tu.lesson.id]);
   const step = $derived(tu.lesson.steps[Math.min(tu.step, tu.lesson.steps.length - 1)]);
   const line = $derived(tu.done ? words.done : words.say[step.line ?? 0]);
-  /** Nombre del archivo de voz de lo que se está diciendo. */
-  const voiceKey = $derived(tu.done ? `${tu.lesson.id}-fin` : `${tu.lesson.id}-${(step.line ?? 0) + 1}`);
-
-  $effect(() => {
-    const key = voiceKey;
-    if (app.settings.voice) return speak(i18n.lang, key, app.settings.volume);
-    hush();
-  });
 
   /** La pista aparece cuando la persona hace otra cosa, y se va sola. */
   let hint = $state(false);
@@ -89,25 +80,7 @@
       <small>{t.tutStep(index + 1, total)}</small>
       <strong class="display creamtext">{words.title}</strong>
     </span>
-    <button
-      class="voice"
-      class:off={!app.settings.voice}
-      aria-pressed={app.settings.voice}
-      aria-label={t.tutVoice}
-      title={t.tutVoice}
-      onclick={() => ((app.settings.voice = !app.settings.voice), app.save())}
-    >
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
-        {#if app.settings.voice}
-          <path class="wave" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" />
-        {:else}
-          <path class="wave" d="M15.5 9.5l5 5M20.5 9.5l-5 5" />
-        {/if}
-      </svg>
-    </button>
   </header>
-  <!-- El texto es siempre el mismo que dice la voz: sirve de subtítulo. -->
   {#key line}
     <p class="line" class:done={tu.done} aria-live="polite" in:fade={{ duration: 180 }}>{line}</p>
   {/key}
@@ -159,31 +132,6 @@
   }
   .head strong {
     font-size: calc(var(--u) * 1.9 * var(--ts));
-  }
-  .voice {
-    width: calc(var(--u) * 4.6);
-    height: calc(var(--u) * 4.6);
-    flex: none;
-    border: calc(var(--u) * 0.2) solid var(--gold-dim);
-    display: grid;
-    place-items: center;
-  }
-  .voice svg {
-    width: 70%;
-    height: 70%;
-    fill: var(--gold);
-  }
-  .voice .wave {
-    fill: none;
-    stroke: var(--gold);
-    stroke-width: 1.8;
-    stroke-linecap: round;
-  }
-  .voice.off svg {
-    fill: var(--gold-dim);
-  }
-  .voice.off .wave {
-    stroke: var(--gold-dim);
   }
   .line {
     margin: 0;
@@ -306,10 +254,6 @@
     }
     .head strong {
       font-size: calc(var(--u) * 3.6);
-    }
-    .voice {
-      width: calc(var(--u) * 8);
-      height: calc(var(--u) * 8);
     }
     .line {
       font-size: calc(var(--u) * 2.9 * var(--ts));

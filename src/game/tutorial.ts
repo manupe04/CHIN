@@ -142,15 +142,3 @@ export function cueFor(step: Step, state: GameState): Cue | null {
 }
 
 export const tutorialText = (lang: TutorialLang) => text[lang];
-
-/** Cada frase que dice el Conserje, con el nombre de su archivo de voz. */
-export function voiceLines(lang: TutorialLang): { key: string; text: string }[] {
-  const t = text[lang];
-  const lines = [{ key: 'intro', text: t.intro }];
-  for (const [id, l] of Object.entries(t.lessons)) {
-    l.say.forEach((s, i) => lines.push({ key: `${id}-${i + 1}`, text: s }));
-    lines.push({ key: `${id}-fin`, text: l.done });
-  }
-  lines.push({ key: 'outro', text: t.outro });
-  return lines;
-}
