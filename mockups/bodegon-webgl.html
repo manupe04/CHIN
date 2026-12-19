@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CHIN: prototipo 3D de la mesa</title>
+    <!-- Prototipo desechable. Se abre con el servidor de desarrollo: /mockups/bodegon-webgl.html -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Chivo:wght@400;700&family=Josefin+Sans:wght@700&family=Sansita+Swashed:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --crema: #f4ecd8;
+        --rojo: #cf3a2b;
+        --amarillo: #f2b705;
+        --tinta: #1c1a17;
+        --bar: 44px;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #0d0907;
+        color: var(--crema);
+        font-family: 'Chivo', sans-serif;
+      }
+      .bar {
+        height: var(--bar);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 12px;
+        font-size: 14px;
+      }
+      .bar strong {
+        margin-right: auto;
+      }
+      .bar a {
+        color: var(--crema);
+        border: 1px solid var(--crema);
+        padding: 4px 12px;
+        text-decoration: none;
+      }
+      .bar a[aria-current] {
+        background: var(--amarillo);
+        border-color: var(--amarillo);
+        color: var(--tinta);
+        font-weight: 700;
+      }
+      .stage {
+        position: relative;
+        height: calc(100% - var(--bar));
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      /* Oscurece los bordes: la luz cae sobre el centro de la mesa. */
+      .vignette {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(ellipse at 50% 55%, transparent 45%, rgba(8, 5, 3, 0.78) 100%);
+      }
+      .hud {
+        position: absolute;
+        pointer-events: none;
+        text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6);
+      }
+      .hud .name {
+        font: 900 clamp(18px, 2.6vw, 34px) / 1 'Sansita Swashed', serif;
+      }
+      .hud .sub {
+        margin-top: 6px;
+        font-size: clamp(11px, 1.2vw, 15px);
+        opacity: 0.85;
+      }
+      .foe {
+        left: 3%;
+        top: 5%;
+      }
+      .me {
+        left: 3%;
+        bottom: 6%;
+      }
+      .hint {
+        left: 50%;
+        bottom: 3%;
+        transform: translateX(-50%);
+        font-size: clamp(11px, 1.2vw, 15px);
+        background: rgba(13, 9, 7, 0.7);
+        padding: 6px 14px;
+        border: 1px solid rgba(244, 236, 216, 0.4);
+        white-space: nowrap;
+      }
+      .shout {
+        left: 50%;
+        top: 38%;
+        transform: translate(-50%, -50%) scale(0.4) rotate(-6deg);
+        font: 900 clamp(60px, 14vw, 190px) / 1 'Sansita Swashed', serif;
+        color: var(--amarillo);
+        -webkit-text-stroke: 3px var(--tinta);
+        text-shadow: 6px 8px 0 var(--rojo);
+        opacity: 0;
+      }
+      .shout.on {
+        animation: shout 0.9s cubic-bezier(0.3, 1.6, 0.5, 1);
+      }
+      @keyframes shout {
+        0% {
+          opacity: 0;
+          transform: translate(-50%, -50%) scale(0.4) rotate(-6deg);
+        }
+        25% {
+          opacity: 1;
+          transform: translate(-50%, -50%) scale(1.08) rotate(-6deg);
+        }
+        75% {
+          opacity: 1;
+          transform: translate(-50%, -50%) scale(1) rotate(-6deg);
+        }
+        100% {
+          opacity: 0;
+          transform: translate(-50%, -50%) scale(1.2) rotate(-6deg);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="bar">
+      <strong>Prototipo: mesa en 3D real</strong>
+      <a href="bodegon.html">Plana</a>
+      <a href="bodegon-3d.html">Perspectiva</a>
+      <a href="bodegon-webgl.html" aria-current="page">3D real</a>
+    </div>
+    <div class="stage">
+      <canvas id="c"></canvas>
+      <div class="vignette"></div>
+      <div class="hud foe">
+        <div class="name">Don Anselmo</div>
+        <div class="sub">Rival · <span id="foe-count">19</span> cartas</div>
+      </div>
+      <div class="hud me">
+        <div class="name">Vos</div>
+        <div class="sub"><span id="my-count">23</span> cartas en el mazo</div>
+      </div>
+      <div class="hud hint" id="hint">Elegí una carta y después tocá un montón</div>
+      <div class="hud shout" id="shout">¡CHIN!</div>
+    </div>
+
+    <script type="module">
+      import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+      import { ICONS } from '../src/ui/icons.ts';
+
+      await Promise.all([document.fonts.load('700 100px "Josefin Sans"'), document.fonts.load('900 100px "Sansita Swashed"')]);
+
+      const INK = '#1c1a17';
+      const PAPER = '#fbf5e6';
+      const SUIT_COLOR = { oro: '#c98a00', copa: '#cf3a2b', espada: '#2e7fa8', basto: '#1f5a44' };
+      /** Pintas: los cortes del marco que distinguen cada palo en la baraja española. */
+      const PINTAS = { oro: 0, copa: 1, espada: 2, basto: 3 };
+      const CW = 1;
+      const CH = 1.4;
+      const CT = 0.02;
+
+      const canvas = document.getElementById('c');
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+      const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color('#0d0907');
+      const camera = new THREE.PerspectiveCamera(35, 16 / 9, 0.1, 100);
+      const CAM = new THREE.Vector3(0, 9.5, 8.5);
+      const LOOK = new THREE.Vector3(0, 0, 0.4);
+
+      // --- Texturas dibujadas a mano en un lienzo ---
+      function tex(w, h, draw) {
+        const cv = document.createElement('canvas');
+        cv.width = w;
+        cv.height = h;
+        draw(cv.getContext('2d'), w, h);
+        const t = new THREE.CanvasTexture(cv);
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = maxAniso;
+        return t;
+      }
+      function grain(g, w, h, n, light, dark) {
+        for (let i = 0; i < n; i++) {
+          g.fillStyle = Math.random() < 0.5 ? light : dark;
+          g.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5);
+        }
+      }
+      function rrect(g, x, y, w, h, r) {
+        g.beginPath();
+        g.roundRect(x, y, w, h, r);
+      }
+      function suit(g, s, cx, cy, size, color) {
+        g.save();
+        g.translate(cx - size / 2, cy - size / 2);
+        g.scale(size / 512, size / 512);
+        g.fillStyle = color;
+        g.fill(new Path2D(ICONS[s]));
+        g.restore();
+      }
+
+      const woodTex = tex(1024, 1024, (g, w, h) => {
+        g.fillStyle = '#3b2415';
+        g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 900; i++) {
+          const y = Math.random() * h;
+          g.strokeStyle = Math.random() < 0.6 ? 'rgba(18,9,4,0.22)' : 'rgba(150,96,52,0.14)';
+          g.lineWidth = 0.5 + Math.random() * 2.5;
+          g.beginPath();
+          g.moveTo(0, y);
+          g.bezierCurveTo(w * 0.3, y + (Math.random() - 0.5) * 22, w * 0.7, y + (Math.random() - 0.5) * 22, w, y + (Math.random() - 0.5) * 10);
+          g.stroke();
+        }
+      });
+      woodTex.wrapS = woodTex.wrapT = THREE.RepeatWrapping;
+      woodTex.repeat.set(2, 1.5);
+
+      // Paño verde, como el de una mesa de truco, con un pespunte crema.
+      const feltTex = tex(1440, 984, (g, w, h) => {
+        rrect(g, 0, 0, w, h, 46);
+        g.fillStyle = '#1b4f3c';
+        g.fill();
+        g.save();
+        g.clip();
+        grain(g, w, h, 90000, 'rgba(255,255,255,0.035)', 'rgba(0,0,0,0.09)');
+        g.restore();
+        g.setLineDash([16, 10]);
+        g.lineWidth = 4;
+        g.strokeStyle = 'rgba(244,236,216,0.75)';
+        rrect(g, 34, 34, w - 68, h - 68, 26);
+        g.stroke();
+      });
+
+      function faceTex(v, s) {
+        return tex(512, 717, (g, w, h) => {
+          g.fillStyle = PAPER;
+          g.fillRect(0, 0, w, h);
+          grain(g, w, h, 5000, 'rgba(255,255,255,0.5)', 'rgba(120,96,60,0.07)');
+          // Marco con pintas
+          g.lineWidth = 6;
+          g.strokeStyle = INK;
+          rrect(g, 30, 30, w - 60, h - 60, 22);
+          g.stroke();
+          g.fillStyle = PAPER;
+          const n = PINTAS[s];
+          for (let i = 1; i <= n; i++) {
+            const x = (w * i) / (n + 1);
+            g.fillRect(x - 24, 22, 48, 16);
+            g.fillRect(x - 24, h - 38, 48, 16);
+          }
+          // Número grande y palo
+          g.fillStyle = INK;
+          g.textAlign = 'center';
+          g.textBaseline = 'alphabetic';
+          g.font = `700 ${v >= 10 ? 270 : 340}px "Josefin Sans"`;
+          g.fillText(String(v), w / 2, 410);
+          suit(g, s, w / 2, 540, 190, SUIT_COLOR[s]);
+          if (v === 12) suit(g, 'corona', w / 2, 130, 96, '#cf3a2b');
+          // Índices en las esquinas
+          const corner = () => {
+            g.font = '700 66px "Josefin Sans"';
+            g.fillStyle = INK;
+            g.fillText(String(v), 82, 118);
+            suit(g, s, 82, 156, 46, SUIT_COLOR[s]);
+          };
+          if (v !== 12) corner();
+          g.save();
+          g.translate(w, h);
+          g.rotate(Math.PI);
+          corner();
+          g.restore();
+        });
+      }
+      const backTex = tex(512, 717, (g, w, h) => {
+        g.fillStyle = PAPER;
+        g.fillRect(0, 0, w, h);
+        rrect(g, 28, 28, w - 56, h - 56, 20);
+        g.fillStyle = '#c23324';
+        g.fill();
+        g.save();
+        g.clip();
+        g.strokeStyle = 'rgba(251,245,230,0.5)';
+        g.lineWidth = 4;
+        for (let i = -h; i < w + h; i += 34) {
+          g.beginPath();
+          g.moveTo(i, 0);
+          g.lineTo(i + h, h);
+          g.moveTo(i, h);
+          g.lineTo(i + h, 0);
+          g.stroke();
+        }
+        g.restore();
+        g.fillStyle = PAPER;
+        g.strokeStyle = INK;
+        g.lineWidth = 6;
+        g.beginPath();
+        g.ellipse(w / 2, h / 2, 92, 92, 0, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+        suit(g, 'oro', w / 2, h / 2, 120, '#c98a00');
+      });
+
+      // --- Geometrías ---
+      function roundedShape(w, h, r) {
+        const s = new THREE.Shape();
+        const x = -w / 2;
+        const y = -h / 2;
+        s.moveTo(x + r, y);
+        s.lineTo(x + w - r, y);
+        s.quadraticCurveTo(x + w, y, x + w, y + r);
+        s.lineTo(x + w, y + h - r);
+        s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        s.lineTo(x + r, y + h);
+        s.quadraticCurveTo(x, y + h, x, y + h - r);
+        s.lineTo(x, y + r);
+        s.quadraticCurveTo(x, y, x + r, y);
+        return s;
+      }
+      /** Deja las coordenadas de textura de 0 a 1 sobre el rectángulo que envuelve la forma. */
+      function fitUv(geo, w, h) {
+        const pos = geo.attributes.position;
+        const uv = geo.attributes.uv;
+        for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / w + 0.5, pos.getY(i) / h + 0.5);
+        return geo;
+      }
+      const cardShape = roundedShape(CW, CH, 0.07);
+      const sheetGeo = fitUv(new THREE.ShapeGeometry(cardShape, 6), CW, CH);
+      const edgeMat = new THREE.MeshStandardMaterial({ color: '#efe6cf', roughness: 0.8 });
+      const backMat = new THREE.MeshStandardMaterial({ map: backTex, roughness: 0.55 });
+      const faceMats = new Map();
+      const faceMat = (v, s) => {
+        const k = `${v}${s}`;
+        if (!faceMats.has(k)) faceMats.set(k, new THREE.MeshStandardMaterial({ map: faceTex(v, s), roughness: 0.55 }));
+        return faceMats.get(k);
+      };
+
+      /** Una carta (o una pila de `n` cartas): cuerpo con canto, cara hacia +Z y dorso hacia -Z. */
+      function makeCard(v, s, n = 1) {
+        const t = CT * n;
+        const g = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.ExtrudeGeometry(cardShape, { depth: t, bevelEnabled: false, curveSegments: 6 }), edgeMat);
+        body.position.z = -t / 2;
+        body.castShadow = body.receiveShadow = true;
+        const face = new THREE.Mesh(sheetGeo, v ? faceMat(v, s) : backMat);
+        face.position.z = t / 2 + 0.0008;
+        face.receiveShadow = true;
+        const back = new THREE.Mesh(sheetGeo, backMat);
+        back.position.z = -t / 2 - 0.0008;
+        back.rotation.y = Math.PI;
+        g.add(body, face, back);
+        g.userData.t = t;
+        return g;
+      }
+      const q = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, 'XYZ'));
+      const FLAT = -Math.PI / 2;
+      const HAND_Q = q(FLAT + 0.82, 0, 0);
+
+      // --- Mesa ---
+      const table = new THREE.Mesh(new THREE.BoxGeometry(19, 0.5, 13), new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.6 }));
+      table.position.y = -0.25;
+      table.receiveShadow = true;
+      scene.add(table);
+      const felt = new THREE.Mesh(
+        new THREE.PlaneGeometry(12.6, 8.6),
+        new THREE.MeshStandardMaterial({ map: feltTex, roughness: 1, transparent: true, alphaTest: 0.5 }),
+      );
+      felt.rotation.x = FLAT;
+      felt.position.set(0, 0.004, -0.15);
+      felt.receiveShadow = true;
+      scene.add(felt);
+
+      // --- Luz: una lámpara colgante cálida sobre el centro ---
+      scene.add(new THREE.HemisphereLight('#ffe9c9', '#1a100a', 0.55));
+      const lamp = new THREE.SpotLight('#ffdca8', 520, 40, 0.68, 0.75, 2);
+      lamp.position.set(0.8, 11, 1.2);
+      lamp.target.position.set(0, 0, 0);
+      lamp.castShadow = true;
+      lamp.shadow.mapSize.set(2048, 2048);
+      lamp.shadow.bias = -0.0005;
+      lamp.shadow.radius = 5;
+      scene.add(lamp, lamp.target);
+      const fill = new THREE.DirectionalLight('#9fc4ff', 0.25);
+      fill.position.set(-6, 5, 8);
+      scene.add(fill);
+
+      // --- Montones ---
+      const piles = [-2.1, 2.1].map((x, i) => ({ x, z: -0.2, h: 0, i }));
+      function dropOnPile(card, pile, instant) {
+        const pos = new THREE.Vector3(pile.x + (Math.random() - 0.5) * 0.12, pile.h + CT / 2 + 0.006, pile.z + (Math.random() - 0.5) * 0.12);
+        const rot = q(FLAT, 0, (Math.random() - 0.5) * 0.5);
+        pile.h += CT;
+        if (instant) {
+          card.position.copy(pos);
+          card.quaternion.copy(rot);
+        } else fly(card, pos, rot, 0.38, 1.1);
+      }
+      [[2, 'copa'], [3, 'espada'], [4, 'basto'], [5, 'oro']].forEach(([v, s]) => {
+        const c = makeCard(v, s);
+        scene.add(c);
+        dropOnPile(c, piles[0], true);
+      });
+      [[8, 'oro'], [9, 'basto'], [11, 'espada'], [10, 'copa']].forEach(([v, s]) => {
+        const c = makeCard(v, s);
+        scene.add(c);
+        dropOnPile(c, piles[1], true);
+      });
+      const pileHits = piles.map((p) => {
+        const m = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.7, 2.1),
+          new THREE.MeshBasicMaterial({ color: '#f2b705', transparent: true, opacity: 0, depthWrite: false }),
+        );
+        m.rotation.x = FLAT;
+        m.position.set(p.x, 0.3, p.z);
+        m.userData.pile = p;
+        scene.add(m);
+        return m;
+      });
+
+      // --- Mano del rival y mazos ---
+      [[3, 'copa'], [9, 'basto'], [12, 'oro'], [6, 'espada']].forEach(([v, s], i) => {
+        const c = makeCard(v, s);
+        c.position.set(-1.9 + i * 1.27, CT / 2 + 0.006, -3.3);
+        c.quaternion.copy(q(FLAT, 0, (Math.random() - 0.5) * 0.08));
+        scene.add(c);
+      });
+      const DECK = new THREE.Vector3(4.5, 0, 2.7);
+      function deck(n, x, z, spin) {
+        const d = makeCard(0, '', n);
+        d.position.set(x, d.userData.t / 2 + 0.006, z);
+        d.quaternion.copy(q(-FLAT, 0, spin));
+        scene.add(d);
+        return d;
+      }
+      const myDeck = deck(23, DECK.x, DECK.z, 0.06);
+      deck(19, 3.7, -3.3, -0.05);
+
+      // --- Mano propia ---
+      const slots = [-1.95, -0.65, 0.65, 1.95].map((x) => new THREE.Vector3(x, 0.56, 3.1));
+      const hand = [];
+      function addToHand(v, s, slot, fromDeck) {
+        const c = makeCard(v, s);
+        c.userData.hand = { slot, lift: 0 };
+        scene.add(c);
+        hand.push(c);
+        if (fromDeck) {
+          c.position.set(DECK.x, myDeck.position.y * 2 + 0.02, DECK.z);
+          c.quaternion.copy(q(-FLAT, 0, 0.06));
+          c.userData.busy = true;
+          fly(c, slots[slot], HAND_Q, 0.45, 0.9, () => (c.userData.busy = false));
+        } else {
+          c.position.copy(slots[slot]);
+          c.quaternion.copy(HAND_Q);
+        }
+      }
+      [[6, 'oro'], [1, 'espada'], [11, 'copa'], [7, 'basto']].forEach(([v, s], i) => addToHand(v, s, i, false));
+      const draws = [[4, 'copa'], [9, 'oro'], [2, 'basto'], [12, 'espada'], [5, 'copa'], [10, 'oro'], [3, 'basto'], [8, 'espada']];
+      let left = 23;
+
+      // --- Botón CHIN: una placa esmaltada ---
+      const hex = new THREE.Shape();
+      [[-1.3, 0], [-0.85, 0.55], [0.85, 0.55], [1.3, 0], [0.85, -0.55], [-0.85, -0.55]].forEach(([x, y], i) => (i ? hex.lineTo(x, y) : hex.moveTo(x, y)));
+      hex.closePath();
+      const chin = new THREE.Group();
+      const plaque = new THREE.Mesh(
+        new THREE.ExtrudeGeometry(hex, { depth: 0.1, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 4 }),
+        new THREE.MeshPhysicalMaterial({ color: '#1c1a17', roughness: 0.35, metalness: 0.6 }),
+      );
+      plaque.castShadow = true;
+      const labelTex = tex(1040, 440, (g, w, h) => {
+        g.fillStyle = '#f2b705';
+        g.fillRect(0, 0, w, h);
+        g.strokeStyle = '#cf3a2b';
+        g.lineWidth = 8;
+        g.beginPath();
+        [[70, 220], [215, 44], [825, 44], [970, 220], [825, 396], [215, 396]].forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+        g.closePath();
+        g.stroke();
+        g.font = '900 230px "Sansita Swashed"';
+        g.textAlign = 'center';
+        g.fillStyle = INK;
+        g.fillText('CHIN', w / 2 + 10, 308);
+        g.lineWidth = 12;
+        g.strokeStyle = INK;
+        g.strokeText('CHIN', w / 2, 298);
+        g.fillStyle = PAPER;
+        g.fillText('CHIN', w / 2, 298);
+      });
+      const label = new THREE.Mesh(
+        fitUv(new THREE.ShapeGeometry(hex), 2.6, 1.1),
+        new THREE.MeshPhysicalMaterial({ map: labelTex, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.15 }),
+      );
+      label.position.z = 0.151;
+      chin.add(plaque, label);
+      chin.quaternion.copy(q(FLAT, 0, 0));
+      chin.position.set(0, 0.06, -0.2);
+      chin.userData.chin = true;
+      scene.add(chin);
+
+      // --- Power ups: chapitas de metal ---
+      const caps = [['estocada', '#cf3a2b'], ['escudo', '#2e7fa8'], ['niebla', '#1f5a44']].map(([icon, color], i) => {
+        const g = new THREE.Group();
+        const rim = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.36, 0.4, 0.1, 21, 1),
+          new THREE.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.7, flatShading: true }),
+        );
+        rim.castShadow = true;
+        const top = new THREE.Mesh(
+          new THREE.CircleGeometry(0.3, 40),
+          new THREE.MeshStandardMaterial({
+            map: tex(256, 256, (c, w) => {
+              c.fillStyle = PAPER;
+              c.fillRect(0, 0, w, w);
+              suit(c, icon, w / 2, w / 2, 170, INK);
+            }),
+            roughness: 0.4,
+          }),
+        );
+        top.rotation.x = FLAT;
+        top.position.y = 0.052;
+        g.add(rim, top);
+        g.position.set(-5 + i * 0.95, 0.056, 2.2 + (i % 2) * 0.15);
+        g.userData.cap = true;
+        scene.add(g);
+        return g;
+      });
+
+      // --- Animaciones ---
+      const tweens = [];
+      const ease = (k) => 1 - Math.pow(1 - k, 3);
+      function fly(obj, p1, q1, dur, arc = 0, done) {
+        tweens.push({ obj, p0: obj.position.clone(), q0: obj.quaternion.clone(), p1: p1.clone(), q1: q1.clone(), t: 0, dur, arc, done });
+      }
+
+      // --- Interacción ---
+      const ray = new THREE.Raycaster();
+      const mouse = new THREE.Vector2(0, 0);
+      let hovered = null;
+      let selected = null;
+      const hint = document.getElementById('hint');
+      function pick(e) {
+        const r = canvas.getBoundingClientRect();
+        mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+        ray.setFromCamera(mouse, camera);
+        const hits = ray.intersectObjects([...hand, ...pileHits, chin, ...caps], true);
+        for (const h of hits) {
+          let o = h.object;
+          while (o && !(o.userData.hand || o.userData.pile || o.userData.chin || o.userData.cap)) o = o.parent;
+          if (!o) continue;
+          if (o.userData.pile && !selected) continue;
+          return o;
+        }
+        return null;
+      }
+      canvas.addEventListener('pointermove', (e) => {
+        hovered = pick(e);
+        canvas.style.cursor = hovered ? 'pointer' : 'default';
+      });
+      canvas.addEventListener('pointerleave', () => (hovered = null));
+      canvas.addEventListener('pointerdown', (e) => {
+        const o = pick(e);
+        if (!o) return;
+        if (o.userData.hand && !o.userData.busy) {
+          selected = selected === o ? null : o;
+        } else if (o.userData.pile && selected) {
+          const card = selected;
+          const slot = card.userData.hand.slot;
+          selected = null;
+          hand.splice(hand.indexOf(card), 1);
+          delete card.userData.hand;
+          dropOnPile(card, o.userData.pile, false);
+          const next = draws.shift();
+          if (next && left > 0) {
+            left--;
+            document.getElementById('my-count').textContent = left;
+            myDeck.scale.z = left / 23;
+            myDeck.position.y = (myDeck.userData.t * myDeck.scale.z) / 2 + 0.006;
+            setTimeout(() => addToHand(next[0], next[1], slot, true), 160);
+          }
+        } else if (o.userData.chin) {
+          chin.userData.press = 1;
+          const s = document.getElementById('shout');
+          s.classList.remove('on');
+          void s.offsetWidth;
+          s.classList.add('on');
+        } else if (o.userData.cap) {
+          o.userData.spin = 1;
+        }
+        hint.textContent = selected ? 'Ahora tocá un montón' : 'Elegí una carta y después tocá un montón';
+      });
+
+      function resize() {
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        // En pantallas angostas la cámara se aleja para que entre toda la mesa.
+        const far = Math.max(1, 1.6 / camera.aspect);
+        CAM.set(0, 9.5 * far, 8.5 * far);
+        camera.updateProjectionMatrix();
+      }
+      addEventListener('resize', resize);
+      resize();
+
+      const clock = new THREE.Clock();
+      const tmp = new THREE.Vector3();
+      renderer.setAnimationLoop(() => {
+        const dt = Math.min(clock.getDelta(), 0.05);
+        const time = clock.elapsedTime;
+
+        for (let i = tweens.length - 1; i >= 0; i--) {
+          const tw = tweens[i];
+          tw.t += dt;
+          const k = ease(Math.min(tw.t / tw.dur, 1));
+          tw.obj.position.lerpVectors(tw.p0, tw.p1, k);
+          tw.obj.position.y += Math.sin(k * Math.PI) * tw.arc;
+          tw.obj.quaternion.slerpQuaternions(tw.q0, tw.q1, k);
+          if (tw.t >= tw.dur) {
+            tweens.splice(i, 1);
+            tw.done?.();
+          }
+        }
+
+        // La mano respira; la carta señalada sube y la elegida queda arriba.
+        for (const c of hand) {
+          if (c.userData.busy) continue;
+          const hd = c.userData.hand;
+          const want = c === selected ? 0.55 : c === hovered ? 0.22 : 0;
+          hd.lift += (want - hd.lift) * Math.min(1, dt * 14);
+          const base = slots[hd.slot];
+          c.position.set(base.x, base.y + hd.lift + Math.sin(time * 1.6 + hd.slot) * 0.012, base.z - hd.lift * 0.45);
+        }
+        for (const m of pileHits) m.material.opacity += ((selected ? (hovered === m ? 0.32 : 0.14) : 0) - m.material.opacity) * Math.min(1, dt * 10);
+
+        if (chin.userData.press > 0) chin.userData.press = Math.max(0, chin.userData.press - dt * 4);
+        const press = chin.userData.press || 0;
+        chin.position.y = 0.06 - Math.sin(press * Math.PI) * 0.05;
+        const pulse = 1 + (hovered === chin ? 0.05 : 0) + Math.sin(press * Math.PI) * 0.06;
+        chin.scale.setScalar(pulse);
+        for (const c of caps) {
+          if (c.userData.spin > 0) {
+            c.userData.spin = Math.max(0, c.userData.spin - dt * 1.6);
+            c.rotation.y = ease(1 - c.userData.spin) * Math.PI * 2;
+            c.position.y = 0.056 + Math.sin((1 - c.userData.spin) * Math.PI) * 0.5;
+          }
+        }
+
+        // La cámara acompaña apenas al cursor: da sensación de profundidad.
+        tmp.set(CAM.x + mouse.x * 0.45, CAM.y + mouse.y * 0.2, CAM.z);
+        camera.position.lerp(tmp, Math.min(1, dt * 3));
+        camera.lookAt(LOOK);
+        renderer.render(scene, camera);
+      });
+    </script>
+  </body>
+</html>

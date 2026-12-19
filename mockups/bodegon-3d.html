@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CHIN: maqueta de la ambientación Bodegón en perspectiva</title>
+    <!-- Maqueta desechable. Se abre con el servidor de desarrollo: /mockups/bodegon.html -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Chivo:wght@400;700&family=Josefin+Sans:wght@700&family=Sansita+Swashed:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* Tema del bodegón: seis colores planos, sin degradados. */
+        --crema: #f4ecd8;
+        --rojo: #cf3a2b;
+        --verde: #1f5a44;
+        --azul: #2e7fa8;
+        --amarillo: #f2b705;
+        --tinta: #1c1a17;
+        --papel: #fffaf0;
+        --bar: 44px;
+        /* Misma grilla que el juego: 160 x 90 unidades. */
+        --u: calc(min(100vw, (100vh - var(--bar)) * 16 / 9) / 160);
+        --title: 'Sansita Swashed', 'Georgia', serif;
+        --text: 'Chivo', 'Helvetica Neue', sans-serif;
+        --num: 'Josefin Sans', 'Century Gothic', sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: var(--tinta);
+        font-family: var(--text);
+        color: var(--tinta);
+      }
+      .bar {
+        height: var(--bar);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 12px;
+        background: var(--tinta);
+        color: var(--crema);
+        font-size: 14px;
+      }
+      .bar strong {
+        margin-right: auto;
+        font-weight: 700;
+      }
+      .bar button {
+        font: inherit;
+        color: var(--crema);
+        background: none;
+        border: 1px solid var(--crema);
+        padding: 4px 12px;
+        cursor: pointer;
+      }
+      .bar button[aria-pressed='true'] {
+        background: var(--amarillo);
+        border-color: var(--amarillo);
+        color: var(--tinta);
+        font-weight: 700;
+      }
+      .view {
+        display: grid;
+        place-items: center;
+        height: calc(100% - var(--bar));
+      }
+      .view[hidden] {
+        display: none;
+      }
+      iframe {
+        width: calc(var(--u) * 160);
+        height: calc(var(--u) * 90);
+        border: 0;
+      }
+
+      /* La mesa: mantel de hule a cuadros, tenue para no competir con las cartas. */
+      .table {
+        position: relative;
+        width: calc(var(--u) * 160);
+        height: calc(var(--u) * 90);
+        overflow: hidden;
+        background-color: var(--crema);
+        background-image:
+          linear-gradient(90deg, rgba(207, 58, 43, 0.09) 50%, transparent 50%),
+          linear-gradient(0deg, rgba(207, 58, 43, 0.09) 50%, transparent 50%);
+        background-size: calc(var(--u) * 10) calc(var(--u) * 10);
+      }
+      .abs {
+        position: absolute;
+        left: calc(var(--u) * var(--x));
+        top: calc(var(--u) * var(--y));
+        width: calc(var(--u) * var(--w));
+        height: calc(var(--u) * var(--h));
+      }
+
+      /* Carta: papel claro, borde de tinta y sombra dura, como una impresión. */
+      .card {
+        border-radius: calc(var(--u) * 0.9);
+        background: var(--papel);
+        border: calc(var(--u) * 0.28) solid var(--tinta);
+        box-shadow: calc(var(--u) * 0.45) calc(var(--u) * 0.45) 0 var(--tinta);
+        transform: rotate(var(--tilt, 0deg));
+      }
+      .card svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .card .num {
+        font-family: var(--num);
+        font-weight: 700;
+        letter-spacing: -0.04em;
+        fill: var(--tinta);
+      }
+      .card.back {
+        background-color: var(--rojo);
+        background-image:
+          repeating-linear-gradient(45deg, rgba(255, 250, 240, 0.28) 0 2px, transparent 2px 9px),
+          repeating-linear-gradient(-45deg, rgba(255, 250, 240, 0.28) 0 2px, transparent 2px 9px);
+        box-shadow:
+          inset 0 0 0 calc(var(--u) * 0.5) var(--papel),
+          calc(var(--u) * 0.45) calc(var(--u) * 0.45) 0 var(--tinta);
+        display: grid;
+        place-items: center;
+      }
+      .card.back span {
+        font: 700 calc(var(--u) * 4.2) / 1 var(--num);
+        color: var(--tinta);
+        background: var(--papel);
+        border: calc(var(--u) * 0.22) solid var(--tinta);
+        border-radius: 50%;
+        width: calc(var(--u) * 7);
+        height: calc(var(--u) * 7);
+        display: grid;
+        place-items: center;
+        padding-top: calc(var(--u) * 0.5);
+      }
+      .card.picked {
+        transform: translateY(calc(var(--u) * -2.4));
+        box-shadow:
+          0 0 0 calc(var(--u) * 0.5) var(--amarillo),
+          calc(var(--u) * 0.7) calc(var(--u) * 0.9) 0 var(--tinta);
+      }
+
+      /* Tecla: una etiqueta de precio pegada a la mesa. */
+      .key {
+        position: absolute;
+        font: 700 calc(var(--u) * 1.7) / 1 var(--text);
+        color: var(--tinta);
+        background: var(--papel);
+        border: calc(var(--u) * 0.18) solid var(--tinta);
+        padding: calc(var(--u) * 0.45) calc(var(--u) * 0.9);
+        transform: translateX(-50%);
+        white-space: nowrap;
+      }
+
+      /* Cartelito con el nombre: letra de cartel pintado. */
+      .plate {
+        display: flex;
+        align-items: center;
+        gap: calc(var(--u) * 1.4);
+      }
+      .portrait {
+        flex: none;
+        width: calc(var(--u) * 11);
+        height: calc(var(--u) * 11);
+        border-radius: 50%;
+        border: calc(var(--u) * 0.28) solid var(--tinta);
+        background: var(--papel);
+        box-shadow: calc(var(--u) * 0.4) calc(var(--u) * 0.4) 0 var(--tinta);
+      }
+      .portrait.foe {
+        background: var(--azul);
+      }
+      .portrait.mine {
+        background: var(--verde);
+      }
+      .name {
+        font: 900 calc(var(--u) * 3.6) / 1 var(--title);
+        color: var(--tinta);
+      }
+      .sub {
+        margin-top: calc(var(--u) * 0.7);
+        font: 400 calc(var(--u) * 1.7) / 1.2 var(--text);
+      }
+
+      /* Marcador de posición: lo que necesita un ilustrador. */
+      .todo {
+        border: calc(var(--u) * 0.2) dashed rgba(28, 26, 23, 0.55);
+        background: rgba(255, 250, 240, 0.6);
+        font: 400 calc(var(--u) * 1.35) / 1.25 var(--text);
+        color: rgba(28, 26, 23, 0.8);
+        display: grid;
+        place-items: center;
+        text-align: center;
+        padding: calc(var(--u) * 0.6);
+      }
+      .portrait {
+        overflow: hidden;
+      }
+      .portrait svg,
+      .prop svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .prop svg {
+        overflow: visible;
+        filter: drop-shadow(calc(var(--u) * 0.4) calc(var(--u) * 0.4) 0 rgba(28, 26, 23, 0.25));
+      }
+      .card,
+      .cap,
+      .chin {
+        transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1);
+      }
+      .card.mine {
+        cursor: pointer;
+      }
+      .card.mine::after {
+        content: '';
+        position: absolute;
+        inset: 0 0 calc(var(--u) * -4) 0;
+      }
+      .card.mine:not(.picked):hover {
+        transform: translateY(calc(var(--u) * -1.4));
+      }
+      .cap {
+        cursor: pointer;
+      }
+      .cap:hover {
+        transform: rotate(-8deg) scale(1.08);
+      }
+      .chin:hover {
+        transform: rotate(-2deg) scale(1.05);
+      }
+      .chin:active {
+        transform: scale(0.93);
+      }
+      .portrait.todo {
+        border-style: dashed;
+        color: var(--papel);
+        font-weight: 700;
+      }
+
+      /* Power up: una chapita de gaseosa. */
+      .cap {
+        position: relative;
+        width: calc(var(--u) * 9);
+        height: calc(var(--u) * 9);
+      }
+      .cap svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+        filter: drop-shadow(calc(var(--u) * 0.35) calc(var(--u) * 0.35) 0 var(--tinta));
+      }
+      .cap .key {
+        left: 50%;
+        top: calc(var(--u) * 8.4);
+      }
+      .powers {
+        display: flex;
+        gap: calc(var(--u) * 1.6);
+      }
+
+      .chin {
+        cursor: pointer;
+        background: none;
+        border: 0;
+        padding: 0;
+      }
+      .chin svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+        overflow: visible;
+      }
+      .chin text {
+        font-family: var(--title);
+        font-weight: 900;
+      }
+      .pause {
+        border-radius: 50%;
+        background: var(--papel);
+        border: calc(var(--u) * 0.28) solid var(--tinta);
+        box-shadow: calc(var(--u) * 0.35) calc(var(--u) * 0.35) 0 var(--tinta);
+        display: grid;
+        place-items: center;
+        grid-auto-flow: column;
+        gap: calc(var(--u) * 0.9);
+        justify-content: center;
+      }
+      .pause i {
+        width: calc(var(--u) * 0.9);
+        height: calc(var(--u) * 2.6);
+        background: var(--tinta);
+      }
+      /* Aviso de estado: una pizarrita. */
+      .slate {
+        background: var(--tinta);
+        color: var(--crema);
+        font: 700 calc(var(--u) * 1.9) / 1 var(--text);
+        display: grid;
+        place-items: center;
+        border: calc(var(--u) * 0.5) solid #8a5a2b;
+        transform: rotate(-1.5deg);
+      }
+      /* --- Perspectiva: la mesa se inclina, tu mano y la utilería quedan paradas. --- */
+      .stage {
+        position: relative;
+        width: calc(var(--u) * 160);
+        height: calc(var(--u) * 90);
+        overflow: hidden;
+        perspective: calc(var(--u) * 140);
+        perspective-origin: 50% 20%;
+        background: var(--verde);
+        box-shadow: inset 0 calc(var(--u) * 17) 0 var(--verde), inset 0 calc(var(--u) * 18.2) 0 var(--tinta);
+      }
+      .stage .table {
+        position: absolute;
+        left: calc(var(--u) * -20);
+        top: calc(var(--u) * 6);
+        width: calc(var(--u) * 200);
+        height: calc(var(--u) * 90);
+        overflow: visible;
+        transform-style: preserve-3d;
+        transform-origin: 50% 100%;
+        transform: rotateX(var(--tiltx)) scale(1.22);
+        border-top: calc(var(--u) * 1.2) solid var(--tinta);
+        --tiltx: 42deg;
+      }
+      .hud {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .hud > * {
+        pointer-events: auto;
+      }
+      .hud .name,
+      .hud .sub {
+        color: var(--papel);
+      }
+      .hud .plate.me {
+        gap: calc(var(--u) * 1.2);
+        padding-right: calc(var(--u) * 2.4);
+        background: var(--papel);
+        border: calc(var(--u) * 0.28) solid var(--tinta);
+        box-shadow: calc(var(--u) * 0.4) calc(var(--u) * 0.4) 0 var(--tinta);
+        padding: calc(var(--u) * 1);
+        height: auto;
+        width: auto;
+      }
+      .hud .plate.me .name,
+      .hud .plate.me .sub {
+        color: var(--tinta);
+      }
+      .stage .card.mine,
+      .stage .prop {
+        transform-origin: 50% 100%;
+        transform: rotateX(calc(var(--tiltx) * -1)) translateY(var(--lift, 0));
+      }
+      .stage .card.mine:not(.picked):hover {
+        --lift: calc(var(--u) * -1.4);
+      }
+      .stage .card.mine.picked {
+        --lift: calc(var(--u) * -2.4);
+      }
+      /* Mazo con espesor: cantos de papel apilados. */
+      .stage .card.back {
+        box-shadow:
+          inset 0 0 0 calc(var(--u) * 0.5) var(--papel),
+          0 calc(var(--u) * 0.35) 0 #e6dcc4,
+          0 calc(var(--u) * 0.55) 0 var(--tinta),
+          0 calc(var(--u) * 0.9) 0 #e6dcc4,
+          0 calc(var(--u) * 1.1) 0 var(--tinta),
+          0 calc(var(--u) * 1.45) 0 #e6dcc4,
+          0 calc(var(--u) * 1.65) 0 var(--tinta),
+          calc(var(--u) * 0.9) calc(var(--u) * 2.4) 0 rgba(28, 26, 23, 0.3);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="bar">
+      <strong>Maqueta: Bodegón en perspectiva</strong>
+      <button id="b-new" aria-pressed="true">Bodegón</button>
+      <button id="b-old" aria-pressed="false">Actual</button>
+    </div>
+
+    <div class="view" id="v-new">
+      <div class="stage">
+        <div class="table" id="table">
+        <!-- Montones y botón CHIN -->
+        <button class="abs chin" style="--x: 82; --y: 36; --w: 36; --h: 18" aria-label="Cantar Chin">
+          <svg viewBox="-30 0 340 170">
+            <!-- Firuletes de marcador de posición: acá va un filete dibujado a mano. -->
+            <g fill="none" stroke="#1f5a44" stroke-width="7" stroke-linecap="round">
+              <path d="M8 85C-22 85 -26 48 -2 42C18 37 26 60 10 64" />
+              <path d="M8 85C-22 85 -26 122 -2 128C18 133 26 110 10 106" />
+              <path d="M272 85C302 85 306 48 282 42C262 37 254 60 270 64" />
+              <path d="M272 85C302 85 306 122 282 128C262 133 254 110 270 106" />
+              <path d="M96 30C110 8 132 8 140 24C148 8 170 8 184 30" />
+              <path d="M96 140C110 162 132 162 140 146C148 162 170 162 184 140" />
+            </g>
+            <g fill="#2e7fa8" stroke="#1c1a17" stroke-width="3">
+              <circle cx="-21" cy="85" r="7" />
+              <circle cx="301" cy="85" r="7" />
+              <circle cx="140" cy="20" r="6" />
+              <circle cx="140" cy="150" r="6" />
+            </g>
+            <path d="M22 85L56 36H224L258 85L224 134H56Z" fill="#1c1a17" transform="translate(6 7)" />
+            <path d="M22 85L56 36H224L258 85L224 134H56Z" fill="#f2b705" stroke="#1c1a17" stroke-width="6" stroke-linejoin="round" />
+            <path d="M40 85L64 47H216L240 85L216 123H64Z" fill="none" stroke="#cf3a2b" stroke-width="3" stroke-linejoin="round" />
+            <text x="144" y="110" text-anchor="middle" font-size="66" letter-spacing="3" fill="#1c1a17">CHIN</text>
+            <text x="140" y="106" text-anchor="middle" font-size="66" letter-spacing="3" fill="#fffaf0" stroke="#1c1a17" stroke-width="3" paint-order="stroke">CHIN</text>
+          </svg>
+        </button>
+        <span class="key" style="left: calc(var(--u) * 100); top: calc(var(--u) * 55.5)">ESPACIO</span>
+
+        <!-- Utilería del bodegón -->
+        <div class="abs prop" style="--x: 160; --y: 26; --w: 14; --h: 26">
+          <svg viewBox="0 0 140 260">
+            <path d="M96 46H128V66" fill="none" stroke="#1c1a17" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M46 40L16 20" fill="none" stroke="#1c1a17" stroke-width="9" stroke-linecap="round"/>
+            <rect x="56" y="58" width="28" height="40" fill="#2e7fa8" stroke="#1c1a17" stroke-width="6"/>
+            <rect x="42" y="30" width="56" height="32" rx="8" fill="#fffaf0" stroke="#1c1a17" stroke-width="6"/>
+            <rect x="28" y="92" width="84" height="160" rx="24" fill="#2e7fa8" stroke="#1c1a17" stroke-width="6"/>
+            <rect x="40" y="108" width="9" height="124" rx="4.5" fill="#fffaf0" opacity="0.7"/>
+            <rect x="31" y="150" width="78" height="46" fill="#fffaf0" stroke="#1c1a17" stroke-width="5"/>
+            <rect x="31" y="160" width="78" height="6" fill="#cf3a2b"/>
+            <text x="70" y="188" text-anchor="middle" font-size="22" font-weight="700" font-family="Chivo, sans-serif" fill="#1c1a17">SODA</text>
+          </svg>
+        </div>
+        <div class="abs prop" style="--x: 26; --y: 27; --w: 14; --h: 20">
+          <svg viewBox="0 0 140 200">
+            <path d="M38 100C6 98 6 152 34 154" fill="none" stroke="#1c1a17" stroke-width="10" stroke-linecap="round"/>
+            <path d="M40 192C20 192 22 122 34 88C40 68 46 50 62 44C84 35 102 52 102 80C102 112 122 152 112 182C109 190 102 192 92 192Z" fill="#1c1a17"/>
+            <path d="M52 186C40 160 46 112 62 88C72 74 88 80 88 100C88 132 100 160 92 186Z" fill="#fffaf0"/>
+            <path d="M98 60L130 70L100 82Z" fill="#f2b705" stroke="#1c1a17" stroke-width="5" stroke-linejoin="round"/>
+            <circle cx="80" cy="62" r="6" fill="#fffaf0"/>
+          </svg>
+        </div>
+
+        </div>
+        <div class="hud">
+        <!-- Rival -->
+        <div class="abs plate me" style="--x: 4; --y: 3; --w: 44; --h: 11">
+          <div class="portrait foe"><svg viewBox="0 0 100 100"><path d="M14 104C14 76 32 66 50 66C68 66 86 76 86 104Z" fill="#fffaf0" stroke="#1c1a17" stroke-width="4"/><circle cx="50" cy="42" r="18" fill="#fffaf0" stroke="#1c1a17" stroke-width="4"/><path d="M33 36C36 22 64 22 67 36C58 30 42 30 33 36Z" fill="#1c1a17"/><path d="M38 49C44 44 48 47 50 49C52 47 56 44 62 49C56 53 52 51 50 50C48 51 44 53 38 49Z" fill="#1c1a17"/><path d="M50 72L38 65V79ZM50 72L62 65V79Z" fill="#cf3a2b" stroke="#1c1a17" stroke-width="3" stroke-linejoin="round"/></svg></div>
+          <div>
+            <div class="name">Don Anselmo</div>
+            <div class="sub">Rival · mozo de salón</div>
+          </div>
+        </div>
+
+        <!-- Aviso -->
+        <div class="abs slate" style="--x: 65; --y: 3; --w: 30; --h: 7">Reposición automática</div>
+
+        <!-- Jugador -->
+        <div class="abs powers" style="--x: 6; --y: 55; --w: 34; --h: 9" id="powers"></div>
+        <div class="abs plate me" style="--x: 4; --y: 72; --w: 40; --h: 11">
+          <div class="portrait mine"><svg viewBox="0 0 100 100"><path d="M14 104C14 76 32 66 50 66C68 66 86 76 86 104Z" fill="#fffaf0" stroke="#1c1a17" stroke-width="4"/><circle cx="50" cy="42" r="18" fill="#fffaf0" stroke="#1c1a17" stroke-width="4"/><path d="M31 40C30 18 70 18 69 40C62 30 40 30 31 40Z" fill="#1c1a17"/></svg></div>
+          <div>
+            <div class="name">Vos</div>
+            <div class="sub">23 cartas en el mazo</div>
+          </div>
+        </div>
+
+        <div class="abs pause" style="--x: 148; --y: 4; --w: 7; --h: 7" aria-label="Pausa"><i></i><i></i></div>
+      </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="view" id="v-old" hidden>
+      <iframe src="../" title="CHIN actual"></iframe>
+    </div>
+
+    <script type="module">
+      import { ICONS } from '../src/ui/icons.ts';
+
+      const SUIT_COLOR = { oro: '#c98a00', copa: '#cf3a2b', espada: '#2e7fa8', basto: '#1f5a44' };
+      const table = document.getElementById('table');
+
+      function place(el, x, y, w, h) {
+        el.classList.add('abs');
+        el.style.cssText += `--x:${x + 20};--y:${y};--w:${w};--h:${h};`;
+        table.append(el);
+        return el;
+      }
+
+      /** Misma composición que la carta actual: el número manda y el palo acompaña abajo. */
+      function face(v, s) {
+        const figure = v >= 10;
+        const marks =
+          v === 12
+            ? `<svg x="68" y="24" width="44" height="26" viewBox="0 0 512 512"><path d="${ICONS.corona}" fill="#cf3a2b"/></svg>`
+            : v === 11
+              ? `<path d="M80 30L88 39L80 48L72 39ZM100 30L108 39L100 48L92 39Z" fill="#cf3a2b"/>`
+              : v === 10
+                ? `<path d="M90 29L99 39L90 49L81 39Z" fill="#cf3a2b"/>`
+                : '';
+        const rules = figure ? `<path d="M24 194H50M130 194H156" stroke="#1c1a17" stroke-width="3" stroke-linecap="round"/>` : '';
+        return `<svg viewBox="0 0 180 250" role="img" aria-label="${v} ${s}">
+          ${marks}
+          <text x="90" y="${figure ? 152 : 154}" text-anchor="middle" class="num" font-size="${figure ? 122 : 146}">${v}</text>
+          ${rules}
+          <svg x="57" y="160" width="66" height="66" viewBox="0 0 512 512"><path d="${ICONS[s]}" fill="${SUIT_COLOR[s]}"/></svg>
+        </svg>`;
+      }
+
+      function card(v, s, cls = '') {
+        const el = document.createElement('div');
+        el.className = `card ${cls}`;
+        el.innerHTML = face(v, s);
+        return el;
+      }
+      function back(count) {
+        const el = document.createElement('div');
+        el.className = 'card back';
+        if (count !== undefined) el.innerHTML = `<span>${count}</span>`;
+        return el;
+      }
+
+      // Mano del rival y su mazo
+      [[3, 'copa'], [9, 'basto'], [12, 'oro'], [6, 'espada']].forEach(([v, s], i) => place(card(v, s), 55 + i * 13, 4, 11, 15.3));
+      place(back(19), 112, 4, 11, 15.3);
+
+      // Montones: cada uno con una carta asomando debajo
+      place(card(4, 'basto'), 44.4, 35.6, 13, 18).style.setProperty('--tilt', '-7deg');
+      place(card(5, 'oro'), 45, 36, 13, 18).style.setProperty('--tilt', '3deg');
+      place(card(11, 'espada'), 102.6, 35.4, 13, 18).style.setProperty('--tilt', '8deg');
+      place(card(10, 'copa'), 102, 36, 13, 18).style.setProperty('--tilt', '-2deg');
+
+      // Mano propia, con una carta elegida, y el mazo
+      [[6, 'oro'], [1, 'espada'], [11, 'copa'], [7, 'basto']].forEach(([v, s], i) => {
+        const x = 48 + i * 16.5;
+        place(card(v, s, i === 0 ? 'mine picked' : 'mine'), x, 64, 14, 19.4);
+        const key = document.createElement('span');
+        key.className = 'key';
+        key.textContent = i + 1;
+        key.style.left = `calc(var(--u) * ${x + 27})`;
+        key.style.top = `calc(var(--u) * 85)`;
+        table.append(key);
+      });
+      place(back(23), 118, 64, 14, 19.4);
+
+      // Elegir una carta de la mano: una sola a la vez
+      table.addEventListener('click', (e) => {
+        const hit = e.target.closest('.card.mine');
+        if (!hit) return;
+        for (const c of table.querySelectorAll('.card.mine')) c.classList.toggle('picked', c === hit && !hit.classList.contains('picked'));
+      });
+
+      // Power ups: chapitas con el borde dentado
+      const caps = [
+        ['estocada', '#cf3a2b', 'Q'],
+        ['escudo', '#2e7fa8', 'W'],
+        ['niebla', '#1f5a44', 'E'],
+      ];
+      document.getElementById('powers').innerHTML = caps
+        .map(
+          ([icon, color, key]) => `<div class="cap">
+            <svg viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r="43" fill="${color}" stroke="#1c1a17" stroke-width="9" stroke-dasharray="6.4 6.4"/>
+              <circle cx="50" cy="50" r="41" fill="${color}" stroke="#1c1a17" stroke-width="3"/>
+              <circle cx="50" cy="50" r="32" fill="#fffaf0" stroke="#1c1a17" stroke-width="3"/>
+              <svg x="27" y="27" width="46" height="46" viewBox="0 0 512 512"><path d="${ICONS[icon]}" fill="#1c1a17"/></svg>
+            </svg>
+            <span class="key">${key}</span>
+          </div>`,
+        )
+        .join('');
+
+      // Alternar entre la maqueta y el juego actual
+      const views = { new: document.getElementById('v-new'), old: document.getElementById('v-old') };
+      for (const id of ['new', 'old']) {
+        document.getElementById(`b-${id}`).addEventListener('click', () => {
+          for (const other of ['new', 'old']) {
+            views[other].hidden = other !== id;
+            document.getElementById(`b-${other}`).setAttribute('aria-pressed', String(other === id));
+          }
+        });
+      }
+    </script>
+  </body>
+</html>
