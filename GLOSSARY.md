@@ -104,12 +104,16 @@ _Avoid_: Puntaje, score, ranking
 El retrato art déco que identifica a un **Jugador**. El de un **Rival** es fijo; la persona arma el suyo o lo reemplaza por una imagen propia.
 _Avoid_: Personaje, foto de perfil, ícono
 
+**Ambientación**:
+El lugar donde transcurre el juego, con todo lo que lo hace reconocible: su **Baraja**, su **Tema**, su **Tapete**, sus personajes, sus letras y su sonido. La persona elige una y el juego entero cambia con ella.
+_Avoid_: Mundo, skin, estética, estilo
+
 **Tema**:
-Un conjunto armado de colores de fondo y acentos que la persona elige para todo el juego; "claro" es un tema más, no un modo aparte.
+El conjunto de colores de fondo y acentos de una **Ambientación**; "claro" es un tema más, no un modo aparte.
 _Avoid_: Modo oscuro/claro, skin, paleta
 
 **Tapete**:
-La superficie dibujada bajo los **Montones** y las **Manos** durante la **Partida** (paño, madera o mármol); la persona puede quitarla.
+La superficie dibujada bajo los **Montones** y las **Manos** durante la **Partida**, propia de cada **Ambientación**; la persona puede quitarla.
 _Avoid_: Mesa, fondo, tablero
 
 ### Aprendizaje
