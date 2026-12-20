@@ -16,7 +16,7 @@ export interface Look {
   felt: Felt;
   /** Tamaño del texto: normal, grande o muy grande. */
   text: Size;
-  /** Tamaño del número de las cartas. */
+  /** Tamaño del número de las cartas: cada paso es un juego de dígitos en pixel art más grande. */
   num: Size;
   /** Suma forma y contraste a lo que de otro modo se distingue solo por color. */
   noColor: boolean;
@@ -26,8 +26,6 @@ export const defaultLook = (): Look => ({ theme: 'esmeralda', felt: 'pano', text
 
 /** Cuánto crece el texto en cada paso. */
 export const TEXT_SCALE = [1, 1.12, 1.25];
-/** Cuánto crece el número de las cartas en cada paso. */
-export const NUM_SCALE = [1, 1.09, 1.18];
 
 interface Palette {
   /** Fondo: centro, medio y borde. */
