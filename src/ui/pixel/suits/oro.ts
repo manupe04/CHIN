@@ -111,7 +111,32 @@ const PIPS = {
     '.........OOOooooooOkk.........',
     '............OOkkkk............',
   ],
-  // Moneda de 20, con el mismo sol más chico. Va en el 3, en el 4 y en el centro del 5.
+  // Moneda de 22, con el mismo sol más chico. Va en el 3, en el 4 y en el centro del 5.
+  mayor: [
+    '........OOOOOO........',
+    '......OOyyyyyyOO......',
+    '....OOyyyYYYYYYyOO....',
+    '...OyhyYYYYYYYYYYyO...',
+    '..OyhYYOOOOOOOOYYYoO..',
+    '..OyYYOOOoooooOOYYYO..',
+    '.OyyYOOOooyyoooYOYYoO.',
+    '.OyYOOOyooYYooyoOOYYO.',
+    'OyyYOOooooooooooYOYYoO',
+    'OyYYOooooyyyyoooYOYYoO',
+    'OyYYOoyYoyeayoYyYOYYok',
+    'OyYYOoyYoyaAyoYyYOYYok',
+    'OyYYOooooyyyyoooYOYYok',
+    'OyYYOooooooooooYYOYook',
+    '.OYYOOoyooYYooyYOOYok.',
+    '.OyYYOYoooyyoYYYOYook.',
+    '..OYYYOOYYYYYYOOYYok..',
+    '..OyYYYOOOOOOOOYYook..',
+    '...OoYYYYYYYYYYoook...',
+    '....OOoYYYYYYoookk....',
+    '......OOooooookk......',
+    '........OOkkkk........',
+  ],
+  // Moneda de 20, con el mismo sol más chico. Va en las puntas del 5 y en el 6.
   mediano: [
     '.......OOOOOO.......',
     '.....OOyyyyyyOO.....',
@@ -134,7 +159,7 @@ const PIPS = {
     '.....OOooooookk.....',
     '.......OOOkkk.......',
   ],
-  // Moneda de 16: la gema con su aro y cuatro puntos de luz. Va en las puntas del 5 y en el 6.
+  // Moneda de 16: la gema con su aro y cuatro puntos de luz. Va en el 7 y en el 8.
   chico: [
     '......OOOO......',
     '....OOyyyyOO....',
@@ -153,7 +178,7 @@ const PIPS = {
     '....OOooookk....',
     '......OOkk......',
   ],
-  // Moneda de 14: canto, surco y la gema con su aro. Va en el 7, el 8 y el 9.
+  // Moneda de 14: canto, surco y la gema con su aro. Va en el 9.
   menudo: [
     '.....OOOO.....',
     '...OOyyyyOO...',
@@ -184,66 +209,66 @@ export const ORO: SuitArt = {
     ],
     // Triángulo: una arriba y dos abajo.
     3: [
-      { pip: 'mediano', x: 26, y: 29 },
-      { pip: 'mediano', x: 14, y: 52 },
-      { pip: 'mediano', x: 38, y: 52 },
+      { pip: 'mayor', x: 25, y: 27 },
+      { pip: 'mayor', x: 13, y: 51 },
+      { pip: 'mayor', x: 37, y: 51 },
     ],
     // Dos por dos.
     4: [
-      { pip: 'mediano', x: 14, y: 28 },
-      { pip: 'mediano', x: 38, y: 28 },
-      { pip: 'mediano', x: 14, y: 53 },
-      { pip: 'mediano', x: 38, y: 53 },
+      { pip: 'mayor', x: 13, y: 25 },
+      { pip: 'mayor', x: 37, y: 25 },
+      { pip: 'mayor', x: 13, y: 53 },
+      { pip: 'mayor', x: 37, y: 53 },
     ],
-    // Cuatro chicas alrededor de una mediana.
+    // Cuatro medianas alrededor de una mayor.
     5: [
-      { pip: 'chico', x: 15, y: 26 },
-      { pip: 'chico', x: 41, y: 26 },
-      { pip: 'mediano', x: 26, y: 40 },
-      { pip: 'chico', x: 15, y: 58 },
-      { pip: 'chico', x: 41, y: 58 },
+      { pip: 'mediano', x: 13, y: 22 },
+      { pip: 'mediano', x: 39, y: 22 },
+      { pip: 'mayor', x: 25, y: 39 },
+      { pip: 'mediano', x: 13, y: 58 },
+      { pip: 'mediano', x: 39, y: 58 },
     ],
     // Dos columnas de tres.
     6: [
-      { pip: 'chico', x: 18, y: 22 },
-      { pip: 'chico', x: 38, y: 22 },
-      { pip: 'chico', x: 18, y: 42 },
-      { pip: 'chico', x: 38, y: 42 },
-      { pip: 'chico', x: 18, y: 62 },
-      { pip: 'chico', x: 38, y: 62 },
+      { pip: 'mediano', x: 14, y: 18 },
+      { pip: 'mediano', x: 38, y: 18 },
+      { pip: 'mediano', x: 14, y: 40 },
+      { pip: 'mediano', x: 38, y: 40 },
+      { pip: 'mediano', x: 14, y: 62 },
+      { pip: 'mediano', x: 38, y: 62 },
     ],
-    // Panal: dos, tres y dos.
+    // Trabadas: una, dos, una, dos y una.
     7: [
-      { pip: 'menudo', x: 21, y: 29 },
-      { pip: 'menudo', x: 37, y: 29 },
-      { pip: 'menudo', x: 13, y: 43 },
-      { pip: 'menudo', x: 29, y: 43 },
-      { pip: 'menudo', x: 45, y: 43 },
-      { pip: 'menudo', x: 21, y: 57 },
-      { pip: 'menudo', x: 37, y: 57 },
+      { pip: 'chico', x: 28, y: 17 },
+      { pip: 'chico', x: 17, y: 30 },
+      { pip: 'chico', x: 39, y: 30 },
+      { pip: 'chico', x: 28, y: 42 },
+      { pip: 'chico', x: 17, y: 54 },
+      { pip: 'chico', x: 39, y: 54 },
+      { pip: 'chico', x: 28, y: 67 },
     ],
-    // Tres, dos y tres.
+    // Trabadas: dos, una, dos, una y dos.
     8: [
-      { pip: 'menudo', x: 13, y: 29 },
-      { pip: 'menudo', x: 29, y: 29 },
-      { pip: 'menudo', x: 45, y: 29 },
-      { pip: 'menudo', x: 21, y: 43 },
-      { pip: 'menudo', x: 37, y: 43 },
-      { pip: 'menudo', x: 13, y: 57 },
-      { pip: 'menudo', x: 29, y: 57 },
-      { pip: 'menudo', x: 45, y: 57 },
+      { pip: 'chico', x: 17, y: 17 },
+      { pip: 'chico', x: 39, y: 17 },
+      { pip: 'chico', x: 28, y: 30 },
+      { pip: 'chico', x: 17, y: 42 },
+      { pip: 'chico', x: 39, y: 42 },
+      { pip: 'chico', x: 28, y: 54 },
+      { pip: 'chico', x: 17, y: 67 },
+      { pip: 'chico', x: 39, y: 67 },
     ],
-    // Tres por tres.
+    // Tres por tres, con las filas separadas.
     9: [
-      { pip: 'menudo', x: 13, y: 27 },
-      { pip: 'menudo', x: 29, y: 27 },
-      { pip: 'menudo', x: 45, y: 27 },
+      { pip: 'menudo', x: 13, y: 22 },
+      { pip: 'menudo', x: 29, y: 22 },
+      { pip: 'menudo', x: 45, y: 22 },
       { pip: 'menudo', x: 13, y: 43 },
       { pip: 'menudo', x: 29, y: 43 },
       { pip: 'menudo', x: 45, y: 43 },
-      { pip: 'menudo', x: 13, y: 59 },
-      { pip: 'menudo', x: 29, y: 59 },
-      { pip: 'menudo', x: 45, y: 59 },
+      { pip: 'menudo', x: 13, y: 64 },
+      { pip: 'menudo', x: 29, y: 64 },
+      { pip: 'menudo', x: 45, y: 64 },
     ],
   },
 };

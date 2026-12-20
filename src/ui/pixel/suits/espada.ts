@@ -5,7 +5,10 @@ import type { Grid, PipPlacement, PipValue, SuitArt } from '../types';
  * Toda espada lleva la hoja al menos cuatro veces más larga que la empuñadura, para que nunca parezca una daga.
  */
 
-/** El as: una espada con la punta hacia arriba y una cinta roja enroscada en la hoja. */
+/**
+ * El as: una espada con la punta hacia arriba y una cinta roja enroscada en la hoja.
+ * Las filas vacías de abajo la suben dos píxeles, lejos del número de la esquina.
+ */
 const ACE: Grid = [
   '...................BI...................',
   '...................BI...................',
@@ -87,6 +90,10 @@ const ACE: Grid = [
   '..............OYYYcCCLYooO..............',
   '...............OYYYYooooO...............',
   '................OOooooOO................',
+  '........................................',
+  '........................................',
+  '........................................',
+  '........................................',
 ];
 
 /** Espada larga del 2 y del 3, con el puño arriba: pomo, puño rojo, guarda con arco y hoja de 54. */
@@ -159,72 +166,75 @@ const LARGA: Grid = [
   '.......BI.......',
 ];
 
-/** Espada media del 4 y del 6: hoja de 26. */
+/** Espada media del 4 y del 6: pomo, puño rojo, guarda de puntas caídas y hoja de 27. */
 const MEDIA: Grid = [
-  '...OyYO...',
-  '...OYoO...',
-  '...EeaE...',
-  '...EaAE...',
-  'OyYYYYYYoO',
-  'Oo.OooO.oO',
-  '...BibI...',
-  '...BibI...',
-  '...BibI...',
-  '...BibI...',
-  '...BibI...',
-  '...BibI...',
-  '...BibI...',
-  '...BibI...',
-  '...BibI...',
-  '...BibI...',
-  '...BibI...',
-  '...BibI...',
-  '...BibI...',
-  '...BibI...',
-  '...BibI...',
-  '...BibI...',
-  '...BibI...',
-  '...BibI...',
-  '...BibI...',
-  '...BibI...',
-  '...BibI...',
-  '...BibI...',
-  '...BibI...',
-  '....BI....',
-  '....BI....',
-  '....BI....',
+  '....OYO....',
+  '...OyYoO...',
+  '....eaE....',
+  '....aaE....',
+  '....aAE....',
+  'OyYYYYYYYoO',
+  'OoOBBbBIOoO',
+  '...BbiBI...',
+  '...BbiBI...',
+  '...BbiBI...',
+  '...BbiBI...',
+  '...BbiBI...',
+  '...BbiBI...',
+  '...BbiBI...',
+  '...BbiBI...',
+  '...BbiBI...',
+  '...BbiBI...',
+  '...BbiBI...',
+  '...BbiBI...',
+  '...BbiBI...',
+  '...BbiBI...',
+  '...BbiBI...',
+  '...BbiBI...',
+  '...BbiBI...',
+  '...BbiBI...',
+  '...BbiBI...',
+  '...BbiBI...',
+  '...BbiBI...',
+  '....BiI....',
+  '....BiI....',
+  '....BiI....',
+  '....BiI....',
+  '.....I.....',
 ];
 
-/** Espada corta del 5, 7, 8 y 9: hoja de 23. */
+/** Espada corta del 5, 7, 8 y 9: la misma empuñadura con hoja de 24. */
 const CORTA: Grid = [
-  '..OyYO..',
-  '..EeaE..',
-  '..EaAE..',
-  'OyYYYYoO',
-  'oO.OO.oO',
-  '..BibI..',
-  '..BibI..',
-  '..BibI..',
-  '..BibI..',
-  '..BibI..',
-  '..BibI..',
-  '..BibI..',
-  '..BibI..',
-  '..BibI..',
-  '..BibI..',
-  '..BibI..',
-  '..BibI..',
-  '..BibI..',
-  '..BibI..',
-  '..BibI..',
-  '..BibI..',
-  '..BibI..',
-  '..BibI..',
-  '..BibI..',
-  '..BibI..',
-  '...BI...',
-  '...BI...',
-  '...BI...',
+  '...OYO...',
+  '..OyYoO..',
+  '...eaE...',
+  '...aaE...',
+  '...aAE...',
+  'OyYYYYYoO',
+  'OoBBbBIoO',
+  '..BbiBI..',
+  '..BbiBI..',
+  '..BbiBI..',
+  '..BbiBI..',
+  '..BbiBI..',
+  '..BbiBI..',
+  '..BbiBI..',
+  '..BbiBI..',
+  '..BbiBI..',
+  '..BbiBI..',
+  '..BbiBI..',
+  '..BbiBI..',
+  '..BbiBI..',
+  '..BbiBI..',
+  '..BbiBI..',
+  '..BbiBI..',
+  '..BbiBI..',
+  '..BbiBI..',
+  '...BiI...',
+  '...BiI...',
+  '...BiI...',
+  '...BiI...',
+  '....I....',
 ];
 
 /** La misma espada con la punta hacia arriba. Se voltea en vez de girarse para que la luz siga viniendo de la izquierda. */
@@ -232,8 +242,11 @@ const puntaArriba = (g: Grid): Grid => [...g].reverse();
 
 const fila = (pip: string, xs: number[], y: number): PipPlacement[] => xs.map((x) => ({ pip, x, y }));
 
-/** La espada acostada del 5, 7 y 9: un cuarto de vuelta deja la luz arriba y el puño a la derecha. */
-const ACOSTADA: PipPlacement = { pip: 'corta', x: 22, y: 46, turn: 90 };
+/**
+ * La espada acostada del 5, 7 y 9: un cuarto de vuelta deja la luz arriba y el puño a la derecha.
+ * Las puntas de las otras bajan hasta su hoja; ninguna columna cae sobre su guarda.
+ */
+const ACOSTADA: PipPlacement = { pip: 'corta', x: 21, y: 45, turn: 90 };
 
 /**
  * Las de arriba apuntan hacia abajo y las de abajo hacia arriba, así las puntas miran al centro.
@@ -242,12 +255,12 @@ const ACOSTADA: PipPlacement = { pip: 'corta', x: 22, y: 46, turn: 90 };
 const ARRANGEMENTS: Record<PipValue, PipPlacement[]> = {
   2: [{ pip: 'larga', x: 17, y: 17 }, { pip: 'largaArriba', x: 39, y: 17 }],
   3: [{ pip: 'larga', x: 15, y: 17 }, { pip: 'largaArriba', x: 28, y: 17 }, { pip: 'larga', x: 41, y: 17 }],
-  4: [...fila('media', [21, 41], 16), ...fila('mediaArriba', [21, 41], 52)],
-  5: [...fila('corta', [22, 42], 15), ACOSTADA, ...fila('cortaArriba', [22, 42], 57)],
-  6: [...fila('media', [17, 31, 45], 16), ...fila('mediaArriba', [17, 31, 45], 52)],
-  7: [...fila('corta', [20, 32, 44], 15), ACOSTADA, ...fila('cortaArriba', [20, 32, 44], 57)],
-  8: [...fila('corta', [17, 27, 37, 47], 20), ...fila('cortaArriba', [17, 27, 37, 47], 52)],
-  9: [...fila('corta', [17, 27, 37, 47], 15), ACOSTADA, ...fila('cortaArriba', [17, 27, 37, 47], 57)],
+  4: [...fila('media', [17, 44], 15), ...fila('mediaArriba', [17, 44], 52)],
+  5: [...fila('corta', [18, 45], 15), ACOSTADA, ...fila('cortaArriba', [18, 45], 55)],
+  6: [...fila('media', [16, 30, 44], 15), ...fila('mediaArriba', [16, 30, 44], 52)],
+  7: [...fila('corta', [15, 31, 47], 15), ACOSTADA, ...fila('cortaArriba', [15, 31, 47], 55)],
+  8: [...fila('corta', [15, 26, 37, 48], 18), ...fila('cortaArriba', [15, 26, 37, 48], 52)],
+  9: [...fila('corta', [15, 26, 37, 48], 15), ACOSTADA, ...fila('cortaArriba', [15, 26, 37, 48], 55)],
 };
 
 export const ESPADA: SuitArt = {
