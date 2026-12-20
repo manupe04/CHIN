@@ -52,12 +52,8 @@ Cada una de las cuatro familias de la **Baraja**: oro, copa, espada y basto. Cad
 _Avoid_: Figura (esa es la carta del 10 al 12), pinta, suit
 
 **Figura**:
-Las tres cartas más altas de cada **Palo**: la sota (10), el caballo (11) y el rey (12). Valen su número como cualquier otra carta; solo cambia el dibujo, que lleva un **Tocado**.
+Las tres cartas más altas de cada **Palo**: la sota (10), el caballo (11) y el rey (12). Valen su número como cualquier otra carta; solo cambia el dibujo, que es un personaje de cuerpo entero con el emblema de su **Palo**.
 _Avoid_: Palo, carta de corte, face card
-
-**Tocado**:
-Lo que lleva en la cabeza cada **Figura** y la distingue de un vistazo: casco con clavos la sota, boina con pluma el caballo y corona el rey.
-_Avoid_: Sombrero, marca
 
 **Dorso**:
 La cara de atrás de una carta, igual en todas las cartas de una misma **Baraja**; el del **Mazo** muestra cuántas cartas quedan.

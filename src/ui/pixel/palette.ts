@@ -1,6 +1,6 @@
 /**
  * Paleta de las cartas en pixel art. Cada dibujo es una grilla de caracteres y cada carácter es una
- * llave de esta paleta. Los palos y los dorsos se recolorean cambiando solo sus llaves propias.
+ * llave de esta paleta. Todos los dibujos comparten estos colores para que la baraja se vea de una sola mano.
  */
 
 /** El píxel vacío: no se pinta. */
@@ -14,42 +14,53 @@ export type PipSuit = (typeof PIP_SUITS)[number];
 export const BACK_COLOURS = ['rojo', 'verde', 'violeta'] as const;
 export type BackColour = (typeof BACK_COLOURS)[number];
 
-/** Colores fijos, iguales en todas las cartas. */
-export const BASE: Palette = {
-  // Tinta: contorno y números.
+/** Colores fijos. Cada familia va del tono más claro al más oscuro. */
+export const PALETTE: Palette = {
+  // Tinta: números y contornos fuertes. Tinta suave: contornos interiores.
   K: '#2a1c16',
-  // Cara de la carta, color hueso, y su sombra para el filete.
+  k: '#5a3a2a',
+  // Cara de la carta (hueso), su sombra para el filete y el brillo casi blanco.
   F: '#f3e9d0',
   f: '#d6c193',
-  // Brillo casi blanco.
   h: '#fffaf0',
-  // Oro viejo: corona, cascabeles y adornos del dorso.
-  y: '#ffeaa0',
-  Y: '#e3a038',
-  o: '#9e5c1a',
-  // Acero del casco.
-  s: '#f2f1ec',
-  S: '#b6b5ae',
-  t: '#77766f',
-  // Paño de la boina.
-  v: '#7d7fa0',
-  V: '#4d4f6e',
-  u: '#30314a',
-  // Colores del comodín: rojo, azul y verde con su sombra.
-  a: '#e0403c',
-  A: '#9c2030',
-  b: '#62b6e8',
-  B: '#3374ad',
-  c: '#5cb64c',
-  C: '#2c7a36',
-};
-
-/** Rampa de cada palo: brillo, base, sombra y sombra profunda (llaves 1 a 4). */
-export const SUIT_RAMPS: Record<PipSuit, [string, string, string, string]> = {
-  oro: ['#fff3a6', '#f5c935', '#d08f17', '#8a5410'],
-  copa: ['#ff9e8f', '#e03a3a', '#a81f31', '#651223'],
-  espada: ['#e8f7ff', '#8dd0f2', '#4a93c8', '#24527e'],
-  basto: ['#c4ee8e', '#5fbb4b', '#2e8038', '#164a24'],
+  // Oro.
+  y: '#fff1a8',
+  Y: '#f6c83a',
+  o: '#d8901c',
+  O: '#8f5514',
+  // Rojo.
+  e: '#ff9d8a',
+  a: '#e23b34',
+  A: '#a81f2e',
+  E: '#63121f',
+  // Azul.
+  i: '#dff3ff',
+  b: '#7cc6f2',
+  B: '#3a86c8',
+  I: '#1f4c80',
+  // Verde.
+  l: '#c8ee8a',
+  c: '#5fbb4b',
+  C: '#2e8038',
+  L: '#164a24',
+  // Madera y cuero.
+  w: '#d9a066',
+  W: '#a5673a',
+  n: '#6e3f22',
+  N: '#40220f',
+  // Piel.
+  s: '#ffd9b3',
+  S: '#eaa97c',
+  t: '#b8714e',
+  // Acero y grises: hojas, barbas, caballo.
+  g: '#f4f4f0',
+  G: '#c2c4c8',
+  m: '#8a8d96',
+  M: '#565a66',
+  // Violeta.
+  v: '#b58be0',
+  V: '#7648b0',
+  u: '#45276e',
 };
 
 /** Rampa de cada dorso: brillo, base y sombra (llaves r, R y q). */
@@ -59,10 +70,9 @@ export const BACK_RAMPS: Record<BackColour, [string, string, string]> = {
   violeta: ['#8a5bc0', '#5c3590', '#391e5e'],
 };
 
-/** La paleta completa de un dibujo: la base más las llaves del palo o del dorso que correspondan. */
-export function paletteFor({ suit, back }: { suit?: PipSuit; back?: BackColour } = {}): Palette {
-  const p: Palette = { ...BASE };
-  if (suit) SUIT_RAMPS[suit].forEach((hex, i) => (p[String(i + 1)] = hex));
-  if (back) [p.r, p.R, p.q] = BACK_RAMPS[back];
-  return p;
+/** La paleta de un dibujo: la fija, más las llaves r, R y q cuando es un dorso. */
+export function paletteFor({ back }: { back?: BackColour } = {}): Palette {
+  if (!back) return PALETTE;
+  const [r, R, q] = BACK_RAMPS[back];
+  return { ...PALETTE, r, R, q };
 }

@@ -1,32 +1,15 @@
 // Genera design/cartas-pixel/galeria.html con los mismos dibujos que usa el juego (src/ui/pixel).
 // Uso: npm run cartas
-//
-// Node 24 ejecuta TypeScript quitando los tipos, pero no completa la extensión de los imports
-// como hace Vite. Este gancho prueba con `.ts` cuando un import relativo no la trae.
-import { registerHooks } from 'node:module';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { pixel } from './cargar.mjs';
 
-registerHooks({
-  resolve(spec, ctx, next) {
-    try {
-      return next(spec, ctx);
-    } catch (err) {
-      if (/^\.\.?\//.test(spec) && !/\.[a-z]+$/i.test(spec)) return next(`${spec}.ts`, ctx);
-      throw err;
-    }
-  },
-});
-
-const src = new URL('../../src/ui/pixel/', import.meta.url);
-const { SPRITES } =await import(new URL('sprites.ts', src).href);
-const { toLayers } = await import(new URL('render.ts', src).href);
-const { cardLayout, CARD_W, CARD_H } = await import(new URL('layout.ts', src).href);
-const { BASE, SUIT_RAMPS, BACK_RAMPS, PIP_SUITS, BACK_COLOURS } = await import(new URL('palette.ts', src).href);
-const { NUM_SIZES } = await import(new URL('digits.ts', src).href);
+const { SPRITES } = await pixel('sprites.ts');
+const { toLayers } = await pixel('render.ts');
+const { cardLayout, placementTransform, CARD_W, CARD_H } = await pixel('layout.ts');
+const { PALETTE, BACK_RAMPS, PIP_SUITS, BACK_COLOURS } = await pixel('palette.ts');
 
 const SUIT_TITLES = { oro: 'Oros', copa: 'Copas', espada: 'Espadas', basto: 'Bastos' };
-const SIZE_TITLES = ['Normal', 'Grande', 'Muy grande'];
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 /** Todas las definiciones, una sola vez: el resto de la página las usa con <use>. */
@@ -36,9 +19,7 @@ const defs = SPRITES.map(
 
 function card(c, opts, width) {
   const L = cardLayout(c, opts);
-  const uses = L.parts
-    .map((p) => `<use href="#${p.id}" x="${p.x}" y="${p.y}"${p.flip ? ` transform="rotate(180 ${p.x + p.w / 2} ${p.y + p.h / 2})"` : ''}/>`)
-    .join('');
+  const uses = L.parts.map((p) => `<use href="#${p.id}" transform="${placementTransform(p)}"/>`).join('');
   const label = c && !opts.back ? (c.v ? `${c.v} ${c.s}` : 'comodín') : 'carta';
   return `<svg class="px" viewBox="0 0 ${CARD_W} ${CARD_H}" width="${width}" height="${(width * CARD_H) / CARD_W}" role="img" aria-label="${label}"><use href="#${L.base}"/>${uses}</svg>`;
 }
@@ -62,45 +43,41 @@ function contrast(a, b) {
 const swatch = (name, hex) => `<li><span style="background:${hex}"></span>${esc(name)} <code>${hex}</code></li>`;
 const pipCard = (v, s) => ({ id: 0, v, s });
 const joker = { id: 0, v: 0, s: 'comodin' };
-const BIG = 162;
+const BIG = 216;
 const HAND = 80;
 
 const sections = [];
 
 sections.push(
-  `<section><h2>Cartas numeradas</h2>${PIP_SUITS.map(
-    (s) => `<h3>${SUIT_TITLES[s]}</h3><div class="row">${Array.from({ length: 12 }, (_, i) => card(pipCard(i + 1, s), { numSize: 0 }, BIG)).join('')}</div>`,
+  `<section><h2>La baraja</h2>${PIP_SUITS.map(
+    (s) => `<h3>${SUIT_TITLES[s]}</h3><div class="row">${Array.from({ length: 12 }, (_, i) => card(pipCard(i + 1, s), {}, BIG)).join('')}</div>`,
   ).join('')}</section>`,
 );
 
-sections.push(`<section><h2>Comodín</h2><div class="row">${card(joker, { numSize: 0 }, BIG)}</div></section>`);
+sections.push(`<section><h2>Comodín</h2><div class="row">${card(joker, {}, BIG)}</div></section>`);
 
 sections.push(
   `<section><h2>Dorsos</h2><p>El juego usa el rojo. Cómo se asigna cada color a una Baraja está por decidir.</p>${BACK_COLOURS.map(
     (c) =>
       `<h3>${c[0].toUpperCase() + c.slice(1)}</h3><div class="row">${[null, 7, 40, 150]
-        .map((n) => `<figure>${card(null, { numSize: 0, back: true, count: n, backColour: c }, BIG)}<figcaption>${n === null ? 'Sin cuenta' : `Quedan ${n}`}</figcaption></figure>`)
+        .map((n) => `<figure>${card(null, { back: true, count: n, backColour: c }, BIG)}<figcaption>${n === null ? 'Sin cuenta' : `Quedan ${n}`}</figcaption></figure>`)
         .join('')}</div>`,
   ).join('')}</section>`,
 );
 
+const hand = [pipCard(1, 'oro'), pipCard(7, 'copa'), pipCard(4, 'espada'), pipCard(9, 'basto'), pipCard(10, 'basto'), pipCard(11, 'oro'), pipCard(12, 'copa'), joker];
+const strip = `<div class="row">${hand.map((c) => card(c, {}, HAND)).join('')}${card(null, { back: true, count: 37 }, HAND)}</div>`;
 sections.push(
-  `<section><h2>Tamaños del número</h2><p>La opción de Personalización elige uno de estos tres. El palo y la figura ceden lugar.</p>${NUM_SIZES.map(
-    (n) =>
-      `<h3>${SIZE_TITLES[n]}</h3><div class="row">${[pipCard(1, 'oro'), pipCard(7, 'copa'), pipCard(9, 'espada'), pipCard(10, 'basto'), pipCard(11, 'copa'), pipCard(12, 'espada')]
-        .map((c) => card(c, { numSize: n }, BIG))
-        .join('')}</div>`,
-  ).join('')}</section>`,
+  `<section><h2>En la mano, a tamaño real</h2><p>Cartas de ${HAND} px de ancho.</p><div class="mesa oscura">${strip}</div><div class="mesa clara">${strip}</div></section>`,
 );
 
 const groups = [
-  ['palo', 'Palos', 8],
-  ['palo-chico', 'Palos de las esquinas', 8],
-  ['figura', 'Casco, boina y corona', 8],
-  ['comodin', 'Comodín', 8],
-  ['indice', 'Números de las esquinas', 8],
-  ['numero', 'Números grandes', 6],
-  ['cara', 'Caras con sus pausas', 4],
+  ['as', 'Ases', 6],
+  ['palo', 'Dibujos de cada palo', 8],
+  ['figura', 'Sotas, caballos y reyes', 6],
+  ['comodin', 'Comodín', 6],
+  ['indice', 'Números de las esquinas', 10],
+  ['cara', 'Caras con sus pausas', 3],
   ['dorso', 'Dorsos y adorno', 4],
 ];
 sections.push(
@@ -109,23 +86,12 @@ sections.push(
     .join('')}</section>`,
 );
 
-const BASE_NAMES = {
-  K: 'Tinta', F: 'Hueso', f: 'Filete', h: 'Brillo', y: 'Oro claro', Y: 'Oro', o: 'Oro oscuro', s: 'Acero claro', S: 'Acero', t: 'Acero oscuro',
-  v: 'Paño claro', V: 'Paño', u: 'Paño oscuro', a: 'Rojo bufón', A: 'Rojo bufón oscuro', b: 'Azul bufón', B: 'Azul bufón oscuro', c: 'Verde bufón', C: 'Verde bufón oscuro',
-};
-const RAMP_NAMES = ['brillo', 'base', 'sombra', 'sombra profunda'];
 sections.push(
-  `<section><h2>Paleta</h2><p>Tinta sobre hueso: contraste ${contrast(BASE.K, BASE.F)}:1.</p><h3>Fijos</h3><ul class="pal">${Object.entries(BASE)
-    .map(([k, hex]) => swatch(`${BASE_NAMES[k] ?? k} (${k})`, hex))
-    .join('')}</ul>${PIP_SUITS.map((s) => `<h3>${SUIT_TITLES[s]}</h3><ul class="pal">${SUIT_RAMPS[s].map((hex, i) => swatch(`${RAMP_NAMES[i]} (${i + 1})`, hex)).join('')}</ul>`).join('')}${BACK_COLOURS.map(
+  `<section><h2>Paleta</h2><p>Tinta sobre hueso: contraste ${contrast(PALETTE.K, PALETTE.F)}:1.</p><h3>Fijos</h3><ul class="pal">${Object.entries(PALETTE)
+    .map(([k, hex]) => swatch(k, hex))
+    .join('')}</ul>${BACK_COLOURS.map(
     (c) => `<h3>Dorso ${c}</h3><ul class="pal">${BACK_RAMPS[c].map((hex, i) => swatch(`${['brillo', 'base', 'sombra'][i]} (${'rRq'[i]})`, hex)).join('')}</ul>`,
   ).join('')}</section>`,
-);
-
-const hand = [pipCard(1, 'oro'), pipCard(7, 'copa'), pipCard(4, 'espada'), pipCard(10, 'basto'), pipCard(11, 'oro'), pipCard(12, 'copa'), joker];
-const strip = (n) => `<div class="row">${hand.map((c) => card(c, { numSize: n }, HAND)).join('')}${card(null, { numSize: 0, back: true, count: 37 }, HAND)}</div>`;
-sections.push(
-  `<section><h2>En la mano, a tamaño real</h2><p>Cartas de ${HAND} px de ancho, con el número normal y muy grande.</p><div class="mesa oscura">${strip(0)}${strip(2)}</div><div class="mesa clara">${strip(0)}${strip(2)}</div></section>`,
 );
 
 const html = `<!doctype html>
@@ -133,7 +99,7 @@ const html = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cartas en pixel art</title>
+<title>Baraja española en pixel art</title>
 <style>
   body { margin: 0; padding: 24px; background: #1d2624; color: #efe9d6; font: 15px/1.5 system-ui, sans-serif; }
   h1 { font-size: 28px; line-height: 1.2; margin: 0 0 8px; }
@@ -157,7 +123,7 @@ const html = `<!doctype html>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 ${defs}
 </defs></svg>
-<h1>Cartas en pixel art</h1>
+<h1>Baraja española en pixel art</h1>
 <p>Generado desde <code>src/ui/pixel</code> con <code>npm run cartas</code>. Grilla de ${CARD_W} × ${CARD_H} píxeles por carta.</p>
 ${sections.join('\n')}
 </body>

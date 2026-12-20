@@ -1,11 +1,11 @@
 import type { PipSuit } from './palette';
 
-/** La carta mide 54 x 75 píxeles: la misma proporción de siempre, 18:25. */
-export const CARD_W = 54;
-export const CARD_H = 75;
+/** La carta mide 72 x 100 píxeles: la misma proporción de siempre, 18:25. */
+export const CARD_W = 72;
+export const CARD_H = 100;
 
 /** Cuántos píxeles se recorta cada fila de arriba en la esquina: escalones, no curvas. */
-const CORNER = [3, 1, 1];
+const CORNER = [4, 2, 1, 1];
 
 /** Si el píxel cae fuera de la carta por las esquinas escalonadas. */
 export function outside(x: number, y: number): boolean {
@@ -40,19 +40,21 @@ export const PAUSES: Record<PipSuit | 'comodin', number> = { oro: 0, copa: 1, es
 /** Inset del filete respecto del borde. */
 export const FRAME_INSET = 2;
 
+const PAUSE_W = 3;
+const PAUSE_STEP = 7;
+
 /** La cara de la carta: hueso, contorno y el filete con las pausas del palo. */
 export function frameGrid(suit: PipSuit | 'comodin'): string[] {
   const g = cardBlank('F');
   const a = FRAME_INSET;
   const x1 = CARD_W - 1 - a;
   const y1 = CARD_H - 1 - a;
-  for (let x = a + 1; x < x1; x++) g[a][x] = g[y1][x] = 'f';
-  for (let y = a + 1; y < y1; y++) g[y][a] = g[y][x1] = 'f';
-  // Cortes de 2 píxeles, separados por 3, centrados en el filete.
+  for (let x = a + 2; x < x1 - 1; x++) g[a][x] = g[y1][x] = 'f';
+  for (let y = a + 2; y < y1 - 1; y++) g[y][a] = g[y][x1] = 'f';
   const n = PAUSES[suit];
-  const span = n * 2 + (n - 1) * 3;
+  const span = n * PAUSE_W + (n - 1) * (PAUSE_STEP - PAUSE_W);
   const start = Math.round((CARD_W - span) / 2);
   for (let i = 0; i < n; i++)
-    for (const x of [start + i * 5, start + i * 5 + 1]) g[a][x] = g[y1][x] = 'F';
+    for (let d = 0; d < PAUSE_W; d++) g[a][start + i * PAUSE_STEP + d] = g[y1][start + i * PAUSE_STEP + d] = 'F';
   return g.map((r) => r.join(''));
 }
