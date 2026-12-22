@@ -1,5 +1,5 @@
 {
-  "name": "chin-grand-hotel",
+  "name": "chin-chin",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -12,8 +12,6 @@
     "cartas": "node design/cartas-pixel/generar.mjs"
   },
   "devDependencies": {
-    "@fontsource-variable/josefin-sans": "^5.3.1",
-    "@fontsource/limelight": "^5.3.1",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@types/node": "^26.6.12",
     "svelte": "^5.61.1",

@@ -5,7 +5,7 @@
   import { i18n } from '../lib/i18n.svelte';
   import Avatar from './Avatar.svelte';
   import Btn from './Btn.svelte';
-  import { CONSERJE } from './conserje';
+  import { MOZO } from './mozo';
 
   let { index, total, onnext, onexit }: { index: number; total: number; onnext: () => void; onexit: () => void } = $props();
 
@@ -75,7 +75,7 @@
 
 <aside class="tutor panel" aria-label={t.tutorial}>
   <header>
-    <span class="mug"><Avatar recipe={CONSERJE} /></span>
+    <span class="mug"><Avatar recipe={MOZO} /></span>
     <span class="head">
       <small>{t.tutStep(index + 1, total)}</small>
       <strong class="display creamtext">{words.title}</strong>

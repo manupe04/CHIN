@@ -1,0 +1,206 @@
+/*
+ * CHIN CHIN pixel tokens: fonts and custom properties only, global. Ported from design/pixel/tokens.css
+ * sections 1-5 and 18. The component classes of that file live in pixel.css, and they only exist inside a
+ * scene (`.px`), so nothing here can restyle a screen that is still on the old look.
+ *
+ * DENSITY RULE: the screen is one canvas of art pixels. One art pixel (ap) = --px = --n CSS px, and --n is the
+ * same integer for chrome, text and cards. Write every size as calc(var(--px) * k) or with --s-*.
+ * --n and --fit are set on <html> by src/ui/scene/fit.ts (the fit rule); the values below are the fallback.
+ *
+ * Differences from the mockup file, all forced by the fit rule or by the old look still being around:
+ *   - --n comes from the fit rule, not from a 900 px breakpoint. Wide layout = @media (orientation: landscape).
+ *   - Control heights are art pixels too (48 / 72 ap in portrait, 36 / 48 ap in landscape), which gives the
+ *     mockup's 48 / 72 px on a phone and 72 / 96 px on a 2x desktop.
+ *   - The mockup's type units --u and --t are --type-u and --type-t here: --u is still the old viewport unit.
+ *   - --sw / --sh (canvas size) are set on `.scene` by Frame.svelte, not here: on :root they are the old grid.
+ */
+
+/* 1. Fonts (self-hosted, OFL, see src/assets/pixel/fonts/LICENCES.md). Jersey 10 = display, VT323 = text. */
+@font-face {
+  font-family: 'Jersey 10';
+  src: url('../assets/pixel/fonts/jersey-10-latin-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: block;
+}
+@font-face {
+  font-family: 'VT323';
+  src: url('../assets/pixel/fonts/vt323-latin-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: block;
+}
+
+/* 2. Density and spacing. */
+:root {
+  --n: 1; /* CSS px per art pixel. Integers only; set by the fit rule. */
+  --fit: 1; /* uniform scale of the scene frame, 1 or less; set by the fit rule. */
+  --px: calc(1px * var(--n)); /* one art pixel */
+  --s-1: calc(var(--px) * 1);
+  --s-2: calc(var(--px) * 2);
+  --s-3: calc(var(--px) * 3);
+  --s-4: calc(var(--px) * 4);
+  --s-6: calc(var(--px) * 6);
+  --s-8: calc(var(--px) * 8);
+  --s-12: calc(var(--px) * 12);
+  --s-16: calc(var(--px) * 16);
+  --s-24: calc(var(--px) * 24);
+  --s-32: calc(var(--px) * 32);
+  --s-48: calc(var(--px) * 48);
+  --s-64: calc(var(--px) * 64);
+  --h-ctl: calc(var(--px) * 48); /* interactive control height */
+  --h-ctl-lg: calc(var(--px) * 72);
+  --card-w: calc(var(--px) * 72); /* the card art grid is 72 x 100 ap */
+  --card-h: calc(var(--px) * 100);
+}
+@media (orientation: landscape) {
+  :root {
+    --h-ctl: calc(var(--px) * 36);
+    --h-ctl-lg: calc(var(--px) * 48);
+  }
+}
+
+/* 3. Palette. Ramps (primitives) first; components use the role tokens below them. */
+:root {
+  --ink-0: #1a100c; /* deepest outline and hard shadow */
+  --ink: #2a1c16; /* card ink, text on light faces */
+  /* wall: wine-brown plaster */
+  --wall-900: #24120f;
+  --wall-800: #331a15;
+  --wall-joint: #3a1d17;
+  --wall-700: #442219;
+  --wall-600: #572b1f;
+  /* wood (card wood ramp + two in-betweens) */
+  --wood-900: #40220f;
+  --wood-800: #57301a;
+  --wood-700: #6e3f22;
+  --wood-600: #85502c;
+  --wood-500: #a5673a;
+  --wood-300: #d9a066;
+  --wood-100: #ecc896;
+  /* bone (card face) */
+  --bone-100: #fffaf0;
+  --bone-200: #f3e9d0;
+  --bone-300: #d6c193;
+  --bone-400: #c9b690;
+  /* chalkboard slate and chalk */
+  --slate-900: #15221c;
+  --slate-800: #1d2e26;
+  --slate-700: #284036;
+  --chalk: #e8e4d2;
+  --chalk-dim: #b7c2b0;
+  /* functional hues, same hexes as the card palette */
+  --red-100: #ff9d8a;
+  --red-500: #e23b34;
+  --red-600: #c42b36;
+  --red-700: #a81f2e;
+  --red-900: #63121f;
+  --gold-100: #fff1a8;
+  --gold-500: #f6c83a;
+  --gold-600: #d8901c;
+  --gold-700: #8f5514;
+  --green-100: #c8ee8a;
+  --green-500: #5fbb4b;
+  --green-700: #2e8038;
+  --green-900: #164a24;
+  --blue-100: #dff3ff;
+  --blue-300: #7cc6f2;
+  --blue-500: #3a86c8;
+  --blue-900: #1f4c80;
+
+  /* surfaces */
+  --c-room: var(--wall-800); /* wall behind everything */
+  --c-room-deep: var(--wall-900);
+  --c-surface: var(--wood-700); /* wood panels, table top */
+  --c-surface-hi: var(--wood-500); /* bevel light */
+  --c-surface-lo: var(--wood-900); /* bevel shade */
+  --c-sunk: var(--ink-0); /* inputs, wells */
+  --c-card-face: var(--bone-200);
+  --c-line: var(--ink-0); /* outlines */
+  --c-shadow: var(--ink-0); /* hard drop shadows */
+  /* text */
+  --c-text: var(--bone-200); /* 13.4:1 on wall-800 */
+  --c-text-strong: var(--bone-100);
+  --c-text-muted: var(--bone-400); /* 8.1:1 on wall-800, 4.4:1 on wood: use only on wall or sunk */
+  --c-text-on-light: var(--ink);
+  --c-chalk: var(--chalk);
+  /* accents by function */
+  --c-action: var(--red-700); /* primary action: Jugar, confirm */
+  --c-action-hi: var(--red-500);
+  --c-action-lo: var(--red-900);
+  --c-secondary: var(--wood-700); /* secondary action */
+  --c-selected: var(--gold-500); /* selected option, highlight, focus */
+  --c-focus: var(--gold-500); /* 10.2:1 on wall-800, 5.5:1 on wood-700 */
+  /* suits (card palette) */
+  --c-oro: var(--gold-500);
+  --c-copa: var(--red-500);
+  --c-espada: var(--blue-500);
+  --c-basto: var(--green-700);
+  /* state: always paired with an icon and a word, never colour alone */
+  --c-ok: var(--green-500);
+  --c-warn: var(--gold-500);
+  --c-danger: var(--red-500);
+  --c-info: var(--blue-300);
+  /* power up kinds */
+  --c-ataque: var(--red-500);
+  --c-defensa: var(--blue-500);
+  --c-ventaja: var(--gold-500);
+  /* avatar-only colours (tokens.css section 18) */
+  --skin-fair: #f0c8a4;
+  --skin-fair-hi: #fbe3cc;
+  --skin-fair-lo: #c8906c;
+  --skin-ebony: #5a301a;
+  --skin-ebony-lo: #3a1d0e;
+  --hair-ginger: #c4551f;
+}
+
+/* 4. Type. Allowed sizes only: display = Jersey 10 at 1U..4U (U = 18.667 px x N, its native pixel grid),
+ *    text = VT323 at 1T or 2T (T = 16 px x N). Never anything in between. */
+:root {
+  --font-display: 'Jersey 10', 'Arial Narrow', sans-serif;
+  --font-text: 'VT323', 'Courier New', monospace;
+  --type-u: calc(18.6667px * var(--n));
+  --type-t: calc(16px * var(--n));
+  --fs-title: calc(var(--type-u) * 4); /* game title sign */
+  --fs-display: calc(var(--type-u) * 3); /* countdown, CHIN banner, big numerals */
+  --fs-h1: calc(var(--type-u) * 2); /* screen heading */
+  --fs-h2: var(--type-u); /* buttons, labels, inputs, panel titles */
+  --fs-body: var(--type-t); /* paragraphs, captions */
+  --fs-lead: calc(var(--type-t) * 2); /* rare: intro lines on desktop */
+  --lh-title: calc(var(--px) * 76);
+  --lh-display: calc(var(--px) * 56);
+  --lh-h1: calc(var(--px) * 40);
+  --lh-h2: calc(var(--px) * 24);
+  --lh-body: calc(var(--px) * 24); /* 1.5 */
+  --lh-lead: calc(var(--px) * 48);
+}
+
+/* 5. Pixel helpers. Every shape is a rectangle plus a 1 ap outline with notched corners (the 4 shifted shadows
+ *    leave the corner pixel empty). Depth = bevel lines inside + one hard offset shadow, zero blur. */
+:root {
+  --c-arrow: var(--gold-500);
+  --c-check: var(--ink);
+}
+/* The outline is declared on every element so --ol-c (outline colour) can be overridden per component. */
+*,
+*::before,
+*::after {
+  --pix-outline:
+    0 calc(var(--px) * -1) 0 0 var(--ol-c, var(--c-line)), 0 var(--px) 0 0 var(--ol-c, var(--c-line)),
+    calc(var(--px) * -1) 0 0 0 var(--ol-c, var(--c-line)), var(--px) 0 0 0 var(--ol-c, var(--c-line));
+}
+
+/* The page behind every scene: the dark band colour of the fit rule. It never scrolls. */
+html,
+body,
+#app {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+body {
+  background: var(--ink-0);
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
