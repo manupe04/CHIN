@@ -107,7 +107,7 @@
     onskip={skipTutorial}
   />
 {:else if screen === 'result'}
-  <Result {rival} onhome={() => go('home')} onrematch={() => prepare()} />
+  <Result {rival} onhome={() => go('home')} onrematch={() => prepare()} onrivals={() => go('rivals')} />
 {:else if screen === 'powers'}
   <Powers onback={() => go('home')} />
 {:else if screen === 'options'}

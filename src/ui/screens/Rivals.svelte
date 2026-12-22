@@ -1,177 +1,237 @@
-<!-- Rivals (old look, not migrated yet): pick who to play against. -->
+<!--
+  Rivals (design/pixel/rivals.html): pick who to play against. The question is painted on the wall, with a chalk
+  plaque under it in portrait; each Rival is a wood plank with the portrait, the name, the nickname, the level in
+  stars and in words, a line about how they play, the record against them and Desafiar.
+
+  Portrait: the planks are a column that scrolls inside the body of the long scene, and Volver comes after them.
+  Landscape: the three planks stand side by side over the wall and Volver sits on the table, bottom left.
+
+  Props
+    onchallenge   called with the Rival that was challenged.
+    onback        back to Home.
+-->
 <script lang="ts">
   import { RIVALS, type RivalProfile } from '../../bot/bot';
   import { app } from '../../game/session.svelte';
   import { i18n } from '../../lib/i18n.svelte';
-  import Avatar from '../Avatar.svelte';
   import Btn from '../Btn.svelte';
-  import LegacyShell from './LegacyShell.svelte';
+  import Portrait from '../atoms/Portrait.svelte';
+  import Stars from '../atoms/Stars.svelte';
+  import LongScene from '../scene/LongScene.svelte';
+  import { matchCopy } from './match/copy';
 
   let { onchallenge, onback }: { onchallenge: (rival: RivalProfile) => void; onback: () => void } = $props();
 
   const t = $derived(i18n.t);
-  const stars = (n: number) => [0, 1, 2, 3, 4].map((i) => Math.max(0, Math.min(1, n - i)));
+  const copy = $derived(matchCopy());
+  const uid = $props.id();
+
+  const MAX_STARS = 5;
   const record = (id: string) => app.history.rivals[id] ?? { w: 0, l: 0 };
+  /** "1,5 de 5": the level in words, with the decimal mark of the language. */
+  const level = (stars: number) => copy.outOf(stars.toLocaleString(i18n.lang), MAX_STARS);
+  /** The hardest Rival, who gets a word of warning while there is no record against them. */
+  const toughest = RIVALS.reduce((a, b) => (b.stars > a.stars ? b : a));
 </script>
 
-<LegacyShell name="rivals">
-  <h1 class="title display silver">{t.rivals}</h1>
-  <div class="list" class:many={RIVALS.length > 3}>
-    {#each RIVALS as r}
+<LongScene label={t.rivals} bodyLabel={t.rivals} topWide={110}>
+  {#snippet wall()}
+    <h1 class="sign rv-sign at at--c" id="{uid}-title">{copy.rivalsTitle}</h1>
+    <p class="rv-plaque panel panel--chalk at at--c">{copy.rivalsOrder}</p>
+  {/snippet}
+
+  <ul class="rivals" aria-labelledby="{uid}-title">
+    {#each RIVALS as r (r.id)}
       {@const rec = record(r.id)}
-      <article class="panel rival">
-        <div class="portrait"><Avatar recipe={r.avatar} /></div>
-        <div class="who">
-          <h2 class="display creamtext">{r.name}</h2>
-          <div class="stars" aria-label="{r.stars} / 5">
-            {#each stars(r.stars) as fill}
-              <svg viewBox="0 0 24 24"
-                ><defs><clipPath id="half"><rect width="12" height="24" /></clipPath></defs><path
-                  d="M12 2l3 7 7.5.6-5.7 4.9 1.8 7.3L12 17.8 5.4 21.8l1.8-7.3L1.5 9.6 9 9z"
-                  fill={fill === 1 ? '#f3d88c' : 'none'}
-                  stroke="#f3d88c"
-                  stroke-width="1.4"
-                />{#if fill > 0 && fill < 1}<path
-                    d="M12 2l3 7 7.5.6-5.7 4.9 1.8 7.3L12 17.8 5.4 21.8l1.8-7.3L1.5 9.6 9 9z"
-                    fill="#f3d88c"
-                    clip-path="url(#half)"
-                  />{/if}</svg
-              >
-            {/each}
-            <span class="rec">{t.record(rec.w, rec.l)}</span>
-          </div>
+      <li class="rv panel">
+        <Portrait recipe={r.avatar} size="lg" />
+        <div class="rv__who">
+          <h2 class="t-h2 rv__name">{r.name}</h2>
+          <p class="rv__meta">
+            <span class="rival__nick">“{r.nick}”</span>
+            <Stars value={r.stars} max={MAX_STARS} label="{copy.levelWord} {level(r.stars)}">
+              <span class="rv__lvl">{copy.levelWord}</span> {level(r.stars)}
+            </Stars>
+          </p>
+          <p class="rv__desc">{t.rivalBlurbs[r.id]}</p>
         </div>
-        <Btn small onclick={() => onchallenge(r)}>{t.challenge}</Btn>
-      </article>
+        <div class="rv__foot">
+          <p class="rv__rec">
+            {#if rec.w + rec.l > 0}
+              <span class="sr-only">{copy.recordWith(r.name)}</span>
+              <span class="tag tag--green">{copy.won(rec.w)}</span>
+              <span class="tag tag--red">{copy.lost(rec.l)}</span>
+            {:else}
+              <span class="tag tag--plain">{copy.noMatches}</span>
+              {#if r === toughest}<span class="rv__recmsg">{copy.toughest}</span>{/if}
+            {/if}
+          </p>
+          <Btn variant="primary" label={copy.challengeWho(r.name)} onclick={() => onchallenge(r)}>{t.challenge}</Btn>
+        </div>
+      </li>
     {/each}
-  </div>
-  <Btn onclick={onback}>{t.back}</Btn>
-</LegacyShell>
+  </ul>
+  <div class="rv-back"><Btn onclick={onback}>{copy.backHome}</Btn></div>
+</LongScene>
 
 <style>
-  h1,
-  h2 {
-    margin: 0;
-    font-weight: 400;
+  /* Wall positions are art pixels in the scene frame: portrait canvas 390 x 844, landscape 720 x 450. */
+  .rv-sign {
+    --y: 120;
   }
-  .title {
-    font-size: calc(var(--u) * 7);
-    text-transform: none;
+  .rv-plaque {
+    --y: 188;
+    margin-block: 0;
+    padding: var(--s-6) var(--s-16);
     text-align: center;
-  }
-  .list > :global(*) {
-    animation: rise 0.42s var(--spring) backwards;
-  }
-  .list > :global(:nth-child(2)) {
-    animation-delay: 60ms;
-  }
-  .list > :global(:nth-child(3)) {
-    animation-delay: 120ms;
-  }
-  @keyframes rise {
-    from {
-      opacity: 0;
-      translate: 0 calc(var(--u) * 3);
-    }
+    font: 400 var(--fs-h2) / var(--lh-h2) var(--font-display);
+    color: var(--chalk);
+    background-image: none;
   }
 
-  .list {
+  .rivals {
+    list-style: none;
+    margin: 0;
+    padding: 0;
     display: flex;
     flex-direction: column;
-    gap: calc(var(--u) * 2);
+    gap: var(--s-12);
   }
-  /* With more than three rivals the list does not fit: it splits in two columns and, if it still overflows, scrolls. */
-  .list.many {
+  .rv {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    max-height: calc(var(--u) * 54);
-    overflow-y: auto;
-    padding: calc(var(--u) * 1) calc(var(--u) * 2);
-    scrollbar-color: var(--gold-dim) transparent;
-  }
-  .list.many .rival {
-    width: calc(var(--u) * 66);
-    gap: calc(var(--u) * 2);
-    padding: calc(var(--u) * 2) calc(var(--u) * 2.5);
-  }
-  .list.many .stars {
-    flex-wrap: wrap;
-  }
-  .list.many .rec {
-    flex-basis: 100%;
-    margin: calc(var(--u) * 0.4) 0 0;
-  }
-  .rival {
-    display: flex;
-    align-items: center;
-    gap: calc(var(--u) * 3);
-    width: calc(var(--u) * min(78, var(--sw) - 12));
-    padding: calc(var(--u) * 2.4) calc(var(--u) * 3.5);
-  }
-  .portrait {
-    width: calc(var(--u) * 9);
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--s-8);
+    row-gap: var(--s-6);
+    padding: var(--s-8);
+    align-items: start;
     flex: none;
   }
-  .who {
-    flex: 1;
+  .rv__who {
     min-width: 0;
   }
-  .who h2 {
-    font-size: calc(var(--u) * 3 * var(--ts));
+  .rv__who > * {
+    margin: 0;
   }
-  .stars {
+  .rv__name {
+    color: var(--c-text-strong);
+  }
+  .rv__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--s-8);
+  }
+  .rv :global(.rival__stars) {
+    flex-wrap: wrap;
+    height: auto;
+    margin: 0;
+    row-gap: 0;
+    min-height: calc(var(--px) * 24);
+  }
+  .rv :global(.rival__score) {
+    margin-left: var(--s-4);
+  }
+  .rv__desc {
+    color: var(--c-text);
+  }
+  .rv__foot {
+    grid-column: 1 / -1;
     display: flex;
     align-items: center;
-    gap: calc(var(--u) * 0.4);
-    margin-top: calc(var(--u) * 0.6);
+    justify-content: space-between;
+    gap: var(--s-8);
   }
-  .stars svg {
-    width: calc(var(--u) * 3);
-    height: calc(var(--u) * 3);
+  .rv__rec {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-6);
+    align-items: center;
+    min-width: 0;
+  }
+  .rv__recmsg {
+    color: var(--c-text);
+  }
+  .rv :global(.btn) {
+    margin: 0;
     flex: none;
+    min-width: calc(var(--px) * 120);
+    padding: 0 var(--s-12);
   }
-  .rec {
-    margin-left: calc(var(--u) * 2);
-    color: var(--gold);
-    font-size: calc(var(--u) * 2 * var(--ts));
-    white-space: nowrap;
+  .rv-back {
+    flex: none;
+    align-self: flex-start;
+    margin-top: var(--s-4);
   }
 
-  @media (orientation: portrait) {
-    .title {
-      font-size: calc(var(--u) * 9);
+  @media (orientation: landscape) {
+    .rv-sign {
+      --y: 54;
     }
-    .rival {
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: calc(var(--u) * 2.5);
+    .rv-plaque {
+      display: none;
     }
-    .portrait {
-      width: calc(var(--u) * 14);
+    /* "Nivel" is only heard here: the stars and "1,5 de 5" are all that fits beside the portrait. */
+    .rv__lvl {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
     }
-    .list.many {
-      grid-template-columns: 1fr;
-      max-height: calc(var(--u) * 108);
+    .rv__meta {
+      display: block;
     }
-    .list.many .rival {
-      width: calc(var(--u) * 80);
+    .rv :global(.rival__stars) {
+      flex-wrap: nowrap;
     }
-    .list.many .rec {
-      flex-basis: auto;
-      margin: 0 0 0 calc(var(--u) * 2);
+    /* Three planks in a row, 16 ap from the frame edges (the body already pads 12). */
+    .rivals {
+      flex-direction: row;
+      align-items: stretch;
+      margin-inline: var(--s-4);
     }
-    .who {
-      flex: 1 1 60%;
+    .rv {
+      flex: 1 1 0;
+      min-width: 0;
+      grid-template-rows: auto 1fr auto;
     }
-    .who h2 {
-      font-size: calc(var(--u) * 3.8);
+    .rv__who {
+      display: contents;
     }
-    .stars svg {
-      width: calc(var(--u) * 4.4);
-      height: calc(var(--u) * 4.4);
+    .rv__name,
+    .rv__meta {
+      grid-column: 2;
+      grid-row: 1;
     }
-    .rec {
-      font-size: calc(var(--u) * 3.2 * var(--ts));
+    .rv__name {
+      align-self: start;
+    }
+    .rv__meta {
+      margin-top: calc(var(--px) * 24);
+    }
+    .rv__desc {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+    .rv__foot {
+      grid-row: 3;
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .rv :global(.btn) {
+      min-width: 0;
+      width: 100%;
+    }
+    /* Volver sits on the table at frame (16, 372), outside the body's flow: it is placed from the panel that holds
+       the body, which starts 110 ap down the frame, so nothing clips it and the body never has to scroll for it. */
+    .rv-back {
+      position: absolute;
+      left: calc(var(--px) * 16);
+      top: calc(var(--px) * (372 - 110));
+      margin: 0;
     }
   }
 </style>

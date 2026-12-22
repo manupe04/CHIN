@@ -1,378 +1,430 @@
-<!-- Power up catalogue (old look, not migrated yet): the list and the sheet of each power up. -->
+<!--
+  Power up catalogue (design/pixel/powerups.html): the back shelf with the sign, how power ups reach the table,
+  the list, and the sheet of the chosen one (./powers/PowerDetail.svelte).
+
+  Portrait shows one thing at a time: the list, or the sheet of the power up that was picked (the shelf, the intro
+  and the list step aside). Landscape shows the list on the left and the sheet on the right, the first power up
+  open by default. Everything scrolls inside the body of LongScene; the page never does.
+
+  The search box and the kind filter are not in the mockup: they are today's behaviour, kept inside the list
+  panel until the owner decides (see the T6 report).
+
+  Props
+    onback   leave the catalogue (the "Inicio" buttons).
+-->
 <script lang="ts">
-  import { fade } from 'svelte/transition';
+  import { tick } from 'svelte';
   import { POWER_KIND, POWER_KINDS, type PowerId, type PowerKind } from '../../engine/types';
   import { searchPowers } from '../../lib/catalog';
   import { i18n } from '../../lib/i18n.svelte';
+  import Field from '../atoms/Field.svelte';
+  import Seg from '../atoms/Seg.svelte';
   import Btn from '../Btn.svelte';
   import PowerIcon from '../PowerIcon.svelte';
-  import LegacyShell from './LegacyShell.svelte';
+  import LongScene from '../scene/LongScene.svelte';
+  import { MISSING } from './powers/copy';
+  import Go from './powers/Go.svelte';
+  import KindTag from './powers/KindTag.svelte';
+  import PowerDetail from './powers/PowerDetail.svelte';
 
   let { onback }: { onback: () => void } = $props();
 
   const t = $derived(i18n.t);
+  /** Copy this screen needs and the dictionary does not have yet (see the T6 report). */
+  const extra = $derived(MISSING[i18n.lang]);
+
+  /** The sign in two tones: the first word in bone, the rest in gold. */
+  const title = $derived(t.powerUps.split(' '));
+
   let detail = $state<PowerId | null>(null);
   let query = $state('');
-  let kind = $state<PowerKind | null>(null);
-  const found = $derived(searchPowers(query, kind, (id) => i18n.power(id)));
+  let kind = $state<PowerKind | 'all'>('all');
+
+  const kinds = $derived([
+    { value: 'all' as const, label: t.allKinds },
+    ...POWER_KINDS.map((k) => ({ value: k, label: t.kinds[k] })),
+  ]);
+
+  /** What the search looks into: the name, the one-line effect and the text of the sheet as it is shown. */
+  function searchable(id: PowerId) {
+    const { name, short } = i18n.power(id);
+    const { what, when, blocks, lasts, notCovers = '' } = extra.sheets[id];
+    return { name, short, long: `${what} ${when} ${blocks} ${lasts} ${notCovers}` };
+  }
+
+  /** The matches, grouped by kind as the mockup lists them: Ataque, Defensa, Ventaja. */
+  const found = $derived(
+    searchPowers(query, kind === 'all' ? null : kind, searchable).sort(
+      (a, b) => POWER_KINDS.indexOf(POWER_KIND[a]) - POWER_KINDS.indexOf(POWER_KIND[b]),
+    ),
+  );
   /** The power up in view: the chosen one if it is still in the list, otherwise the first one left. */
   const shown = $derived(detail && found.includes(detail) ? detail : (found[0] ?? null));
+  /** The neighbours of the one in view, going round the list; none when it is alone. */
+  const around = $derived.by(() => {
+    const at = shown ? found.indexOf(shown) : -1;
+    if (at < 0 || found.length < 2) return { prev: null, next: null };
+    return { prev: found[(at - 1 + found.length) % found.length], next: found[(at + 1) % found.length] };
+  });
+
+  let root: HTMLDivElement;
+  /** Where the list was scrolled to when a sheet replaced it (portrait), to come back to the same place. */
+  let listTop = 0;
+
+  const portrait = () => window.matchMedia('(orientation: portrait)').matches;
+  /** The body of the scene: the only thing that scrolls. */
+  const scroller = () => root.closest<HTMLElement>('.long__body');
+
+  /** Opens a sheet and brings its top into view. In portrait it replaces the list, so the focus follows it. */
+  async function pick(id: PowerId) {
+    const body = scroller();
+    const tall = portrait();
+    if (tall && detail === null && body) listTop = body.scrollTop;
+    detail = id;
+    await tick();
+    if (!body) return;
+    if (tall) {
+      body.scrollTop = 0;
+      root.querySelector<HTMLElement>('.pdetail__name')?.focus({ preventScroll: true });
+      return;
+    }
+    const sheet = root.querySelector<HTMLElement>('.pw__details');
+    if (!sheet) return;
+    // The frame may be drawn scaled down: turn the distance on screen back into layout pixels.
+    const box = body.getBoundingClientRect();
+    const scale = box.height / body.offsetHeight || 1;
+    const gap = (sheet.getBoundingClientRect().top - box.top) / scale;
+    if (gap < 0 || gap > body.clientHeight / 2) body.scrollTop += gap;
+  }
+
+  /** Back from a sheet to the list (portrait), where it was, with the focus on the row that was open. */
+  async function toList() {
+    const was = detail;
+    detail = null;
+    await tick();
+    const body = scroller();
+    if (body) body.scrollTop = listTop;
+    if (was) root.querySelector<HTMLElement>(`.prow[data-id="${was}"]`)?.focus({ preventScroll: true });
+  }
 </script>
 
-<LegacyShell name="powers">
-  <h1 class="title display silver">{t.powerUps}</h1>
-  <div class="catalog" class:open={detail !== null}>
-    <div class="panel listpane">
-      <label class="search">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L21 21" /></svg>
-        <input type="search" placeholder={t.searchPower} aria-label={t.searchPower} bind:value={query} />
-      </label>
-      <div class="seg kinds" role="group" aria-label={t.kindLabel}>
-        <button class:on={kind === null} aria-pressed={kind === null} onclick={() => (kind = null)}>{t.allKinds}</button>
-        {#each POWER_KINDS as k}
-          <button class:on={kind === k} aria-pressed={kind === k} onclick={() => (kind = k)}>{t.kinds[k]}</button>
+<LongScene room={detail === null ? 188 : 0} roomWide={120} label={t.powerUps}>
+  {#snippet wall()}
+    <div class="pw__bar" class:pw__bar--open={detail !== null}>
+      <Btn onclick={onback}><Go name="go-l" class="pw__back" />{t.home}</Btn>
+      <h1 class="sign sign--xl pw__sign" aria-label={t.powerUps}>
+        {#each title as word, i (i)}{#if i > 0}{' '}{/if}<span aria-hidden="true">{word}</span>{/each}
+      </h1>
+    </div>
+  {/snippet}
+
+  <div class="pw" class:pw--open={detail !== null} bind:this={root}>
+    <section class="pw__intro panel panel--chalk" aria-labelledby="pw-intro">
+      <h2 class="panel__title" id="pw-intro">{extra.introTitle}</h2>
+      <ul class="pw__bul t-body">
+        {#each extra.intro as line (line)}
+          <li>{line}</li>
         {/each}
+      </ul>
+    </section>
+
+    <nav class="pw__list panel" aria-labelledby="pw-list">
+      <h2 class="panel__title" id="pw-list">{extra.listTitle}</h2>
+      <p class="t-body pw__hint">{extra.hint}</p>
+      <div class="pw__find">
+        <Field label={t.searchPower} bind:value={query} />
+        <Seg options={kinds} value={kind} onchange={(k) => (kind = k)} label={t.kindLabel} full />
       </div>
-      <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-      <ul class="powerlist" tabindex="0">
+      <ul class="pw__rows">
         {#each found as id (id)}
           <li>
-            <button class="prow" class:on={shown === id} aria-current={shown === id} onclick={() => (detail = id)}>
-              <span class="ic"><PowerIcon {id} /></span>
-              <span class="prowtext">
-                <strong class="display">{i18n.power(id).name}</strong>
-                <small>{i18n.power(id).short}</small>
+            <button
+              type="button"
+              class="prow"
+              class:on={shown === id}
+              data-id={id}
+              aria-current={shown === id}
+              onclick={() => pick(id)}
+            >
+              <span class="prow__icon"><PowerIcon {id} size="md" /></span>
+              <span class="prow__t">
+                <span class="prow__h">
+                  <span class="prow__name">{i18n.power(id).name}</span>
+                  <KindTag kind={POWER_KIND[id]} />
+                </span>
+                <span class="prow__fx">{i18n.power(id).short}</span>
               </span>
-              <span class="kind {POWER_KIND[id]}">{t.kinds[POWER_KIND[id]]}</span>
+              <Go name="go" class="prow__go prow__go--off" />
+              <Go name="go-on" class="prow__go prow__go--on" />
             </button>
           </li>
         {:else}
-          <li class="none">{t.noPowers}</li>
+          <li class="pw__none t-body">{t.noPowers}</li>
         {/each}
       </ul>
-    </div>
-    <div class="panel detailpane" aria-live="polite">
+    </nav>
+
+    <div class="pw__details" aria-live="polite">
       {#if shown}
-        {#key shown}
-          <div class="sheet" in:fade={{ duration: 140 }}>
-            <div class="ic big"><PowerIcon id={shown} /></div>
-            <h2 class="display creamtext">{i18n.power(shown).name}</h2>
-            <p class="kindline"><span class="kind {POWER_KIND[shown]}">{t.kinds[POWER_KIND[shown]]}</span> {t.kindHelp[POWER_KIND[shown]]}</p>
-            <p class="short">{i18n.power(shown).short}</p>
-            <p>{i18n.power(shown).long}</p>
-          </div>
-        {/key}
+        <PowerDetail id={shown} prev={around.prev} next={around.next} onpick={pick} onlist={toList} onhome={onback} />
       {:else}
-        <p class="none">{t.noPowers}</p>
+        <p class="pw__none panel t-body">{t.noPowers}</p>
       {/if}
     </div>
   </div>
-  <div class="foot">
-    <span class="tolist"><Btn onclick={() => (detail = null)}>{t.toList}</Btn></span>
-    <span class="tohome"><Btn onclick={onback}>{t.back}</Btn></span>
-  </div>
-</LegacyShell>
+</LongScene>
 
 <style>
-  h1,
-  h2,
-  p {
+  /* The band: the back shelf of the room instead of its ceiling. LongScene cuts the room from the top; the
+     mockup starts the cut 190 art pixels down in portrait (80 in landscape), so the bottles show. */
+  :global(.long:has(> .pw__bar) > .long__room) {
+    background-position: 0 calc(var(--px) * -190);
+  }
+  .pw__bar {
+    position: absolute;
+    z-index: 2;
+    left: var(--s-12);
+    right: var(--s-12);
+    top: var(--s-16);
+    display: grid;
+    grid-template-columns: minmax(auto, 1fr) auto 1fr;
+    align-items: center;
+    column-gap: var(--s-8);
+  }
+  /* Portrait, a sheet open: the shelf steps aside and the sheet brings its own two ways out. */
+  .pw__bar--open {
+    display: none;
+  }
+  .pw__bar :global(.btn) {
+    grid-column: 1;
+    justify-self: start;
     margin: 0;
-    font-weight: 400;
+    padding: 0 var(--s-12) 0 var(--s-8);
+    gap: var(--s-8);
   }
-  .title {
-    font-size: calc(var(--u) * 7);
-    text-transform: none;
-    text-align: center;
+  .pw__bar :global(.pw__back) {
+    color: var(--gold-500);
   }
-  .seg {
-    display: flex;
-    border: calc(var(--u) * 0.2) solid var(--gold-dim);
+  /* The button carries its own chevron, where the hover arrow of Btn would land. */
+  .pw__bar :global(.btn::before) {
+    content: none;
   }
-  .seg button {
-    padding: calc(var(--u) * 0.9) calc(var(--u) * 2.6);
-    font-family: var(--display);
-    letter-spacing: 0.06em;
-    color: var(--gold-dim);
+  .pw__sign {
+    grid-column: 2;
   }
-  .seg button.on {
-    background: linear-gradient(180deg, #916b32, #5a4320);
-    color: var(--gold);
-  }
-  .ic {
-    width: calc(var(--u) * 8);
-    height: calc(var(--u) * 8);
-    flex: none;
-  }
-  .ic.big {
-    width: calc(var(--u) * 22);
-    height: calc(var(--u) * 22);
+  .pw__sign span + span {
+    color: var(--gold-500);
   }
 
-  .catalog {
-    display: flex;
-    gap: calc(var(--u) * 2.4);
-    height: calc(var(--u) * 52);
+  .pw {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-16);
+    align-items: start;
   }
-  .listpane {
-    width: calc(var(--u) * 66);
-    display: flex;
-    flex-direction: column;
-    gap: calc(var(--u) * 1.4);
-    padding: calc(var(--u) * 2.4);
-    min-height: 0;
-  }
-  .search {
-    display: flex;
-    align-items: center;
-    gap: calc(var(--u) * 1.2);
-    background: #1d1b16;
-    border: calc(var(--u) * 0.2) solid var(--gold-dim);
-    padding: 0 calc(var(--u) * 1.4);
-  }
-  .search:focus-within {
-    border-color: var(--gold);
-  }
-  .search svg {
-    width: calc(var(--u) * 2.4);
-    height: calc(var(--u) * 2.4);
-    flex: none;
-    fill: none;
-    stroke: var(--gold-dim);
-    stroke-width: 2;
-    stroke-linecap: round;
-  }
-  .search input {
-    flex: 1;
+  .pw__details {
     min-width: 0;
-    font: inherit;
-    font-family: var(--text);
-    font-size: calc(var(--u) * 2.1 * var(--ts));
-    color: #efe9d6;
-    background: none;
-    border: 0;
-    outline: 0;
-    padding: calc(var(--u) * 1) 0;
-    user-select: text;
-    -webkit-user-select: text;
+    display: none;
   }
-  .search input::placeholder {
-    color: rgba(239, 233, 214, 0.5);
+  .pw--open .pw__details {
+    display: block;
   }
-  .kinds button {
-    flex: 1;
-    padding: calc(var(--u) * 0.8) calc(var(--u) * 0.6);
-    font-size: calc(var(--u) * 1.7 * var(--ts));
+  .pw--open .pw__intro,
+  .pw--open .pw__list {
+    display: none;
   }
-  .powerlist {
-    --fade: calc(var(--u) * 1.4);
+
+  /* intro board */
+  .pw__bul {
     list-style: none;
     margin: 0;
-    padding: var(--fade) calc(var(--u) * 0.8) var(--fade) 0;
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    display: flex;
-    flex-direction: column;
-    gap: calc(var(--u) * 0.8);
-    mask-image: linear-gradient(to bottom, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
-    scrollbar-width: thin;
-    scrollbar-color: var(--gold-dim) transparent;
+    padding: 0;
+    display: grid;
+    gap: var(--s-6);
+    max-width: none;
   }
+  .pw__bul li {
+    position: relative;
+    padding-left: var(--s-16);
+  }
+  .pw__bul li::before {
+    content: '';
+    position: absolute;
+    left: var(--s-3);
+    top: calc(var(--px) * 9);
+    width: var(--s-6);
+    height: var(--s-6);
+    background: var(--gold-500);
+    box-shadow: 0 var(--px) 0 0 var(--ink-0);
+  }
+
+  /* list */
+  .pw__hint {
+    margin: calc(var(--px) * -4) 0 var(--s-12);
+    color: var(--bone-100);
+  }
+  .pw__find {
+    display: grid;
+    gap: var(--s-12);
+    margin-bottom: var(--s-16);
+  }
+  .pw__find :global(.seg) {
+    margin: 0;
+  }
+  .pw__rows {
+    list-style: none;
+    margin: 0;
+    padding: 0 0 var(--s-6);
+    display: grid;
+    gap: calc(var(--px) * 10);
+  }
+  .pw__none {
+    margin: 0;
+    max-width: none;
+    color: var(--c-text);
+  }
+  /* A selectable row. Open = gold frame, gold bar on the left, filled arrow and a lighter face: more than colour. */
   .prow {
-    width: 100%;
-    display: flex;
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) var(--s-8);
     align-items: center;
-    gap: calc(var(--u) * 1.6);
-    padding: calc(var(--u) * 1) calc(var(--u) * 1.4);
+    column-gap: var(--s-12);
+    box-sizing: border-box;
+    width: 100%;
+    min-height: calc(var(--px) * 88);
+    margin: 0;
+    padding: var(--s-8) var(--s-12);
+    border: 0;
+    border-radius: 0;
+    appearance: none;
+    font: inherit;
     text-align: left;
-    color: var(--cream);
-    border: calc(var(--u) * 0.2) solid transparent;
-    transition: background 0.15s;
+    cursor: pointer;
+    color: var(--c-text);
+    background-color: var(--wall-900);
+    -webkit-tap-highlight-color: transparent;
+    --ol-c: var(--ink-0);
+    box-shadow:
+      var(--pix-outline),
+      inset 0 var(--px) 0 0 var(--wall-700),
+      0 calc(var(--px) * 3) 0 0 var(--ink-0);
   }
-  .prow .ic {
-    width: calc(var(--u) * 6);
-    height: calc(var(--u) * 6);
+  .prow__icon {
+    display: block;
   }
-  .prow.on {
-    background: rgba(243, 216, 140, 0.1);
-    border-color: var(--gold-dim);
+  .prow__t {
+    display: grid;
+    gap: var(--s-4);
+    min-width: 0;
+  }
+  .prow__h {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    column-gap: var(--s-8);
+    row-gap: var(--s-2);
+  }
+  .prow__name {
+    font: 400 var(--fs-h2) / var(--lh-h2) var(--font-display);
+    color: var(--gold-100);
+  }
+  .prow__fx {
+    font: 400 var(--fs-body) / var(--lh-body) var(--font-text);
+    color: var(--bone-200);
+  }
+  .prow :global(.prow__go) {
+    grid-area: 1 / 3;
+    justify-self: end;
+    color: var(--bone-400);
+  }
+  .prow :global(.prow__go--on) {
+    display: none;
+    color: var(--gold-500);
+  }
+  .prow:focus-visible :global(.prow__go--off) {
+    display: none;
+  }
+  .prow:focus-visible :global(.prow__go--on) {
+    display: block;
   }
   @media (hover: hover) {
     .prow:hover {
-      background: rgba(243, 216, 140, 0.07);
+      background-color: var(--wall-800);
+    }
+    .prow:hover .prow__name {
+      color: var(--bone-100);
+    }
+    .prow:hover :global(.prow__go--off) {
+      display: none;
+    }
+    .prow:hover :global(.prow__go--on) {
+      display: block;
     }
   }
-  .prowtext {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: calc(var(--u) * 0.3);
+  .prow:focus-visible {
+    outline: var(--s-2) solid var(--c-focus);
+    outline-offset: var(--s-4);
   }
-  .prowtext strong {
-    font-size: calc(var(--u) * 2 * var(--ts));
-    font-weight: 400;
-  }
-  .prowtext small {
-    font-size: calc(var(--u) * 1.6 * var(--ts));
-    color: rgba(239, 233, 214, 0.75);
-  }
-  /* The kind is told by the shape of the border as well as by the colour. */
-  .kind {
-    flex: none;
-    font-family: var(--display);
-    font-size: calc(var(--u) * 1.3 * var(--ts));
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    padding: calc(var(--u) * 0.4) calc(var(--u) * 1);
-    color: var(--gold);
-    border: calc(var(--u) * 0.2) solid var(--gold-dim);
-  }
-  .kind.ataque {
-    color: #f0a3ac;
-    border-color: var(--red);
-  }
-  .kind.defensa {
-    color: #a9cfe0;
-    border-color: #6f9fb5;
-    border-radius: calc(var(--u) * 2);
-  }
-  .kind.ventaja {
-    color: #a8e0b9;
-    border-color: var(--green);
-    border-style: double;
-    border-width: calc(var(--u) * 0.5);
-  }
-  .none {
-    margin: auto;
-    padding: calc(var(--u) * 3);
-    text-align: center;
-    color: rgba(239, 233, 214, 0.8);
-  }
-  .detailpane {
-    width: calc(var(--u) * 54);
-    display: flex;
-    padding: calc(var(--u) * 3) calc(var(--u) * 4);
-    min-height: 0;
-    overflow-y: auto;
-    scrollbar-width: thin;
-    scrollbar-color: var(--gold-dim) transparent;
-  }
-  .sheet {
-    margin: auto;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: calc(var(--u) * 1.4);
-    text-align: center;
-    line-height: 1.45;
-    font-size: calc(var(--u) * 1.9 * var(--ts));
-  }
-  /* With larger text the drawing gives way, so the sheet still fits whole. */
-  .sheet .ic.big {
-    width: calc(var(--u) * (15 - (var(--ts) - 1) * 30));
-    height: calc(var(--u) * (15 - (var(--ts) - 1) * 30));
-  }
-  .sheet h2 {
-    font-size: calc(var(--u) * 3 * var(--ts));
-  }
-  .kindline {
-    display: flex;
-    align-items: center;
-    gap: calc(var(--u) * 1.2);
-    color: rgba(239, 233, 214, 0.8);
-  }
-  .sheet .short {
-    color: var(--gold);
-    font-size: calc(var(--u) * 2.1 * var(--ts));
-  }
-  .foot {
-    display: flex;
-    gap: calc(var(--u) * 2);
-  }
-  /* Hidden without `display: none`, as before. */
-  .tolist {
-    position: absolute;
-    visibility: hidden;
+  .prow:active {
+    transform: translateY(var(--s-3));
+    box-shadow:
+      var(--pix-outline),
+      inset 0 var(--px) 0 0 var(--wall-700),
+      0 var(--px) 0 0 var(--ink-0);
   }
 
-  @media (orientation: portrait) {
-    .title {
-      font-size: calc(var(--u) * 9);
+  @media (orientation: landscape) {
+    :global(.long:has(> .pw__bar) > .long__room) {
+      background-position: 0 calc(var(--px) * -80);
     }
-    .ic {
-      width: calc(var(--u) * 13);
-      height: calc(var(--u) * 13);
+    .pw__bar,
+    .pw__bar--open {
+      display: grid;
+      left: var(--s-24);
+      right: var(--s-24);
+      top: var(--s-6);
     }
-    /* In portrait one thing at a time: the list, or the sheet of the chosen power up. */
-    .catalog {
-      height: calc(var(--u) * 104);
+    /* The list on the left, the intro and the sheet on the right; both are always there. */
+    .pw {
+      grid-template-columns: calc(var(--px) * 332) minmax(0, 1fr);
+      grid-template-areas:
+        'list intro'
+        'list details';
     }
-    .listpane,
-    .detailpane {
-      width: calc(var(--u) * 82);
+    .pw__list,
+    .pw--open .pw__list {
+      display: block;
+      grid-area: list;
     }
-    .catalog:not(.open) .detailpane,
-    .catalog.open .listpane {
-      display: none;
+    .pw__intro,
+    .pw--open .pw__intro {
+      display: block;
+      grid-area: intro;
     }
-    .catalog.open + .foot .tolist {
-      position: static;
-      visibility: visible;
+    .pw__details {
+      display: block;
+      grid-area: details;
     }
-    .catalog.open + .foot .tohome {
-      position: absolute;
-      visibility: hidden;
-    }
-    .search input {
-      font-size: calc(var(--u) * 3.6);
-    }
-    .search svg {
-      width: calc(var(--u) * 4);
-      height: calc(var(--u) * 4);
-    }
-    .kinds button {
-      font-size: calc(var(--u) * 2.8 * var(--ts));
-      padding: calc(var(--u) * 1.6) calc(var(--u) * 0.4);
-    }
-    .prow .ic {
-      width: calc(var(--u) * 11);
-      height: calc(var(--u) * 11);
-    }
+    /* The open row is marked only here: in portrait the list never shows beside a sheet. */
     .prow.on {
-      background: none;
-      border-color: transparent;
+      background-color: var(--wall-800);
+      box-shadow:
+        var(--pix-outline),
+        0 0 0 var(--s-3) var(--gold-500),
+        inset var(--s-6) 0 0 0 var(--gold-500),
+        inset 0 var(--px) 0 0 var(--wall-700),
+        0 calc(var(--px) * 6) 0 0 var(--ink-0);
     }
-    .prowtext strong {
-      font-size: calc(var(--u) * 3.6);
+    .prow.on .prow__name {
+      color: var(--bone-100);
     }
-    .prowtext small {
-      font-size: calc(var(--u) * 2.9 * var(--ts));
-    }
-    .prow .kind {
+    .prow.on :global(.prow__go--off) {
       display: none;
     }
-    .none {
-      font-size: calc(var(--u) * 3.4);
-    }
-    .kind {
-      font-size: calc(var(--u) * 2.4 * var(--ts));
-    }
-    .sheet {
-      font-size: calc(var(--u) * 3.5);
-      gap: calc(var(--u) * 2.6);
-    }
-    .sheet .ic.big {
-      width: calc(var(--u) * 30);
-      height: calc(var(--u) * 30);
-    }
-    .sheet h2 {
-      font-size: calc(var(--u) * 5.4);
-    }
-    .sheet .short {
-      font-size: calc(var(--u) * 3.8);
+    .prow.on :global(.prow__go--on) {
+      display: block;
     }
   }
 </style>

@@ -1,0 +1,53 @@
+/*
+ * Text size: the "Grande" choice in Ajustes, app-wide, for every screen that lives in a scene (`.px`).
+ *
+ * The saved size reaches the page as `--ts` on <html> (src/lib/look.ts: 1 for Normal, more than 1 for the larger
+ * steps). Pixel type only exists at whole multiples of its grid, so the size is not multiplied by `--ts`: it is
+ * turned into a step, `--ts-step` (0 = Normal, 1 = Grande), and Grande moves the type tokens one rung up, exactly
+ * like `.t-grande` in design/pixel/settings.html:
+ *
+ *   body text   1T -> 2T   (--fs-body / --lh-body take the lead values)
+ *   labels      1U -> 2U   (--fs-h2 / --lh-h2 take the h1 values: buttons, inputs, segmented controls, panel titles)
+ *   controls    one height up (--h-ctl: 48 -> 72 ap in portrait, 36 -> 48 ap in landscape)
+ *
+ * Headings, signs, cards, avatars, power up icons and every position stay as they are: the canvas, the density
+ * and the fit rule do not change, so the page still never scrolls. What grows is what is sized with those tokens.
+ *
+ * For screen authors:
+ *   - `--ts-step` is a plain number (0 or 1): use it in calc() to make room, for example
+ *     `--y: calc(500 + 80 * var(--ts-step))`.
+ *   - `.ts-keep` on an element pins the Normal tokens for it and its content, for a line that has no room to grow
+ *     on a fixed canvas.
+ */
+:root {
+  --ts-step: 0;
+}
+/* round() turns 1 / 1.12 / 1.25 into 1 / 2 / 2. Without it the size stays Normal. */
+@supports (width: round(up, 1px, 1px)) {
+  :root {
+    --ts-step: calc(round(up, var(--ts, 1), 1) - 1);
+  }
+}
+
+.px {
+  --fs-body: calc(var(--type-t) * (1 + var(--ts-step)));
+  --lh-body: calc(var(--px) * 24 * (1 + var(--ts-step)));
+  --fs-h2: calc(var(--type-u) * (1 + var(--ts-step)));
+  --lh-h2: calc(var(--px) * (24 + 16 * var(--ts-step)));
+  --h-ctl: calc(var(--px) * (48 + 24 * var(--ts-step)));
+}
+.px .ts-keep {
+  --fs-body: var(--type-t);
+  --lh-body: calc(var(--px) * 24);
+  --fs-h2: var(--type-u);
+  --lh-h2: calc(var(--px) * 24);
+  --h-ctl: calc(var(--px) * 48);
+}
+@media (orientation: landscape) {
+  .px {
+    --h-ctl: calc(var(--px) * (36 + 12 * var(--ts-step)));
+  }
+  .px .ts-keep {
+    --h-ctl: calc(var(--px) * 36);
+  }
+}

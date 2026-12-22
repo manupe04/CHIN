@@ -1,57 +1,211 @@
+<!--
+  Customize (design/pixel/customize.html): the name and the portrait of the person playing. A preview with the
+  name field, Sorprendeme and Deshacer; the choice between a built Avatar and an own picture; and, for a built
+  Avatar, six rows of tiles (Piel, Peinado, Tinte, Sombrero, Accesorio, Fondo), each tile a small portrait with
+  that piece on. Every choice applies and is saved at once: there is nothing to confirm.
+
+  It is the content of the customization screen (src/ui/screens/Custom.svelte), which gives it the scene and the
+  scrolling body. It takes no props: it reads and writes the saved settings (`app`).
+
+  Behaviour
+    name      saved on leaving the field. An empty name is not saved: the one before stays and the field says so.
+    tiles     one radio group per piece: Tab reaches the chosen tile, the arrow keys choose a neighbour.
+    Fondo     choosing a backdrop drops the recipe's own cloth colour, so the shirt follows the backdrop.
+    Deshacer  goes back to the Avatar from before the last Sorprendeme; disabled until there is one.
+    picture   "Usar mi foto" shows the picture panel; the built Avatar is kept and comes back with "Armar Avatar".
+-->
 <script lang="ts">
-  import { BACKDROPS, EXTRAS, HAIRS, HAIR_COLORS, HATS, SKINS, randomAvatar, type AvatarRecipe } from '../avatar/avatar';
+  import {
+    BACKDROPS,
+    EXTRAS,
+    HAIRS,
+    HAIR_COLORS,
+    HATS,
+    SKINS,
+    avatarSvg,
+    randomAvatar,
+    type AvatarRecipe,
+    type Portrait as PortraitRecipe,
+  } from '../avatar/avatar';
   import { app } from '../game/session.svelte';
   import { i18n } from '../lib/i18n.svelte';
-  import { SIZES } from '../lib/look';
   import { fileToPhoto } from '../lib/photo';
-  import Avatar from './Avatar.svelte';
   import Btn from './Btn.svelte';
-  import Card from './Card.svelte';
+  import Icon from './atoms/Icon.svelte';
+  import Panel from './atoms/Panel.svelte';
+  import Portrait from './atoms/Portrait.svelte';
+  import Seg from './atoms/Seg.svelte';
+  import Group from './screens/options/Group.svelte';
+  import { DIE } from './screens/options/glyphs';
 
   const t = $derived(i18n.t);
-  const look = $derived(app.settings.look);
-  let photoError = $state(false);
-  let picker: HTMLInputElement | undefined = $state();
-  let rolls = 0;
 
+  /** Copy this screen needs and the dictionary does not have yet (see the T5 report). */
+  const MISSING = {
+    es: {
+      preview: 'Vista previa',
+      name: 'Nombre',
+      nameCount: (n: number, max: number) => `${n} de ${max}`,
+      nameMax: (max: number) => `Hasta ${max} letras`,
+      nameEmpty: 'Falta el nombre. Escribí al menos una letra.',
+      undo: 'Deshacer',
+      autosave: 'Los cambios se guardan solos.',
+      portrait: 'Tu retrato',
+      build: 'Armar Avatar',
+      usePhoto: 'Usar mi foto',
+      pieces: 'Piezas del Avatar',
+      tone: (n: number) => `Tono ${n}`,
+      hairColors: ['Negro', 'Castaño', 'Colorado', 'Rubio', 'Canoso', 'Bordó'],
+      backdrops: ['Pared', 'Vino', 'Verde botella', 'Azul sifón', 'Mostaza', 'Pizarra'],
+      yourFile: 'Tu archivo',
+      inGame: 'En el juego',
+      yourFileAlt: 'Tu imagen, tal como la elegiste',
+      inGameAlt: 'Tu imagen reducida a 32 por 32 píxeles',
+      photoHow: 'Se recorta al centro y se achica a 32 × 32 píxeles, igual que un Avatar armado.',
+      photoNone: 'Todavía no elegiste una imagen. Mientras tanto se ve tu Avatar armado.',
+      chooseOther: 'Elegir otra imagen',
+      photoSwitch:
+        'El cambio de retrato se aplica al toque. Tu Avatar armado queda guardado: tocá Armar Avatar y vuelve como estaba.',
+    },
+    en: {
+      preview: 'Preview',
+      name: 'Name',
+      nameCount: (n: number, max: number) => `${n} of ${max}`,
+      nameMax: (max: number) => `Up to ${max} letters`,
+      nameEmpty: 'The name is missing. Type at least one letter.',
+      undo: 'Undo',
+      autosave: 'Changes are saved on their own.',
+      portrait: 'Your portrait',
+      build: 'Build Avatar',
+      usePhoto: 'Use my picture',
+      pieces: 'Avatar pieces',
+      tone: (n: number) => `Tone ${n}`,
+      hairColors: ['Black', 'Brown', 'Ginger', 'Blond', 'Grey', 'Burgundy'],
+      backdrops: ['Wall', 'Wine', 'Bottle green', 'Siphon blue', 'Mustard', 'Slate'],
+      yourFile: 'Your file',
+      inGame: 'In the game',
+      yourFileAlt: 'Your picture, as you chose it',
+      inGameAlt: 'Your picture reduced to 32 by 32 pixels',
+      photoHow: 'It is cropped to the centre and reduced to 32 × 32 pixels, like a built Avatar.',
+      photoNone: 'You have not chosen a picture yet. Meanwhile your built Avatar is shown.',
+      chooseOther: 'Choose another picture',
+      photoSwitch:
+        'The portrait changes right away. Your built Avatar is kept: press Build Avatar and it comes back as it was.',
+    },
+  };
+  const extra = $derived(MISSING[i18n.lang]);
+
+  const NAME_MAX = 16;
+  const id = $props.id();
+  /** With the text size Grande the preview stops following the scroll: it would cover most of the body. */
+  const grande = $derived(app.settings.look.text > 0);
+
+  // ---- name: typed into a draft, saved on leaving the field ----
+  let draft = $state(app.settings.name);
+  let nameError = $state(false);
+  function commitName() {
+    if (!draft.trim()) {
+      nameError = true;
+      return;
+    }
+    nameError = false;
+    app.settings.name = draft;
+    app.save();
+  }
+
+  // ---- built Avatar ----
   type Part = keyof AvatarRecipe;
-  /** Cada parte del retrato: cuántas opciones tiene, cuál está puesta y cómo se llama. */
-  const parts = $derived.by(() => {
-    const a = app.settings.avatar;
-    const named = <T extends string>(part: Part, list: readonly T[], names: Record<T, string>) => ({
-      part,
-      count: list.length,
-      index: list.indexOf(a[part] as T),
-      label: names[a[part] as T],
-      swatch: null as string | null,
-    });
-    const numbered = (part: Part, list: [string, string][]) => ({
-      part,
-      count: list.length,
-      index: a[part] as number,
-      label: `${(a[part] as number) + 1} / ${list.length}`,
-      swatch: list[a[part] as number][0],
-    });
+  type Choice = string | number;
+  interface Tile {
+    value: Choice;
+    name: string;
+    /** The cropped portrait with this piece on, or nothing for "Ninguno", which is shown as a word. */
+    art: string | null;
+  }
+  /** What each row shows of the 32 x 32 portrait: a 24 x 24 window, drawn at 2 art pixels per pixel. */
+  const CROP: Record<Part, string> = {
+    skin: '4 2 24 24',
+    hair: '4 0 24 24',
+    hairColor: '4 2 24 24',
+    hat: '4 0 24 24',
+    extra: '4 6 24 24',
+    bg: '4 8 24 24',
+  };
+
+  /** One row per piece, every tile drawn on the Avatar as it is now. */
+  const rows = $derived.by(() => {
+    const avatar = $state.snapshot(app.settings.avatar) as PortraitRecipe;
+    const row = (part: Part, values: readonly Choice[], names: readonly string[]) => {
+      const tiles: Tile[] = values.map((value, i) => {
+        const recipe = { ...avatar, [part]: value } as PortraitRecipe;
+        // A backdrop tile shows the shirt that comes with that backdrop, which is what choosing it gives.
+        if (part === 'bg') delete recipe.cloth;
+        const art = value === 'ninguno' ? null : avatarSvg(recipe).replace('viewBox="0 0 32 32"', `viewBox="${CROP[part]}"`);
+        return { value, name: names[i], art };
+      });
+      const at = Math.max(0, values.indexOf(avatar[part]));
+      return { part, tiles, at };
+    };
+    const count = (list: readonly unknown[]) => list.map((_, i) => i);
     return [
-      numbered('skin', SKINS),
-      named('hair', HAIRS, t.hairs),
-      numbered('hairColor', HAIR_COLORS),
-      named('hat', HATS, t.hats),
-      named('extra', EXTRAS, t.extras),
-      numbered('bg', BACKDROPS),
+      row('skin', count(SKINS), SKINS.map((_, i) => extra.tone(i + 1))),
+      row('hair', HAIRS, HAIRS.map((h) => t.hairs[h])),
+      row('hairColor', count(HAIR_COLORS), extra.hairColors),
+      row('hat', HATS, HATS.map((h) => t.hats[h])),
+      row('extra', EXTRAS, EXTRAS.map((e) => t.extras[e])),
+      row('bg', count(BACKDROPS), extra.backdrops),
     ];
   });
 
-  function step(part: Part, count: number, index: number, by: number) {
-    const next = (index + by + count) % count;
-    const lists = { hair: HAIRS, hat: HATS, extra: EXTRAS } as const;
-    const a = app.settings.avatar as unknown as Record<Part, string | number>;
-    a[part] = part in lists ? lists[part as keyof typeof lists][next] : next;
+  function choose(part: Part, value: Choice) {
+    const avatar = app.settings.avatar as unknown as Record<string, Choice | undefined>;
+    if (avatar[part] === value) return;
+    avatar[part] = value;
+    // The shirt follows the backdrop unless the recipe says otherwise; a chosen backdrop takes that say away.
+    if (part === 'bg') delete avatar.cloth;
     app.save();
   }
+  /** Arrow keys choose the neighbour and move the focus with it, like native radios (and like Seg). */
+  function onTileKey(e: KeyboardEvent, part: Part, tiles: Tile[], at: number) {
+    const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const next = (at + step + tiles.length) % tiles.length;
+    choose(part, tiles[next].value);
+    (e.currentTarget as HTMLElement).querySelectorAll<HTMLButtonElement>('.tile')[next]?.focus();
+  }
+
+  /** The Avatar from before the last Sorprendeme, while it can still be taken back. */
+  let before = $state.raw<PortraitRecipe | null>(null);
+  let rolls = 0;
   function surprise() {
+    before = $state.snapshot(app.settings.avatar) as PortraitRecipe;
     app.settings.avatar = randomAvatar(`${Date.now()}-${rolls++}`);
     app.save();
+  }
+  function undo() {
+    if (!before) return;
+    app.settings.avatar = before;
+    before = null;
+    app.save();
+  }
+
+  // ---- own picture ----
+  let mode = $state<'build' | 'photo'>(app.photo ? 'photo' : 'build');
+  /** The picture set aside while the built Avatar is showing, so going back to "Usar mi foto" brings it back. */
+  let kept: string | null = null;
+  let photoError = $state(false);
+  let picker: HTMLInputElement | undefined = $state();
+
+  function setMode(next: 'build' | 'photo') {
+    mode = next;
+    photoError = false;
+    if (next === 'build' && app.photo) {
+      kept = app.photo;
+      app.setPhoto(null);
+    } else if (next === 'photo' && !app.photo && kept) {
+      if (app.setPhoto(kept)) kept = null;
+    }
   }
   async function pick(e: Event) {
     const input = e.currentTarget as HTMLInputElement;
@@ -64,115 +218,209 @@
       photoError = true;
     }
   }
-  function set<K extends keyof typeof look>(key: K, value: (typeof look)[K]) {
-    app.settings.look[key] = value;
-    app.save();
+  function removePhoto() {
+    kept = null;
+    photoError = false;
+    app.setPhoto(null);
   }
 </script>
 
-<div class="customize">
-  <section class="panel profile">
-    <h2 class="display creamtext">{t.profile}</h2>
-    <div class="me">
-      <div class="portrait"><Avatar recipe={app.settings.avatar} photo={app.photo} title={app.name} /></div>
-      <input type="text" maxlength="16" placeholder={t.guest} aria-label={t.yourName} bind:value={app.settings.name} onchange={() => app.save()} />
-      <input class="file" type="file" accept="image/*" bind:this={picker} onchange={pick} tabindex="-1" aria-hidden="true" />
-      {#if app.photo}
-        <Btn small onclick={() => app.setPhoto(null)}>{t.removePhoto}</Btn>
-      {:else}
-        <Btn small onclick={() => picker?.click()}>{t.uploadPhoto}</Btn>
-      {/if}
-      <p class="note" class:bad={photoError} role={photoError ? 'alert' : undefined}>{photoError ? t.photoError : app.photo ? t.photoOn : t.photoNote}</p>
-    </div>
-    <div class="parts" class:off={!!app.photo}>
-      {#each parts as p (p.part)}
-        <div class="part">
-          <span class="display">{t.avatarParts[p.part]}</span>
-          <button aria-label="{t.prev}: {t.avatarParts[p.part]}" disabled={!!app.photo} onclick={() => step(p.part, p.count, p.index, -1)}>‹</button>
-          <output>
-            {#if p.swatch}<i style:background={p.swatch}></i>{/if}{p.label}
-          </output>
-          <button aria-label="{t.next}: {t.avatarParts[p.part]}" disabled={!!app.photo} onclick={() => step(p.part, p.count, p.index, 1)}>›</button>
+<div class="cz" class:cz--grande={grande}>
+  <aside class="cz__side" aria-label={extra.preview}>
+    <div class="preview">
+      <Portrait recipe={app.settings.avatar} photo={app.photo} title={app.name} size="hero" />
+      <div class="preview__fields">
+        <div>
+          <div class="field__row">
+            <label class="field__label" for="{id}-name">{extra.name}</label>
+            <span class="field__count" aria-hidden="true">{extra.nameCount(draft.length, NAME_MAX)}</span>
+          </div>
+          <input
+            class="input"
+            id="{id}-name"
+            type="text"
+            maxlength={NAME_MAX}
+            placeholder={t.guest}
+            autocomplete="nickname"
+            spellcheck="false"
+            aria-invalid={nameError ? 'true' : undefined}
+            aria-describedby="{id}-name-max{nameError ? ` ${id}-name-error` : ''}"
+            bind:value={draft}
+            onchange={commitName}
+          />
+          <span class="sr-only" id="{id}-name-max">{extra.nameMax(NAME_MAX)}</span>
+          {#if nameError}
+            <p class="field__hint field__hint--error" id="{id}-name-error" role="alert">{extra.nameEmpty}</p>
+          {/if}
         </div>
-      {/each}
-      <div class="roll"><Btn small disabled={!!app.photo} onclick={surprise}>{t.surprise}</Btn></div>
+        <div class="preview__acts">
+          <Btn disabled={mode === 'photo'} onclick={surprise}>
+            <svg class="ico ico--sq" viewBox={DIE.box} aria-hidden="true" focusable="false">{@html DIE.body}</svg>{t.surprise}
+          </Btn>
+          <Btn disabled={mode === 'photo' || !before} onclick={undo}>{extra.undo}</Btn>
+        </div>
+      </div>
+      <p class="preview__note">{extra.autosave}</p>
     </div>
-  </section>
+  </aside>
 
-  <section class="panel looks">
-    <h2 class="display creamtext">{t.appearance}</h2>
-    <div class="opts">
-      <div class="opt">
-        <span class="display">{t.textSize}</span>
-        <div class="seg" role="group" aria-label={t.textSize}>
-          {#each SIZES as n}
-            <button class:on={look.text === n} aria-pressed={look.text === n} onclick={() => set('text', n)}>{t.sizes[n]}</button>
-          {/each}
-        </div>
-      </div>
-      <div class="opt">
-        <span class="display">{t.noColor}</span>
-        <div class="seg" role="group" aria-label={t.noColor}>
-          <button class:on={look.noColor} aria-pressed={look.noColor} onclick={() => set('noColor', true)}>{t.on}</button>
-          <button class:on={!look.noColor} aria-pressed={!look.noColor} onclick={() => set('noColor', false)}>{t.off}</button>
-        </div>
-      </div>
-      <p class="note">{t.noColorHint}</p>
+  <div class="cz__main">
+    <div class="mode">
+      <Group label={extra.portrait} id="{id}-mode">
+        <Seg
+          full
+          labelledby="{id}-mode"
+          options={[
+            { value: 'build', label: extra.build },
+            { value: 'photo', label: extra.usePhoto },
+          ]}
+          value={mode}
+          onchange={setMode}
+        />
+      </Group>
     </div>
-    <!-- Muestra en vivo: un pedazo de mesa y dos cartas. -->
-    <div class="sample" aria-hidden="true">
-      <div class="c"><Card card={{ id: -1, v: 7, s: 'oro' }} /></div>
-      <div class="c"><Card card={{ id: -2, v: 12, s: 'espada' }} /></div>
-    </div>
-  </section>
+
+    <input class="file" type="file" accept="image/*" bind:this={picker} onchange={pick} tabindex="-1" aria-hidden="true" />
+
+    {#if mode === 'build'}
+      <Panel class="cats" label={extra.pieces}>
+        {#each rows as row (row.part)}
+          {@const label = t.avatarParts[row.part]}
+          <Group {label} id="{id}-{row.part}" value={row.tiles[row.at].name}>
+            <!-- svelte-ignore a11y_interactive_supports_focus -->
+            <div
+              class="tiles"
+              role="radiogroup"
+              aria-labelledby="{id}-{row.part}"
+              onkeydown={(e) => onTileKey(e, row.part, row.tiles, row.at)}
+            >
+              {#each row.tiles as tile, i (tile.value)}
+                <button
+                  type="button"
+                  class="tile"
+                  role="radio"
+                  aria-checked={i === row.at}
+                  aria-label="{label}: {tile.name}"
+                  tabindex={i === row.at ? 0 : -1}
+                  onclick={() => choose(row.part, tile.value)}
+                >
+                  <span class="tile__art">
+                    {#if tile.art}{@html tile.art}{:else}<span class="tile__none ts-keep">{tile.name}</span>{/if}
+                  </span>
+                  <Icon name="i-ok" class="tile__ok" />
+                </button>
+              {/each}
+            </div>
+          </Group>
+        {/each}
+      </Panel>
+    {:else}
+      <Panel class="photo">
+        {#if app.photo}
+          <div class="photo__pair">
+            <figure>
+              <img class="photo__src" src={app.photo} alt={extra.yourFileAlt} />
+              <figcaption>{extra.yourFile}</figcaption>
+            </figure>
+            <Icon name="i-chevron" class="photo__to" />
+            <figure>
+              <Portrait recipe={app.settings.avatar} photo={app.photo} title={extra.inGameAlt} size="hero" />
+              <figcaption>{extra.inGame}</figcaption>
+            </figure>
+          </div>
+        {:else}
+          <p>{extra.photoNone}</p>
+        {/if}
+        <p>{extra.photoHow}</p>
+        <p class="keep"><Icon name="i-info" /><span>{t.photoNote}</span></p>
+        {#if photoError}
+          <p class="err" role="alert"><Icon name="i-error" /><span>{t.photoError}</span></p>
+        {/if}
+        <div class="photo__btns">
+          <Btn onclick={() => picker?.click()}>{app.photo ? extra.chooseOther : t.uploadPhoto}</Btn>
+          <Btn disabled={!app.photo} onclick={removePhoto}>{t.removePhoto}</Btn>
+        </div>
+        <p>{extra.photoSwitch}</p>
+      </Panel>
+    {/if}
+  </div>
 </div>
 
 <style>
-  .customize {
-    display: flex;
-    gap: calc(var(--u) * 2.6);
-    align-items: stretch;
-  }
-  .panel {
-    padding: calc(var(--u) * 3.2) calc(var(--u) * 3.4);
-    display: grid;
-    gap: calc(var(--u) * 2.2) calc(var(--u) * 3.4);
-  }
-  h2 {
-    grid-column: 1 / -1;
-    font-size: calc(var(--u) * 2.6 * var(--ts));
-    text-align: center;
-    margin: 0;
-  }
-  .profile {
-    grid-template-columns: auto 1fr;
-    align-items: center;
-  }
-  .me {
+  /* Sizes are art pixels. Portrait: the preview is a wooden bar across the body that stays in view while the
+     pieces scroll under it. Landscape: preview card on the left, pieces on the right. */
+  .cz {
+    flex: none;
     display: flex;
     flex-direction: column;
+    gap: var(--s-8);
+  }
+  .cz__side {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    margin-inline: calc(var(--px) * -12);
+  }
+  .cz--grande .cz__side {
+    position: static;
+  }
+  .preview {
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: calc(var(--u) * 1.8);
-    width: calc(var(--u) * 20);
+    gap: var(--s-12);
+    padding: var(--s-12) var(--s-8) var(--s-12) var(--s-12);
+    background-color: var(--wood-700);
+    background-image: repeating-linear-gradient(0deg, transparent 0 calc(var(--px) * 11), rgba(26, 16, 12, 0.28) 0 calc(var(--px) * 12));
+    box-shadow:
+      inset 0 var(--px) 0 0 var(--wood-500),
+      inset 0 calc(var(--px) * -2) 0 0 var(--wood-900),
+      0 calc(var(--px) * 4) 0 0 var(--ink-0);
   }
-  /* El botón ocupa el ancho de la columna: así no pisa lo que tiene al lado. */
-  .profile .me :global(.btn.small) {
-    width: 100%;
+  .preview__fields {
+    flex: 1 1 0;
+    min-width: 0;
+    display: grid;
+    gap: var(--s-8);
+    align-content: center;
+    padding-right: var(--s-4);
   }
-  .portrait {
-    width: calc(var(--u) * 14);
+  .field__row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--s-8);
+    margin-bottom: var(--s-4);
   }
-  input[type='text'] {
-    font: inherit;
-    font-family: var(--text);
+  .field__row .field__label {
+    margin: 0;
+  }
+  .field__count {
+    font: 400 var(--fs-body) / var(--lh-h2) var(--font-text);
+    color: var(--bone-200);
+    white-space: nowrap;
+  }
+  .preview__acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-8);
+  }
+  .preview__acts :global(.btn) {
+    flex: 1 1 auto;
+    margin: 0 0 calc(var(--px) * 4);
+    padding-inline: var(--s-8);
+  }
+  .preview__note {
+    flex: 0 0 100%;
+    margin: 0;
     text-align: center;
-    color: #efe9d6;
-    background: #1d1b16;
-    border: calc(var(--u) * 0.2) solid var(--gold-dim);
-    padding: calc(var(--u) * 0.8) calc(var(--u) * 1);
-    width: 100%;
-    user-select: text;
-    -webkit-user-select: text;
+    font: 400 var(--fs-body) / var(--lh-body) var(--font-text);
+    color: var(--bone-100);
+  }
+
+  .mode {
+    padding: var(--s-8) 0 var(--s-4);
   }
   .file {
     position: absolute;
@@ -181,211 +429,219 @@
     opacity: 0;
     pointer-events: none;
   }
-  .note {
-    margin: 0;
-    font-size: calc(var(--u) * 1.5 * var(--ts));
-    line-height: 1.3;
-    text-align: center;
-    color: rgba(239, 233, 214, 0.75);
-    /* La nota se acomoda al ancho de su columna, no lo estira. */
-    width: 0;
-    min-width: 100%;
+
+  /* The pieces. Six tiles of 54 ap need 344 ap with 4 ap between them: the panel reaches 4 ap into the body's
+     side padding so they fit a phone even next to a scrollbar. */
+  .cz__main :global(.cats) {
+    margin: 0 calc(var(--px) * -4);
+    padding: var(--s-8);
   }
-  .note.bad {
-    color: #f0a3ac;
-  }
-  /* Una sola grilla para todas las filas: cada columna toma el ancho de su contenido más largo. */
-  .parts {
+  .tiles {
     display: grid;
-    grid-template-columns: auto auto minmax(calc(var(--u) * 9), auto) auto;
-    align-items: center;
-    gap: calc(var(--u) * 1.5) calc(var(--u) * 1);
-    color: var(--gold);
-    font-size: calc(var(--u) * 1.8 * var(--ts));
-  }
-  .parts.off {
-    opacity: 0.4;
-  }
-  .part {
-    display: contents;
-  }
-  .part > span {
-    padding-right: calc(var(--u) * 1);
-  }
-  .part button {
-    width: calc(var(--u) * 4);
-    height: calc(var(--u) * 4);
-    font-size: calc(var(--u) * 3);
-    line-height: 1;
-    color: var(--gold);
-    border: calc(var(--u) * 0.2) solid var(--gold-dim);
-  }
-  .part button:active:not(:disabled) {
-    background: rgba(243, 216, 140, 0.18);
-  }
-  .part button:disabled,
-  .roll :global(button:disabled) {
-    cursor: default;
-  }
-  output {
-    display: flex;
-    align-items: center;
+    grid-template-columns: repeat(6, calc(var(--px) * 54));
+    column-gap: var(--s-4);
     justify-content: center;
-    gap: calc(var(--u) * 0.8);
-    color: #efe9d6;
-    white-space: nowrap;
+    padding-bottom: var(--s-4);
   }
-  output i {
-    width: calc(var(--u) * 2);
-    height: calc(var(--u) * 2);
-    border-radius: 50%;
-    border: calc(var(--u) * 0.15) solid var(--gold-dim);
+  .tile {
+    --ol-c: var(--ink-0);
+    position: relative;
+    box-sizing: border-box;
+    width: calc(var(--px) * 54);
+    height: calc(var(--px) * 54);
+    padding: var(--s-3);
+    background: var(--wood-600);
+    box-shadow:
+      var(--pix-outline),
+      inset 0 var(--px) 0 0 var(--wood-500),
+      inset 0 calc(var(--px) * -1) 0 0 var(--wood-900),
+      0 calc(var(--px) * 3) 0 0 var(--ink-0);
+    -webkit-tap-highlight-color: transparent;
   }
-  .roll {
-    grid-column: 1 / -1;
-    display: flex;
-    justify-content: center;
-    margin-top: calc(var(--u) * 1.2);
+  @media (hover: hover) {
+    .tile:hover {
+      background: var(--wood-500);
+    }
+  }
+  .tile__art {
+    display: block;
+    width: calc(var(--px) * 48);
+    height: calc(var(--px) * 48);
+    overflow: hidden;
+    background: var(--wall-900);
+    box-shadow: 0 0 0 var(--px) var(--ink-0);
+  }
+  .tile__art :global(svg) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    shape-rendering: crispEdges;
+  }
+  /* "Ninguno": a word inside a dashed slot, never an empty square */
+  .tile__none {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    font: 400 var(--fs-body) / var(--lh-h2) var(--font-text);
+    color: var(--bone-300);
+    background-image:
+      linear-gradient(90deg, var(--wood-500) 50%, transparent 0), linear-gradient(90deg, var(--wood-500) 50%, transparent 0),
+      linear-gradient(0deg, var(--wood-500) 50%, transparent 0), linear-gradient(0deg, var(--wood-500) 50%, transparent 0);
+    background-size:
+      calc(var(--px) * 6) var(--s-2),
+      calc(var(--px) * 6) var(--s-2),
+      var(--s-2) calc(var(--px) * 6),
+      var(--s-2) calc(var(--px) * 6);
+    background-position:
+      left top,
+      left bottom,
+      left top,
+      right top;
+    background-repeat: repeat-x, repeat-x, repeat-y, repeat-y;
+  }
+  /* The chosen tile: gold plate, double outline and a check in the corner (shape, not only colour). */
+  .tile :global(.tile__ok) {
+    display: none;
+    position: absolute;
+    top: calc(var(--px) * -7);
+    right: calc(var(--px) * -7);
+    padding: var(--px);
+    background: var(--ink-0);
+    color: var(--gold-500);
+    box-shadow: 0 0 0 var(--px) var(--gold-500);
+  }
+  .tile[aria-checked='true'] {
+    z-index: 1;
+    background: var(--gold-500);
+    box-shadow:
+      0 0 0 var(--px) var(--ink-0),
+      0 0 0 calc(var(--px) * 3) var(--gold-500),
+      0 0 0 calc(var(--px) * 4) var(--ink-0),
+      inset 0 var(--px) 0 0 var(--gold-100),
+      inset 0 calc(var(--px) * -2) 0 0 var(--gold-600),
+      calc(var(--px) * 1) calc(var(--px) * 7) 0 0 var(--ink-0);
+  }
+  .tile[aria-checked='true'] :global(.tile__ok) {
+    display: block;
+  }
+  .tile:focus-visible {
+    z-index: 2;
+    outline: calc(var(--px) * 2) solid var(--bone-100);
+    outline-offset: calc(var(--px) * 5);
   }
 
-  .looks {
-    grid-template-columns: 1fr auto;
-    align-items: center;
+  /* Own picture: the file as chosen, an arrow, and what the game shows. */
+  .cz__main :global(.photo) {
+    display: grid;
+    gap: var(--s-12);
+    padding: var(--s-12);
   }
-  .opts {
-    display: flex;
-    flex-direction: column;
-    gap: calc(var(--u) * 2);
+  .cz__main :global(.photo p) {
+    margin: 0;
+    font: 400 var(--fs-body) / var(--lh-body) var(--font-text);
+    color: var(--bone-100);
   }
-  .opt {
+  .photo__pair {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: calc(var(--u) * 3);
-    color: var(--gold);
-    font-size: calc(var(--u) * 1.8 * var(--ts));
-    line-height: 1.2;
+    gap: var(--s-8);
   }
-  /* Un nombre largo se parte en dos renglones antes que empujar el panel. */
-  .opt > .display {
-    max-width: calc(var(--u) * 17 * var(--ts));
+  .photo__pair figure {
+    margin: 0;
+    display: grid;
+    gap: var(--s-6);
+    justify-items: center;
+    font: 400 var(--fs-body) / var(--lh-body) var(--font-text);
+    color: var(--bone-100);
   }
-  .seg {
+  .photo__src {
+    display: block;
+    width: calc(var(--px) * 128);
+    height: calc(var(--px) * 128);
+    margin: var(--s-4);
+    object-fit: cover;
+    box-shadow:
+      0 0 0 var(--px) var(--ink-0),
+      0 0 0 calc(var(--px) * 4) var(--wood-500),
+      0 0 0 calc(var(--px) * 5) var(--ink-0);
+  }
+  .photo__pair :global(.photo__to) {
+    color: var(--gold-500);
+  }
+  .keep {
     display: flex;
-    border: calc(var(--u) * 0.2) solid var(--gold-dim);
+    gap: var(--s-8);
+    align-items: flex-start;
   }
-  .seg button {
-    padding: calc(var(--u) * 0.8) calc(var(--u) * 1);
-    font-family: var(--display);
-    font-size: calc(var(--u) * 1.5 * var(--ts));
-    letter-spacing: 0.04em;
-    color: var(--gold-dim);
-    white-space: nowrap;
+  .keep :global(svg) {
+    margin-top: var(--s-4);
+    color: var(--blue-300);
   }
-  .seg button.on {
-    background: linear-gradient(180deg, #916b32, #5a4320);
-    color: var(--gold);
+  .photo__btns {
+    display: grid;
+    gap: var(--s-12);
   }
-  .looks .note {
-    text-align: left;
-  }
-  .sample {
-    display: flex;
-    flex-direction: column;
-    gap: calc(var(--u) * 1.4);
-    padding: calc(var(--u) * 1.4);
-    border-radius: calc(var(--u) * 1.8);
-    border: calc(var(--u) * 0.25) solid var(--gold-dim);
-    background: radial-gradient(ellipse at 50% 45%, var(--bg1), var(--bg3));
-  }
-  .c {
-    width: calc(var(--u) * 7.6);
-    aspect-ratio: 180 / 250;
+  .photo__btns :global(.btn) {
+    margin: 0 0 calc(var(--px) * 4);
+    padding-inline: var(--s-8);
   }
 
-  @media (orientation: portrait) {
-    .customize {
+  @media (orientation: landscape) {
+    .cz {
+      display: grid;
+      grid-template-columns: calc(var(--px) * 236) 1fr;
+      column-gap: var(--s-16);
+      align-items: start;
+    }
+    /* The card is taller than the body of the wide canvas, so it scrolls with the pieces instead of sticking. */
+    .cz__side {
+      position: static;
+      margin: 0;
+    }
+    .preview {
+      --ol-c: var(--ink-0);
       flex-direction: column;
-      width: calc(var(--u) * 78);
-      max-height: calc(var(--u) * 108);
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      scrollbar-width: thin;
-      scrollbar-color: var(--gold-dim) transparent;
-    }
-    .panel {
-      flex: none;
-      padding: calc(var(--u) * 5) calc(var(--u) * 4.5);
-      gap: calc(var(--u) * 4);
-    }
-    .profile,
-    .looks {
-      grid-template-columns: 1fr;
-      justify-items: center;
-    }
-    h2 {
-      font-size: calc(var(--u) * 4.6);
-    }
-    .me {
-      width: calc(var(--u) * 50);
-      gap: calc(var(--u) * 3);
-    }
-    .profile .me :global(.btn.small) {
-      width: calc(var(--u) * 42);
-    }
-    .portrait {
-      width: calc(var(--u) * 30);
-    }
-    input[type='text'] {
-      font-size: calc(var(--u) * 3.8);
-    }
-    .note {
-      font-size: calc(var(--u) * 2.8 * var(--ts));
-    }
-    .opts {
-      width: 100%;
-    }
-    .opts {
-      gap: calc(var(--u) * 3.4);
-      width: 100%;
-    }
-    .parts {
-      grid-template-columns: 1fr auto minmax(calc(var(--u) * 20), auto) auto;
-      gap: calc(var(--u) * 2.8) calc(var(--u) * 1.6);
-      width: 100%;
-      font-size: calc(var(--u) * 3.1 * var(--ts));
-    }
-    .roll {
-      margin-top: calc(var(--u) * 2);
-    }
-    .part button {
-      width: calc(var(--u) * 8);
-      height: calc(var(--u) * 8);
-      font-size: calc(var(--u) * 5);
-    }
-    output i {
-      width: calc(var(--u) * 3.4);
-      height: calc(var(--u) * 3.4);
-    }
-    .opt {
-      flex-direction: column;
+      flex-wrap: nowrap;
       align-items: stretch;
-      gap: calc(var(--u) * 1.6);
-      font-size: calc(var(--u) * 3.1 * var(--ts));
+      padding: var(--s-16);
+      box-shadow:
+        var(--pix-outline),
+        inset 0 var(--px) 0 0 var(--wood-500),
+        inset var(--px) 0 0 0 var(--wood-500),
+        inset 0 calc(var(--px) * -2) 0 0 var(--wood-900),
+        calc(var(--px) * 4) calc(var(--px) * 4) 0 0 var(--ink-0);
     }
-    .opt > .display {
-      max-width: none;
+    .preview :global(.avatar-frame) {
+      align-self: center;
     }
-    .seg button {
-      flex: 1;
-      font-size: calc(var(--u) * 2.5 * var(--ts));
-      padding: calc(var(--u) * 1.6) calc(var(--u) * 0.6);
+    .preview__fields {
+      flex: none;
+      padding: 0;
     }
-    .sample {
-      flex-direction: row;
+    .preview__acts {
+      flex-direction: column;
     }
-    .c {
-      width: calc(var(--u) * 20);
+    .preview__note {
+      flex: none;
+    }
+    .mode {
+      padding: 0 0 var(--s-4);
+    }
+    .cz__main :global(.cats) {
+      margin: 0;
+      padding: var(--s-12);
+    }
+    .tiles {
+      column-gap: var(--s-6);
+      justify-content: space-between;
+    }
+    .photo__pair {
+      justify-content: center;
+      gap: var(--s-24);
+    }
+    .photo__btns {
+      grid-template-columns: 1fr 1fr;
     }
   }
 </style>
