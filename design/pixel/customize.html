@@ -80,6 +80,7 @@
   .cz__body { padding: var(--s-8) 0 var(--s-16); }
   /* sticky preview: a wooden bar on the phone, a card on the side on desktop */
   .cz__side { position: sticky; top: 0; z-index: 5; }
+  .cz__side--static { position: static; }
   .preview { box-sizing: border-box; display: flex; align-items: center; gap: var(--s-12); padding: var(--s-12) var(--s-8) var(--s-12) var(--s-12); background-color: var(--wood-700);
     background-image: repeating-linear-gradient(0deg, transparent 0 calc(var(--px) * 11), rgba(26, 16, 12, 0.28) 0 calc(var(--px) * 12));
     box-shadow: inset 0 var(--px) 0 0 var(--wood-500), inset 0 calc(var(--px) * -2) 0 0 var(--wood-900), 0 calc(var(--px) * 4) 0 0 var(--ink-0); }
@@ -119,30 +120,27 @@
   .photo .keep { display: flex; gap: var(--s-8); align-items: flex-start; }
   .photo .keep svg { margin-top: var(--s-4); color: var(--blue-300); }
   .nocats { margin: 0 var(--s-8); }
-  /* save bar */
-  .savebar { position: sticky; bottom: 0; z-index: 6; display: flex; align-items: center; gap: var(--s-8); padding: var(--s-12) var(--s-8) var(--s-12) var(--s-12); background-color: var(--wood-700);
-    box-shadow: inset 0 var(--px) 0 0 var(--wood-500), 0 calc(var(--px) * -4) 0 0 var(--ink-0); }
-  .savebar .tag { flex: 0 0 auto; margin-right: auto; align-self: center; }
-  .savebar .btn { margin: 0; padding-inline: var(--s-12); flex: none; }
-  .savebar .btn--primary { padding-inline: var(--s-16); }
-  .tag--gold svg { color: var(--red-700); }
-  .tag svg { width: calc(var(--px) * 16); height: calc(var(--px) * 16); flex: none; }
-  .savebar .tag--gold { white-space: nowrap; }
+  /* autosave note, undo, way back */
+  .preview { flex-wrap: wrap; }
+  .preview__fields { flex-basis: 0; }
+  .preview__note { flex: 0 0 100%; margin: 0; text-align: center; font: 400 var(--fs-body)/var(--lh-body) var(--font-text); color: var(--bone-100); }
+  .preview__acts { display: flex; flex-wrap: wrap; gap: var(--s-8); }
+  .preview__fields .preview__acts .btn { width: auto; flex: 1 1 auto; }
+  .back { display: flex; justify-content: center; padding: 0 var(--s-8) var(--s-16); }
   @media (min-width: 900px) {
     .cz__body { display: grid; grid-template-columns: calc(var(--px) * 236) 1fr; column-gap: var(--s-16); padding: var(--s-16); align-items: start; }
     .cz__side { top: var(--s-16); }
     .preview { flex-direction: column; align-items: stretch; padding: var(--s-16); gap: var(--s-12); box-shadow: var(--pix-outline), inset 0 var(--px) 0 0 var(--wood-500), inset var(--px) 0 0 0 var(--wood-500), inset 0 calc(var(--px) * -2) 0 0 var(--wood-900), calc(var(--px) * 4) calc(var(--px) * 4) 0 0 var(--ink-0); --ol-c: var(--ink-0); }
     .preview .avatar { align-self: center; }
-    .preview__fields { padding: 0; }
+    .preview__fields { padding: 0; flex: none; }
     .cats, .mode, .photo, .nocats { margin-inline: 0; }
     .tiles { justify-content: space-between; }
     .photo__pair { justify-content: center; gap: var(--s-24); }
     .photo__btns { grid-template-columns: 1fr 1fr; }
     .cats { padding: var(--s-12); }
     .mode { padding: 0 0 var(--s-12); }
-    .savebar { justify-content: flex-end; padding-inline: var(--s-16); }
-    .savebar .tag { flex: 0 1 auto; margin-right: auto; }
-    .savebar .btn { min-width: calc(var(--px) * 120); }
+    .preview__acts { flex-direction: column; }
+    .back { justify-content: flex-start; padding-inline: var(--s-16); }
   }
 
 </style>
@@ -207,8 +205,12 @@
             <input class="input" id="nombre" type="text" maxlength="16" value="Nacho" autocomplete="nickname" aria-describedby="nombre-n">
             <span class="sr-only" id="nombre-n">Hasta 16 letras</span>
           </div>
-          <button class="btn btn--secondary" type="button"><svg class="ico ico--sq" aria-hidden="true" focusable="false"><use href="#i-die"/></svg>Sorprendeme</button>
+          <div class="preview__acts">
+            <button class="btn btn--secondary" type="button"><svg class="ico ico--sq" aria-hidden="true" focusable="false"><use href="#i-die"/></svg>Sorprendeme</button>
+            <button class="btn btn--secondary is-disabled" type="button" disabled>Deshacer</button>
+          </div>
         </div>
+        <p class="preview__note">Los cambios se guardan solos.</p>
       </div>
         </aside>
         <div class="cz__main">
@@ -249,16 +251,63 @@
         </div>
       </div>
 
-    <div class="savebar" role="group" aria-label="Guardar">
-      <span class="tag tag--gold"><svg aria-hidden="true" focusable="false"><use href="#i-warn"/></svg>Sin guardar</span>
-      <a class="btn btn--secondary" href="options.html">Cancelar</a>
-      <button class="btn btn--primary" type="button">Guardar</button>
-    </div>
+    <div class="back"><a class="btn btn--secondary" href="options.html">Volver</a></div>
     </div>
     <div class="base" aria-hidden="true"></div>
   </div>
 
-  <p class="frame-label"><b>Marco 2.</b> Usar mi foto (la pantalla ya desplazada).</p>
+  <p class="frame-label"><b>Marco 2.</b> Después de Sorprendeme: Deshacer vuelve al Avatar anterior.</p>
+  <div class="shot">
+    <div class="counter">
+      <div class="cz__body">
+        <aside class="cz__side cz__side--static" aria-label="Vista previa">
+      <div class="preview">
+        <span class="avatar avatar--hero"><span class="avatar__art"><svg viewBox="0 0 32 32" class="sk1 hc0 cl2 bg2 " role="img" aria-label="Tu Avatar: Nacho, de piel tono 2, peinado ondas, tinte negro, con boina y bigote, fondo azul sifón"><use href="#bg-3" width="32" height="32"/><use href="#body-shirt" width="32" height="32"/><use href="#head-head" width="32" height="32"/><use href="#hair-waves" width="32" height="32"/><use href="#hat-beret" width="32" height="32"/><use href="#extra-mustache" width="32" height="32"/></svg></span></span>
+        <div class="preview__fields">
+          <div>
+            <div class="field__row"><label class="field__label" for="nombre3">Nombre</label><span class="field__count" aria-hidden="true">5 de 16</span></div>
+            <input class="input" id="nombre3" type="text" maxlength="16" value="Nacho" autocomplete="nickname" aria-describedby="nombre3-n">
+            <span class="sr-only" id="nombre3-n">Hasta 16 letras</span>
+          </div>
+          <div class="preview__acts">
+            <button class="btn btn--secondary" type="button"><svg class="ico ico--sq" aria-hidden="true" focusable="false"><use href="#i-die"/></svg>Sorprendeme</button>
+            <button class="btn btn--secondary" type="button">Deshacer</button>
+          </div>
+        </div>
+        <p class="preview__note">Los cambios se guardan solos.</p>
+      </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <p class="frame-label"><b>Marco 3.</b> Nombre vacío al salir del campo: no se guarda y queda el anterior.</p>
+  <div class="shot">
+    <div class="counter">
+      <div class="cz__body">
+        <aside class="cz__side cz__side--static" aria-label="Vista previa">
+      <div class="preview">
+        <span class="avatar avatar--hero"><span class="avatar__art"><svg viewBox="0 0 32 32" class="sk2 hc2 cl3 bg3 " role="img" aria-label="Tu Avatar: Nacho, de piel tono 3, peinado ondas, tinte colorado, con boina y bigote, fondo azul sifón"><use href="#bg-3" width="32" height="32"/><use href="#body-shirt" width="32" height="32"/><use href="#head-head" width="32" height="32"/><use href="#hair-waves" width="32" height="32"/><use href="#hat-beret" width="32" height="32"/><use href="#extra-mustache" width="32" height="32"/></svg></span></span>
+        <div class="preview__fields">
+          <div>
+            <div class="field__row"><label class="field__label" for="nombre4">Nombre</label><span class="field__count" aria-hidden="true">0 de 16</span></div>
+            <input class="input" id="nombre4" type="text" maxlength="16" value="" aria-invalid="true" autocomplete="nickname" aria-describedby="nombre4-n nombre4-e">
+            <span class="sr-only" id="nombre4-n">Hasta 16 letras</span>
+            <p class="field__hint field__hint--error" id="nombre4-e">Falta el nombre. Escribí al menos una letra.</p>
+          </div>
+          <div class="preview__acts">
+            <button class="btn btn--secondary" type="button"><svg class="ico ico--sq" aria-hidden="true" focusable="false"><use href="#i-die"/></svg>Sorprendeme</button>
+            <button class="btn btn--secondary is-disabled" type="button" disabled>Deshacer</button>
+          </div>
+        </div>
+        <p class="preview__note">Los cambios se guardan solos.</p>
+      </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <p class="frame-label"><b>Marco 4.</b> Usar mi foto (la pantalla ya desplazada).</p>
   <div class="shot">
     <div class="counter">
       <div class="cz__body">
@@ -271,8 +320,12 @@
             <input class="input" id="nombre2" type="text" maxlength="16" value="Nacho" autocomplete="nickname" aria-describedby="nombre2-n">
             <span class="sr-only" id="nombre2-n">Hasta 16 letras</span>
           </div>
-          <button class="btn btn--secondary is-disabled" type="button" disabled><svg class="ico ico--sq" aria-hidden="true" focusable="false"><use href="#i-die"/></svg>Sorprendeme</button>
+          <div class="preview__acts">
+            <button class="btn btn--secondary is-disabled" type="button" disabled><svg class="ico ico--sq" aria-hidden="true" focusable="false"><use href="#i-die"/></svg>Sorprendeme</button>
+            <button class="btn btn--secondary is-disabled" type="button" disabled>Deshacer</button>
+          </div>
         </div>
+        <p class="preview__note">Los cambios se guardan solos.</p>
       </div>
         </aside>
         <div class="cz__main">
@@ -296,16 +349,12 @@
               <button class="btn btn--secondary" type="button">Elegir otra imagen</button>
               <button class="btn btn--secondary" type="button">Quitar imagen</button>
             </div>
-            <p>Para volver a armar tu Avatar, quitá la imagen.</p>
+            <p>El cambio de retrato se aplica al toque. Tu Avatar armado queda guardado: tocá Armar Avatar y vuelve como estaba.</p>
           </div>
         </div>
       </div>
 
-    <div class="savebar" role="group" aria-label="Guardar">
-      <span class="tag tag--gold"><svg aria-hidden="true" focusable="false"><use href="#i-warn"/></svg>Sin guardar</span>
-      <a class="btn btn--secondary" href="options.html">Cancelar</a>
-      <button class="btn btn--primary" type="button">Guardar</button>
-    </div>
+    <div class="back"><a class="btn btn--secondary" href="options.html">Volver</a></div>
     </div>
     <div class="base" aria-hidden="true"></div>
   </div>

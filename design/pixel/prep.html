@@ -108,15 +108,6 @@ button.pu:hover { transform: translateY(calc(var(--px) * -2)); }
   box-shadow: var(--px) 0 0 0 var(--gold-500), calc(var(--px) * -1) 0 0 0 var(--gold-500), 0 var(--px) 0 0 var(--gold-500), 0 calc(var(--px) * -1) 0 0 var(--gold-500),
               calc(var(--px) * 2) 0 0 0 var(--gold-500), calc(var(--px) * -2) 0 0 0 var(--gold-500), 0 calc(var(--px) * 2) 0 0 var(--gold-500), 0 calc(var(--px) * -2) 0 0 var(--gold-500),
               calc(var(--px) * 3) 0 0 0 var(--gold-100), calc(var(--px) * -3) 0 0 0 var(--gold-100), 0 calc(var(--px) * 3) 0 0 var(--gold-100), 0 calc(var(--px) * -3) 0 0 var(--gold-100); }
-/* off (Partida clásica): empty dashed slot, art ghosted with a checker */
-.pu.is-off { --pu-c: transparent; box-shadow: none; cursor: default;
-  background-image: linear-gradient(90deg, var(--wood-500) 50%, transparent 0), linear-gradient(90deg, var(--wood-500) 50%, transparent 0), linear-gradient(0deg, var(--wood-500) 50%, transparent 0), linear-gradient(0deg, var(--wood-500) 50%, transparent 0);
-  background-size: calc(var(--px) * 8) var(--s-2), calc(var(--px) * 8) var(--s-2), var(--s-2) calc(var(--px) * 8), var(--s-2) calc(var(--px) * 8);
-  background-position: left top, left bottom, left top, right top; background-repeat: repeat-x, repeat-x, repeat-y, repeat-y; }
-.pu.is-off::before { display: none; } .pu.is-off .pu__badge { display: none; }
-.pu.is-off .pu__art { background: var(--wall-900); box-shadow: none; }
-.pu.is-off .pu__art > svg { visibility: hidden; }
-.pu.is-off .pu__art::after { content: ""; position: absolute; left: 50%; top: 50%; width: calc(var(--px) * 8); height: var(--s-2); margin: calc(var(--px) * -1) 0 0 calc(var(--px) * -4); background: var(--wood-500); }
 
 
 /* ---- Preparation page ---- */
@@ -137,8 +128,7 @@ button.pu:hover { transform: translateY(calc(var(--px) * -2)); }
 .prow__name strong { font: 400 var(--fs-h2)/var(--lh-h2) var(--font-display); color: var(--chalk); margin-right: var(--s-4); }
 .prow__name .tag { min-height: calc(var(--px) * 20); font-size: var(--fs-body); line-height: calc(var(--px) * 20); }
 .prow__fx { color: var(--chalk); }
-.dealt--classic .plist { flex-direction: row; gap: var(--s-12); margin-bottom: var(--s-8); }
-.dealt--classic .pu { margin: 0; }
+.dealt--classic p { margin: 0; text-align: center; }
 .actions { display: grid; gap: var(--s-12); grid-template-columns: 1fr; }
 .actions .btn { margin: 0 0 var(--s-4); }
 .actions .btn--secondary { order: 2; }
@@ -216,7 +206,7 @@ button.pu:hover { transform: translateY(calc(var(--px) * -2)); }
             </li>
             <li class="prow">
               <span class="pu pu--sm pu--ventaja"><span class="pu__art"><img class="px-img" src="assets/powerups/ojo.svg" alt=""></span><svg class="pu__badge" viewBox="0 0 14 14" aria-hidden="true"><use href="#b-ventaja"/></svg></span>
-              <div class="prow__tx"><p class="prow__name"><strong>Ojo del Croupier</strong> <span class="tag tag--gold">Ventaja</span></p><p class="prow__fx">Durante 10 segundos, los Montones se iluminan al coincidir de verdad.</p></div>
+              <div class="prow__tx"><p class="prow__name"><strong>Ojo del Timbero</strong> <span class="tag tag--gold">Ventaja</span></p><p class="prow__fx">Durante 10 segundos, los Montones se iluminan al coincidir de verdad.</p></div>
             </li>
           </ul>
         </section>
@@ -254,15 +244,9 @@ button.pu:hover { transform: translateY(calc(var(--px) * -2)); }
       <div class="seg seg--full" role="radiogroup" aria-labelledby="l-pu2"><button type="button" class="seg__opt" role="radio" aria-checked="false">Con power ups</button><button type="button" class="seg__opt" role="radio" aria-checked="true">Partida clásica</button></div>
       <p class="note" aria-live="polite">Solo cartas y reflejos, sin power ups.</p>
     </fieldset>
-    <section class="panel panel--chalk dealt dealt--classic" aria-labelledby="dealt2-h">
-      <h2 class="panel__title" id="dealt2-h">Partida clásica, sin power ups</h2>
-      <ul class="plist" aria-hidden="true">
-        <li><span class="pu pu--sm is-off"><span class="pu__art"></span></span></li>
-        <li><span class="pu pu--sm is-off"><span class="pu__art"></span></span></li>
-        <li><span class="pu pu--sm is-off"><span class="pu__art"></span></span></li>
-      </ul>
-      <p class="prow__fx">Las tres plazas quedan vacías: se juega con la Mano y el Mazo, nada más.</p>
-    </section>
+    <div class="panel panel--chalk dealt dealt--classic">
+      <p class="prow__fx">Esta Partida se juega sin power ups.</p>
+    </div>
   </div>
 </section>
 </body>

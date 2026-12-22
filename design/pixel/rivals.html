@@ -108,15 +108,6 @@ button.pu:hover { transform: translateY(calc(var(--px) * -2)); }
   box-shadow: var(--px) 0 0 0 var(--gold-500), calc(var(--px) * -1) 0 0 0 var(--gold-500), 0 var(--px) 0 0 var(--gold-500), 0 calc(var(--px) * -1) 0 0 var(--gold-500),
               calc(var(--px) * 2) 0 0 0 var(--gold-500), calc(var(--px) * -2) 0 0 0 var(--gold-500), 0 calc(var(--px) * 2) 0 0 var(--gold-500), 0 calc(var(--px) * -2) 0 0 var(--gold-500),
               calc(var(--px) * 3) 0 0 0 var(--gold-100), calc(var(--px) * -3) 0 0 0 var(--gold-100), 0 calc(var(--px) * 3) 0 0 var(--gold-100), 0 calc(var(--px) * -3) 0 0 var(--gold-100); }
-/* off (Partida clásica): empty dashed slot, art ghosted with a checker */
-.pu.is-off { --pu-c: transparent; box-shadow: none; cursor: default;
-  background-image: linear-gradient(90deg, var(--wood-500) 50%, transparent 0), linear-gradient(90deg, var(--wood-500) 50%, transparent 0), linear-gradient(0deg, var(--wood-500) 50%, transparent 0), linear-gradient(0deg, var(--wood-500) 50%, transparent 0);
-  background-size: calc(var(--px) * 8) var(--s-2), calc(var(--px) * 8) var(--s-2), var(--s-2) calc(var(--px) * 8), var(--s-2) calc(var(--px) * 8);
-  background-position: left top, left bottom, left top, right top; background-repeat: repeat-x, repeat-x, repeat-y, repeat-y; }
-.pu.is-off::before { display: none; } .pu.is-off .pu__badge { display: none; }
-.pu.is-off .pu__art { background: var(--wall-900); box-shadow: none; }
-.pu.is-off .pu__art > svg { visibility: hidden; }
-.pu.is-off .pu__art::after { content: ""; position: absolute; left: 50%; top: 50%; width: calc(var(--px) * 8); height: var(--s-2); margin: calc(var(--px) * -1) 0 0 calc(var(--px) * -4); background: var(--wood-500); }
 
 
 /* ---- Rivals page ---- */

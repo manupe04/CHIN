@@ -43,15 +43,6 @@ button.pu:hover { transform: translateY(calc(var(--px) * -2)); }
   box-shadow: var(--px) 0 0 0 var(--gold-500), calc(var(--px) * -1) 0 0 0 var(--gold-500), 0 var(--px) 0 0 var(--gold-500), 0 calc(var(--px) * -1) 0 0 var(--gold-500),
               calc(var(--px) * 2) 0 0 0 var(--gold-500), calc(var(--px) * -2) 0 0 0 var(--gold-500), 0 calc(var(--px) * 2) 0 0 var(--gold-500), 0 calc(var(--px) * -2) 0 0 var(--gold-500),
               calc(var(--px) * 3) 0 0 0 var(--gold-100), calc(var(--px) * -3) 0 0 0 var(--gold-100), 0 calc(var(--px) * 3) 0 0 var(--gold-100), 0 calc(var(--px) * -3) 0 0 var(--gold-100); }
-/* off (Partida clásica): empty dashed slot, art ghosted with a checker */
-.pu.is-off { --pu-c: transparent; box-shadow: none; cursor: default;
-  background-image: linear-gradient(90deg, var(--wood-500) 50%, transparent 0), linear-gradient(90deg, var(--wood-500) 50%, transparent 0), linear-gradient(0deg, var(--wood-500) 50%, transparent 0), linear-gradient(0deg, var(--wood-500) 50%, transparent 0);
-  background-size: calc(var(--px) * 8) var(--s-2), calc(var(--px) * 8) var(--s-2), var(--s-2) calc(var(--px) * 8), var(--s-2) calc(var(--px) * 8);
-  background-position: left top, left bottom, left top, right top; background-repeat: repeat-x, repeat-x, repeat-y, repeat-y; }
-.pu.is-off::before { display: none; } .pu.is-off .pu__badge { display: none; }
-.pu.is-off .pu__art { background: var(--wall-900); box-shadow: none; }
-.pu.is-off .pu__art > svg { visibility: hidden; }
-.pu.is-off .pu__art::after { content: ""; position: absolute; left: 50%; top: 50%; width: calc(var(--px) * 8); height: var(--s-2); margin: calc(var(--px) * -1) 0 0 calc(var(--px) * -4); background: var(--wood-500); }
 
 .pw { --band-h: 188; --crop: 190; padding-bottom: calc(var(--px) * 136); }
 .pw__anchor { position: absolute; top: 0; left: 0; width: 1px; height: 1px; }
@@ -248,12 +239,12 @@ button.pu:hover { transform: translateY(calc(var(--px) * -2)); }
 </a></li>
 <li><a class="prow" href="#ojo">
   <span class="pu pu--md pu--ventaja" aria-hidden="true"><span class="pu__art"><svg viewBox="0 0 48 48"><use href="#stage-md"/><use href="#pu-ojo" x="8" y="6" width="32" height="32"/></svg></span><svg class="pu__badge" viewBox="0 0 14 14" aria-hidden="true"><use href="#b-ventaja"/></svg></span>
-  <span class="prow__t"><span class="prow__h"><span class="prow__name">Ojo del Croupier</span><span class="tag tag--gold"><svg class="tag__b" viewBox="0 0 14 14" aria-hidden="true"><use href="#b-ventaja"/></svg>Ventaja</span></span><span class="prow__fx">Durante 10 segundos, los Montones se iluminan al coincidir de verdad.</span></span>
+  <span class="prow__t"><span class="prow__h"><span class="prow__name">Ojo del Timbero</span><span class="tag tag--gold"><svg class="tag__b" viewBox="0 0 14 14" aria-hidden="true"><use href="#b-ventaja"/></svg>Ventaja</span></span><span class="prow__fx">Durante 10 segundos, los Montones se iluminan al coincidir de verdad.</span></span>
   <svg class="prow__go prow__go--off" viewBox="0 0 8 14" aria-hidden="true"><use href="#go"/></svg><svg class="prow__go prow__go--on" viewBox="0 0 8 28" aria-hidden="true"><use href="#go-on"/></svg>
 </a></li>
 <li><a class="prow" href="#servicio">
   <span class="pu pu--md pu--ventaja" aria-hidden="true"><span class="pu__art"><svg viewBox="0 0 48 48"><use href="#stage-md"/><use href="#pu-servicio" x="8" y="6" width="32" height="32"/></svg></span><svg class="pu__badge" viewBox="0 0 14 14" aria-hidden="true"><use href="#b-ventaja"/></svg></span>
-  <span class="prow__t"><span class="prow__h"><span class="prow__name">Servicio Express</span><span class="tag tag--gold"><svg class="tag__b" viewBox="0 0 14 14" aria-hidden="true"><use href="#b-ventaja"/></svg>Ventaja</span></span><span class="prow__fx">Repone de una vez todos los huecos de tu Mano.</span></span>
+  <span class="prow__t"><span class="prow__h"><span class="prow__name">Campanazo</span><span class="tag tag--gold"><svg class="tag__b" viewBox="0 0 14 14" aria-hidden="true"><use href="#b-ventaja"/></svg>Ventaja</span></span><span class="prow__fx">Repone de una vez todos los huecos de tu Mano.</span></span>
   <svg class="prow__go prow__go--off" viewBox="0 0 8 14" aria-hidden="true"><use href="#go"/></svg><svg class="prow__go prow__go--on" viewBox="0 0 8 28" aria-hidden="true"><use href="#go-on"/></svg>
 </a></li>
    </ul>
@@ -282,7 +273,7 @@ button.pu:hover { transform: translateY(calc(var(--px) * -2)); }
   <ol class="pdetail__steps"><li><span class="shot" style="--i:0;--src:url(assets/powerups/estocada-story.svg)" aria-hidden="true"></span><p class="t-body"><b class="pdetail__n">1.</b> Tirás la Estocada: una carta de espada cruza la mesa.</p></li><li><span class="shot" style="--i:1;--src:url(assets/powerups/estocada-story.svg)" aria-hidden="true"></span><p class="t-body"><b class="pdetail__n">2.</b> La espada se clava en el Montón más grande, con chispas y un corte en la carta.</p></li><li><span class="shot" style="--i:2;--src:url(assets/powerups/estocada-story.svg)" aria-hidden="true"></span><p class="t-body"><b class="pdetail__n">3.</b> Las cartas del Montón vuelan al Mazo del Rival; la de arriba queda en la mesa.</p></li></ol>
  </div>
  <nav class="pdetail__pn" aria-label="Otros power ups">
-  <a class="btn btn--secondary" href="#servicio"><span class="pn__l">Anterior</span><span class="pn__n">Servicio Express</span></a>
+  <a class="btn btn--secondary" href="#servicio"><span class="pn__l">Anterior</span><span class="pn__n">Campanazo</span></a>
   <a class="btn btn--secondary" href="#cerrojo"><span class="pn__l">Siguiente</span><span class="pn__n">Cerrojo</span></a>
  </nav>
 </article>
@@ -355,7 +346,7 @@ button.pu:hover { transform: translateY(calc(var(--px) * -2)); }
   <p class="t-body">Durante 2 segundos un Montón le muestra al Rival el valor del otro, y los dos parecen iguales. Si canta Chin, lo canta mal y se lleva los Montones.</p>
   <h3 class="panel__title">Cuándo usarlo</h3>
   <p class="t-body">Cuando el Rival está atento a la mesa y listo para cantar. No se le avisa: solo un destello rápido sobre la carta falsa lo delata.</p>
-  <dl class="pdetail__dl"><dt>Lo frena</dt><dd>El Ojo del Croupier: ilumina los Montones solo cuando coinciden de verdad. El Escudo del Mozo no sirve, porque no cubre un Chin mal cantado.</dd><dt>Dura</dt><dd>2 segundos, o hasta que alguien cante Chin.</dd></dl>
+  <dl class="pdetail__dl"><dt>Lo frena</dt><dd>El Ojo del Timbero: ilumina los Montones solo cuando coinciden de verdad. El Escudo del Mozo no sirve, porque no cubre un Chin mal cantado.</dd><dt>Dura</dt><dd>2 segundos, o hasta que alguien cante Chin.</dd></dl>
  </div>
  <div class="pdetail__story panel panel--chalk">
   <h3 class="panel__title">Lo que ves en la mesa</h3>
@@ -418,7 +409,7 @@ button.pu:hover { transform: translateY(calc(var(--px) * -2)); }
  </div>
  <nav class="pdetail__pn" aria-label="Otros power ups">
   <a class="btn btn--secondary" href="#barajar"><span class="pn__l">Anterior</span><span class="pn__n">Barajar</span></a>
-  <a class="btn btn--secondary" href="#ojo"><span class="pn__l">Siguiente</span><span class="pn__n">Ojo del Croupier</span></a>
+  <a class="btn btn--secondary" href="#ojo"><span class="pn__l">Siguiente</span><span class="pn__n">Ojo del Timbero</span></a>
  </nav>
 </article>
 <article class="pdetail" id="ojo" aria-labelledby="ojo-h">
@@ -428,7 +419,7 @@ button.pu:hover { transform: translateY(calc(var(--px) * -2)); }
  </div>
  <div class="pdetail__ficha panel">
   <div class="pdetail__niche" aria-hidden="true"><span class="pu pu--lg pu--ventaja" aria-hidden="true"><span class="pu__art"><svg viewBox="0 0 32 32"><use href="#pu-ojo"/></svg></span><svg class="pu__badge" viewBox="0 0 14 14" aria-hidden="true"><use href="#b-ventaja"/></svg></span><span class="pdetail__deco"><img class="px-img" src="assets/scenery/bottles/vermut-palermo.svg" width="20" height="50" alt=""><img class="px-img" src="assets/scenery/props/chopp.svg" width="20" height="20" alt=""></span></div>
-  <h2 class="t-h1 pdetail__name" id="ojo-h">Ojo del Croupier</h2>
+  <h2 class="t-h1 pdetail__name" id="ojo-h">Ojo del Timbero</h2>
   <p class="pdetail__kind"><span class="tag tag--gold"><svg class="tag__b" viewBox="0 0 14 14" aria-hidden="true"><use href="#b-ventaja"/></svg>Ventaja</span><span>Te ayuda a vos</span></p>
  </div>
  <div class="pdetail__facts panel panel--chalk">
@@ -445,7 +436,7 @@ button.pu:hover { transform: translateY(calc(var(--px) * -2)); }
  </div>
  <nav class="pdetail__pn" aria-label="Otros power ups">
   <a class="btn btn--secondary" href="#escudo"><span class="pn__l">Anterior</span><span class="pn__n">Escudo del Mozo</span></a>
-  <a class="btn btn--secondary" href="#servicio"><span class="pn__l">Siguiente</span><span class="pn__n">Servicio Express</span></a>
+  <a class="btn btn--secondary" href="#servicio"><span class="pn__l">Siguiente</span><span class="pn__n">Campanazo</span></a>
  </nav>
 </article>
 <article class="pdetail" id="servicio" aria-labelledby="servicio-h">
@@ -455,7 +446,7 @@ button.pu:hover { transform: translateY(calc(var(--px) * -2)); }
  </div>
  <div class="pdetail__ficha panel">
   <div class="pdetail__niche" aria-hidden="true"><span class="pu pu--lg pu--ventaja" aria-hidden="true"><span class="pu__art"><svg viewBox="0 0 32 32"><use href="#pu-servicio"/></svg></span><svg class="pu__badge" viewBox="0 0 14 14" aria-hidden="true"><use href="#b-ventaja"/></svg></span><span class="pdetail__deco"><img class="px-img" src="assets/scenery/props/mani.svg" width="28" height="16" alt=""><img class="px-img" src="assets/scenery/bottles/damajuana-vino-de-la-casa.svg" width="34" height="54" alt=""></span></div>
-  <h2 class="t-h1 pdetail__name" id="servicio-h">Servicio Express</h2>
+  <h2 class="t-h1 pdetail__name" id="servicio-h">Campanazo</h2>
   <p class="pdetail__kind"><span class="tag tag--gold"><svg class="tag__b" viewBox="0 0 14 14" aria-hidden="true"><use href="#b-ventaja"/></svg>Ventaja</span><span>Te ayuda a vos</span></p>
  </div>
  <div class="pdetail__facts panel panel--chalk">
@@ -471,7 +462,7 @@ button.pu:hover { transform: translateY(calc(var(--px) * -2)); }
   <ol class="pdetail__steps"><li><span class="shot" style="--i:0;--src:url(assets/powerups/servicio-story.svg)" aria-hidden="true"></span><p class="t-body"><b class="pdetail__n">1.</b> Suena la campanita del mostrador: la Mano tiene huecos.</p></li><li><span class="shot" style="--i:1;--src:url(assets/powerups/servicio-story.svg)" aria-hidden="true"></span><p class="t-body"><b class="pdetail__n">2.</b> Las cartas del Mazo vuelan a los huecos.</p></li><li><span class="shot" style="--i:2;--src:url(assets/powerups/servicio-story.svg)" aria-hidden="true"></span><p class="t-body"><b class="pdetail__n">3.</b> Mano completa, con destellos en las cartas nuevas.</p></li></ol>
  </div>
  <nav class="pdetail__pn" aria-label="Otros power ups">
-  <a class="btn btn--secondary" href="#ojo"><span class="pn__l">Anterior</span><span class="pn__n">Ojo del Croupier</span></a>
+  <a class="btn btn--secondary" href="#ojo"><span class="pn__l">Anterior</span><span class="pn__n">Ojo del Timbero</span></a>
   <a class="btn btn--secondary" href="#estocada"><span class="pn__l">Siguiente</span><span class="pn__n">Estocada</span></a>
  </nav>
 </article>

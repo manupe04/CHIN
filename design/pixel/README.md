@@ -54,7 +54,7 @@ One art pixel (ap) = `--px` = N CSS px. N is 1 on phones and 2 from 900 px wide.
 Added at the handoff, add-only. Page-local copies stay in the pages for now (delete them when the components are built).
 
 - 17 Power up states: kind mark along the bottom edge (spikes Ataque, bar Defensa, studs Ventaja), button reset, hover lift, focus ring,
-  `.is-armed` `.is-spent` `.is-recovered` (+ `.pu__recover`) `.is-off`. Identical in 7 pages.
+  `.is-armed` `.is-spent` `.is-recovered` (+ `.pu__recover`). Identical in 7 pages.
 - 18 Avatar helpers: `.sk0-5` skin, `.hc0-5` hair, `.cl0-5` cloth, `.bg0-5` backdrop (set `--skin --hair --cloth --bg`), six avatar-only colours, `.avatar--hero` (128 ap).
 - 19 Star rating: `.star` (11 ap), `.rival__nick`, `.rival__stars`, `.rival__score`.
 - Not merged: `.sign` (title lettering). Its copies disagree (shadow depth, size, `--sign-y`); see `DESIGN.md` section 7.
