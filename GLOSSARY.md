@@ -1,6 +1,6 @@
-# CHIN Grand Hotel
+# CHIN CHIN
 
-Juego de cartas de velocidad para dos jugadores, sin turnos, con baraja española. Este glosario fija el vocabulario del juego.
+Juego de cartas de velocidad para dos jugadores, sin turnos, con baraja española, ambientado en un **Bodegón**. Este glosario fija el vocabulario del juego.
 
 ## Language
 
@@ -100,8 +100,12 @@ _Avoid_: Puntaje, score, ranking
 
 ### Apariencia
 
+**Bodegón**:
+El lugar donde transcurre el juego: una cantina de barrio, de noche, con mesas de madera. Da el tono a todo lo que se ve y se lee.
+_Avoid_: Hotel, Grand Hotel, bar, casino
+
 **Avatar**:
-El retrato art déco que identifica a un **Jugador**. El de un **Rival** es fijo; la persona arma el suyo o lo reemplaza por una imagen propia.
+El retrato en pixel art que identifica a un **Jugador**. El de un **Rival** es fijo; la persona arma el suyo o lo reemplaza por una imagen propia.
 _Avoid_: Personaje, foto de perfil, ícono
 
 **Tema**:
@@ -118,6 +122,10 @@ _Avoid_: Mesa, fondo, tablero
 Una **Partida** guiada, con cartas preparadas, en la que la persona aprende cada regla haciéndola sobre la mesa real.
 _Avoid_: Cómo se juega, demo, ayuda
 
-**Conserje**:
-El narrador del **Tutorial**, que explica cada paso con texto.
-_Avoid_: Locutor, guía, asistente
+**Mozo**:
+El narrador del **Tutorial**, que atiende el **Bodegón** y explica cada paso con texto.
+_Avoid_: Conserje, locutor, guía, asistente
+
+**Parroquiano**:
+El nombre que lleva la persona mientras no elige uno propio.
+_Avoid_: Huésped, invitado, anónimo

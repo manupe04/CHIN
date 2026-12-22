@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CHIN CHIN: hoja de estilo pixel</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  /* Page-only layout for this style sheet. Components come from tokens.css. */
+  .sheet { padding: var(--s-32) var(--s-24) var(--s-48); max-width: calc(var(--px) * 700); margin: 0 auto; }
+  .sheet__head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-16); flex-wrap: wrap; }
+  .sheet__sec { margin-top: var(--s-48); }
+  .sheet__sub { margin: var(--s-24) 0 var(--s-8); color: var(--gold-500); }
+  .sheet__note { margin: var(--s-8) 0 var(--s-12); color: var(--c-text-muted); max-width: 60ch; }
+  .grid-demo { display: flex; align-items: flex-start; gap: var(--s-16); flex-wrap: wrap; padding: var(--s-8);
+    background-color: var(--wall-900);
+    background-image: linear-gradient(90deg, rgba(243,233,208,.10) var(--px), transparent 0), linear-gradient(0deg, rgba(243,233,208,.10) var(--px), transparent 0);
+    background-size: calc(var(--px) * 8) calc(var(--px) * 8); box-shadow: var(--pix-outline); }
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--px) * 150), 1fr)); gap: var(--s-12); }
+  .swatch { margin: 0; }
+  .swatch__chip { display: flex; align-items: center; justify-content: center; height: calc(var(--px) * 40); font: 400 var(--fs-h2)/var(--lh-h2) var(--font-display); box-shadow: var(--pix-outline); }
+  .swatch figcaption { margin-top: var(--s-8); font-size: var(--fs-body); line-height: calc(var(--px) * 16); word-break: break-word; }
+  .swatch b { font-weight: 400; color: var(--c-text-strong); }
+  .ratio { color: var(--green-500); } .ratio--low { color: var(--red-100); }
+  .row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s-16); margin-bottom: var(--s-8); }
+  .col { display: flex; flex-direction: column; gap: var(--s-4); align-items: flex-start; }
+  .label { color: var(--c-text-muted); font: 400 var(--fs-body)/var(--lh-h2) var(--font-text); }
+  .typerow { display: flex; align-items: baseline; gap: var(--s-16); padding: var(--s-6) 0; border-bottom: var(--px) solid var(--wall-700); }
+  .typerow .label { flex: none; width: calc(var(--px) * 150); }
+  .table-demo { position: relative; padding: var(--s-48) var(--s-24) var(--s-32); overflow: hidden; }
+  .table-demo .glow { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: calc(var(--px) * 360); height: calc(var(--px) * 96); }
+  .hand { position: relative; display: flex; justify-content: center; gap: var(--s-12); }
+  .hand img { width: var(--card-w); height: var(--card-h); filter: drop-shadow(0 calc(var(--px) * 4) 0 rgba(26,16,12,.55)); }
+  .hand img:nth-child(2) { margin-top: calc(var(--px) * -6); }
+  .hand img:nth-child(3) { margin-top: calc(var(--px) * 6); }
+  .room-demo { height: calc(var(--px) * 220); }
+  .scene-demo { line-height: 0; box-shadow: var(--pix-outline); }
+  .bottle-sheet { align-items: flex-end; gap: var(--s-16); }
+  .bottle-sheet img { height: auto; }
+  .bottle-sheet figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: var(--s-6); max-width: calc(var(--px) * 80); }
+  .bottle-sheet figcaption { font: 400 var(--fs-body)/calc(var(--px) * 14) var(--font-text); color: var(--c-text-muted); text-align: center; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false" shape-rendering="crispEdges">
+<symbol id="i-ok" viewBox="0 0 16 16"><path fill="currentColor" d="M14 3h2v1h-2zM13 4h3v1h-3zM12 5h3v1h-3zM2 6h2v1h-2zM11 6h3v1h-3zM2 7h3v1h-3zM10 7h3v1h-3zM3 8h3v1h-3zM9 8h3v1h-3zM4 9h3v1h-3zM8 9h3v1h-3zM5 10h5v1h-5zM6 11h3v1h-3zM7 12h1v1h-1z"/></symbol>
+<symbol id="i-warn" viewBox="0 0 16 16"><path fill="currentColor" d="M7 1h2v1h-2zM7 2h2v1h-2zM6 3h4v1h-4zM6 4h4v1h-4zM5 5h2v1h-2zM9 5h2v1h-2zM5 6h2v1h-2zM9 6h2v1h-2zM4 7h3v1h-3zM9 7h3v1h-3zM4 8h3v1h-3zM9 8h3v1h-3zM3 9h4v1h-4zM9 9h4v1h-4zM3 10h10v1h-10zM2 11h4v1h-4zM10 11h4v1h-4zM2 12h12v1h-12zM1 13h14v1h-14z"/><path fill="#1a100c" d="M7 5h2v1h-2zM7 6h2v1h-2zM7 7h2v1h-2zM7 8h2v1h-2zM7 9h2v1h-2zM6 11h4v1h-4z"/></symbol>
+<symbol id="i-error" viewBox="0 0 16 16"><path fill="currentColor" d="M2 2h2v1h-2zM12 2h2v1h-2zM2 3h3v1h-3zM11 3h3v1h-3zM3 4h3v1h-3zM10 4h3v1h-3zM4 5h3v1h-3zM9 5h3v1h-3zM5 6h6v1h-6zM6 7h4v1h-4zM6 8h4v1h-4zM5 9h6v1h-6zM4 10h3v1h-3zM9 10h3v1h-3zM3 11h3v1h-3zM10 11h3v1h-3zM2 12h3v1h-3zM11 12h3v1h-3zM2 13h2v1h-2zM12 13h2v1h-2z"/></symbol>
+<symbol id="i-info" viewBox="0 0 16 16"><path fill="currentColor" d="M6 1h4v1h-4zM6 2h4v1h-4zM6 4h4v1h-4zM6 5h4v1h-4zM6 6h4v1h-4zM6 7h4v1h-4zM6 8h4v1h-4zM6 9h4v1h-4zM6 10h4v1h-4zM5 11h6v1h-6z"/></symbol>
+<symbol id="b-ataque" viewBox="0 0 14 14"><path fill="#1a100c" d="M0 0h14v1h-14zM0 1h1v1h-1zM13 1h1v1h-1zM0 2h1v1h-1zM8 2h1v1h-1zM13 2h1v1h-1zM0 3h1v1h-1zM7 3h3v1h-3zM13 3h1v1h-1zM0 4h1v1h-1zM6 4h5v1h-5zM13 4h1v1h-1zM0 5h1v1h-1zM5 5h2v1h-2zM8 5h4v1h-4zM13 5h1v1h-1zM0 6h1v1h-1zM4 6h2v1h-2zM9 6h3v1h-3zM13 6h1v1h-1zM0 7h1v1h-1zM3 7h2v1h-2zM10 7h4v1h-4zM0 8h1v1h-1zM7 8h1v1h-1zM13 8h1v1h-1zM0 9h1v1h-1zM7 9h1v1h-1zM13 9h1v1h-1zM0 10h1v1h-1zM7 10h1v1h-1zM13 10h1v1h-1zM0 11h1v1h-1zM13 11h1v1h-1zM0 12h1v1h-1zM13 12h1v1h-1zM0 13h14v1h-14z"/><path fill="#e23b34" d="M1 1h12v1h-12zM1 2h7v1h-7zM9 2h4v1h-4zM1 3h6v1h-6zM10 3h3v1h-3zM1 4h5v1h-5zM11 4h2v1h-2zM1 5h4v1h-4zM7 5h1v1h-1zM12 5h1v1h-1zM1 6h3v1h-3zM6 6h3v1h-3zM12 6h1v1h-1zM1 7h2v1h-2zM5 7h5v1h-5zM1 8h6v1h-6zM8 8h5v1h-5zM1 9h6v1h-6zM8 9h5v1h-5zM1 10h6v1h-6zM8 10h5v1h-5zM1 11h12v1h-12zM1 12h12v1h-12z"/></symbol>
+<symbol id="b-defensa" viewBox="0 0 14 14"><path fill="#1a100c" d="M0 0h14v1h-14zM0 1h1v1h-1zM13 1h1v1h-1zM0 2h1v1h-1zM3 2h8v1h-8zM13 2h1v1h-1zM0 3h1v1h-1zM3 3h1v1h-1zM10 3h1v1h-1zM13 3h1v1h-1zM0 4h1v1h-1zM3 4h1v1h-1zM10 4h1v1h-1zM13 4h1v1h-1zM0 5h1v1h-1zM3 5h1v1h-1zM10 5h1v1h-1zM13 5h1v1h-1zM0 6h1v1h-1zM3 6h1v1h-1zM10 6h1v1h-1zM13 6h1v1h-1zM0 7h1v1h-1zM4 7h1v1h-1zM9 7h1v1h-1zM13 7h1v1h-1zM0 8h1v1h-1zM4 8h1v1h-1zM9 8h1v1h-1zM13 8h1v1h-1zM0 9h1v1h-1zM5 9h1v1h-1zM8 9h1v1h-1zM13 9h1v1h-1zM0 10h1v1h-1zM6 10h2v1h-2zM13 10h1v1h-1zM0 11h1v1h-1zM13 11h1v1h-1zM0 12h1v1h-1zM13 12h1v1h-1zM0 13h14v1h-14z"/><path fill="#3a86c8" d="M1 1h12v1h-12zM1 2h2v1h-2zM11 2h2v1h-2zM1 3h2v1h-2zM4 3h6v1h-6zM11 3h2v1h-2zM1 4h2v1h-2zM4 4h6v1h-6zM11 4h2v1h-2zM1 5h2v1h-2zM4 5h6v1h-6zM11 5h2v1h-2zM1 6h2v1h-2zM4 6h6v1h-6zM11 6h2v1h-2zM1 7h3v1h-3zM5 7h4v1h-4zM10 7h3v1h-3zM1 8h3v1h-3zM5 8h4v1h-4zM10 8h3v1h-3zM1 9h4v1h-4zM6 9h2v1h-2zM9 9h4v1h-4zM1 10h5v1h-5zM8 10h5v1h-5zM1 11h12v1h-12zM1 12h12v1h-12z"/></symbol>
+<symbol id="b-ventaja" viewBox="0 0 14 14"><path fill="#1a100c" d="M0 0h14v1h-14zM0 1h1v1h-1zM13 1h1v1h-1zM0 2h1v1h-1zM6 2h2v1h-2zM13 2h1v1h-1zM0 3h1v1h-1zM6 3h2v1h-2zM13 3h1v1h-1zM0 4h1v1h-1zM6 4h2v1h-2zM13 4h1v1h-1zM0 5h1v1h-1zM3 5h8v1h-8zM13 5h1v1h-1zM0 6h1v1h-1zM3 6h8v1h-8zM13 6h1v1h-1zM0 7h1v1h-1zM6 7h2v1h-2zM13 7h1v1h-1zM0 8h1v1h-1zM6 8h2v1h-2zM13 8h1v1h-1zM0 9h1v1h-1zM6 9h2v1h-2zM13 9h1v1h-1zM0 10h1v1h-1zM13 10h1v1h-1zM0 11h1v1h-1zM13 11h1v1h-1zM0 12h1v1h-1zM13 12h1v1h-1zM0 13h14v1h-14z"/><path fill="#f6c83a" d="M1 1h12v1h-12zM1 2h5v1h-5zM8 2h5v1h-5zM1 3h5v1h-5zM8 3h5v1h-5zM1 4h5v1h-5zM8 4h5v1h-5zM1 5h2v1h-2zM11 5h2v1h-2zM1 6h2v1h-2zM11 6h2v1h-2zM1 7h5v1h-5zM8 7h5v1h-5zM1 8h5v1h-5zM8 8h5v1h-5zM1 9h5v1h-5zM8 9h5v1h-5zM1 10h12v1h-12zM1 11h12v1h-12zM1 12h12v1h-12z"/></symbol>
+<symbol id="p-avatar" viewBox="0 0 16 16"><path fill="#3a2218" d="M5 2h6v1h-6zM4 3h1v1h-1zM11 3h1v1h-1zM4 4h1v1h-1zM11 4h1v1h-1zM4 5h1v1h-1zM11 5h1v1h-1zM4 6h1v1h-1zM11 6h1v1h-1zM5 7h6v1h-6zM6 8h4v1h-4zM3 9h10v1h-10zM2 10h1v1h-1zM13 10h1v1h-1zM1 11h1v1h-1zM14 11h1v1h-1zM1 12h1v1h-1zM14 12h1v1h-1zM1 13h1v1h-1zM14 13h1v1h-1z"/><path fill="#7d5a42" d="M5 3h6v1h-6zM5 4h6v1h-6zM5 5h6v1h-6zM5 6h6v1h-6zM3 10h10v1h-10zM2 11h12v1h-12zM2 12h12v1h-12zM2 13h12v1h-12z"/></symbol>
+<symbol id="p-power" viewBox="0 0 16 16"><path fill="#3a2218" d="M7 1h2v1h-2zM6 2h1v1h-1zM9 2h1v1h-1zM5 3h1v1h-1zM10 3h1v1h-1zM4 4h1v1h-1zM11 4h1v1h-1zM3 5h1v1h-1zM12 5h1v1h-1zM2 6h1v1h-1zM7 6h2v1h-2zM13 6h1v1h-1zM1 7h1v1h-1zM6 7h4v1h-4zM14 7h1v1h-1zM1 8h1v1h-1zM6 8h4v1h-4zM14 8h1v1h-1zM2 9h1v1h-1zM7 9h2v1h-2zM13 9h1v1h-1zM3 10h1v1h-1zM12 10h1v1h-1zM4 11h1v1h-1zM11 11h1v1h-1zM5 12h1v1h-1zM10 12h1v1h-1zM6 13h1v1h-1zM9 13h1v1h-1zM7 14h2v1h-2z"/><path fill="#7d5a42" d="M7 2h2v1h-2zM6 3h4v1h-4zM5 4h6v1h-6zM4 5h8v1h-8zM3 6h4v1h-4zM9 6h4v1h-4zM2 7h4v1h-4zM10 7h4v1h-4zM2 8h4v1h-4zM10 8h4v1h-4zM3 9h4v1h-4zM9 9h4v1h-4zM4 10h8v1h-8zM5 11h6v1h-6zM6 12h4v1h-4zM7 13h2v1h-2z"/></symbol>
+</svg>
+<main class="room">
+<div class="sheet">
+  <header class="sheet__head">
+    <div>
+      <h1 class="t-title" style="margin:0;color:var(--bone-100)">CHIN CHIN</h1>
+      <p class="t-body t-muted">Hoja de estilo pixel. Tema único: bodegón de noche. Fuente de todo: <code>tokens.css</code>.</p>
+    </div>
+    <hr class="filete" style="width:100%">
+  </header>
+
+  <!-- DENSITY -->
+  <section class="sheet__sec">
+    <h2 class="t-h1">Densidad: un solo píxel</h2>
+    <p class="t-body sheet__note">Un píxel de arte (ap) mide <b>N</b> px CSS: N=1 en celular y N=2 desde 900 px de ancho. Chrome, texto y cartas usan el mismo N. La grilla de abajo marca 8 ap. Todo cae sobre ella, y la carta ocupa 72 x 100 ap. Esta página se ve con N = <span id="n"></span>.</p>
+    <div class="grid-demo">
+      <img class="px-img" src="assets/cards/oro-7.svg" alt="Siete de oros" width="72" height="100" style="width:var(--card-w);height:var(--card-h)">
+      <div class="col" style="width:calc(var(--px)*168)">
+        <button class="btn btn-demo btn--primary btn--block" type="button">Jugar</button>
+        <p class="t-h2" style="margin:0">Jersey 10, 1U = 18,67 px x N</p>
+        <p class="t-body" style="margin:0">VT323, 1T = 16 px x N. Línea de 24 ap (1,5).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- PALETTE -->
+  <section class="sheet__sec">
+    <h2 class="t-h1">Paleta</h2>
+    <p class="t-body sheet__note">Armada con la paleta de las cartas (tinta #2a1c16, hueso #f3e9d0, rampas de madera, oro, rojo, azul y verde). Cada muestra mide el contraste del par que realmente se usa.</p>
+    <h3 class="t-h2 sheet__sub">Room and surfaces</h3><div class="swatches"><figure class="swatch"><div class="swatch__chip" style="background:#331a15;color:#f3e9d0"><span>Aa Ñandú ¿ves?</span></div><figcaption><b>--wall-800</b> #331a15<br>Wall (page background)<br><span class="ratio">#f3e9d0 on #331a15: 13.37:1 ✓ (need 4.5:1)</span></figcaption></figure><figure class="swatch"><div class="swatch__chip" style="background:#24120f;color:#f3e9d0"><span>Aa Ñandú ¿ves?</span></div><figcaption><b>--wall-900</b> #24120f<br>Deep wall, toast, wells<br><span class="ratio">#f3e9d0 on #24120f: 14.87:1 ✓ (need 4.5:1)</span></figcaption></figure><figure class="swatch"><div class="swatch__chip" style="background:#442219;color:#f3e9d0"><span>Aa Ñandú ¿ves?</span></div><figcaption><b>--wall-700</b> #442219<br>Plaster joints, avatar field<br><span class="ratio">#f3e9d0 on #442219: 11.67:1 ✓ (need 4.5:1)</span></figcaption></figure><figure class="swatch"><div class="swatch__chip" style="background:#1a100c;color:#f3e9d0"><span>Aa Ñandú ¿ves?</span></div><figcaption><b>--ink-0</b> #1a100c<br>Outline, hard shadow, input<br><span class="ratio">#f3e9d0 on #1a100c: 15.47:1 ✓ (need 4.5:1)</span></figcaption></figure><figure class="swatch"><div class="swatch__chip" style="background:#2a1c16;color:#f3e9d0"><span>Aa Ñandú ¿ves?</span></div><figcaption><b>--ink</b> #2a1c16<br>Card ink, text on light<br><span class="ratio">#f3e9d0 on #2a1c16: 13.62:1 ✓ (need 4.5:1)</span></figcaption></figure><figure class="swatch"><div class="swatch__chip" style="background:#1d2e26;color:#e8e4d2"><span>Aa Ñandú ¿ves?</span></div><figcaption><b>--slate-800</b> #1d2e26<br>Chalkboard<br><span class="ratio">#e8e4d2 on #1d2e26: 11.19:1 ✓ (need 4.5:1)</span></figcaption></figure></div><h3 class="t-h2 sheet__sub">Wood ramp</h3><div class="swatches"><figure class="swatch"><div class="swatch__chip" style="background:#40220f;color:#f3e9d0"><span>Aa Ñandú ¿ves?</span></div><figcaption><b>--wood-900</b> #40220f<br>Bevel shade<br><span class="ratio">#f3e9d0 on #40220f: 11.95:1 ✓ (need 4.5:1)</span></figcaption></figure><figure class="swatch"><div class="swatch__chip" style="background:#57301a;color:#f3e9d0"><span>Aa Ñandú ¿ves?</span></div><figcaption><b>--wood-800</b> #57301a<br>Seg well, disabled<br><span class="ratio">#f3e9d0 on #57301a: 9.43:1 ✓ (need 4.5:1)</span></figcaption></figure><figure class="swatch"><div class="swatch__chip" style="background:#6e3f22;color:#f3e9d0"><span>Aa Ñandú ¿ves?</span></div><figcaption><b>--wood-700</b> #6e3f22<br>Panel, table, secondary button<br><span class="ratio">#f3e9d0 on #6e3f22: 7.25:1 ✓ (need 4.5:1)</span></figcaption></figure><figure class="swatch"><div class="swatch__chip" style="background:#85502c;color:#fffaf0"><span>Aa Ñandú ¿ves?</span></div><figcaption><b>--wood-600</b> #85502c<br>Secondary hover<br><span class="ratio">#fffaf0 on #85502c: 6.35:1 ✓ (need 4.5:1)</span></figcaption></figure><figure class="swatch"><div class="swatch__chip" style="background:#331a15;color:#a5673a"><span>Aa Ñandú ¿ves?</span></div><figcaption><b>--wood-500</b> #a5673a<br>Bevel light, frames (non-text 3:1)<br><span class="ratio">#a5673a on #331a15: 3.54:1 ✓ (need 3:1)</span></figcaption></figure><figure class="swatch"><div class="swatch__chip" style="background:#d9a066;color:#1a100c"><span>Aa Ñandú ¿ves?</span></div><figcaption><b>--wood-300</b> #d9a066<br>Input outline, table lip<br><span class="ratio">#1a100c on #d9a066: 8.16:1 ✓ (need 4.5:1)</span></figcaption></figure></div><h3 class="t-h2 sheet__sub">Text</h3><div class="swatches"><figure class="swatch"><div class="swatch__chip" style="background:#331a15;color:#f3e9d0"><span>Aa Ñandú ¿ves?</span></div><figcaption><b>--bone-200</b> #f3e9d0<br>Body text on wall<br><span class="ratio">#f3e9d0 on #331a15: 13.37:1 ✓ (need 4.5:1)</span></figcaption></figure><figure class="swatch"><div class="swatch__chip" style="background:#331a15;color:#fffaf0"><span>Aa Ñandú ¿ves?</span></div><figcaption><b>--bone-100</b> #fffaf0<br>Strong text, button labels<br><span class="ratio">#fffaf0 on #331a15: 15.53:1 ✓ (need 4.5:1)</span></figcaption></figure><figure class="swatch"><div class="swatch__chip" style="background:#331a15;color:#c9b690"><span>Aa Ñandú ¿ves?</span></div><figcaption><b>--bone-400</b> #c9b690<br>Muted text (wall or sunk only)<br><span class="ratio">#c9b690 on #331a15: 8.14:1 ✓ (need 4.5:1)</span></figcaption></figure><figure class="swatch"><div class="swatch__chip" style="background:#1d2e26;color:#e8e4d2"><span>Aa Ñandú ¿ves?</span></div><figcaption><b>--chalk</b> #e8e4d2<br>Chalk text on slate<br><span class="ratio">#e8e4d2 on #1d2e26: 11.19:1 ✓ (need 4.5:1)</span></figcaption></figure><figure class="swatch"><div class="swatch__chip" style="background:#1d2e26;color:#b7c2b0"><span>Aa Ñandú ¿ves?</span></div><figcaption><b>--chalk-dim</b> #b7c2b0<br>Dim chalk on slate<br><span class="ratio">#b7c2b0 on #1d2e26: 7.72:1 ✓ (need 4.5:1)</span></figcaption></figure><figure class="swatch"><div class="swatch__chip" style="background:#f6c83a;color:#2a1c16"><span>Aa Ñandú ¿ves?</span></div><figcaption><b>--ink</b> #2a1c16<br>Text on gold or bone<br><span class="ratio">#2a1c16 on #f6c83a: 10.38:1 ✓ (need 4.5:1)</span></figcaption></figure></div><h3 class="t-h2 sheet__sub">Accent by function</h3><div class="swatches"><figure class="swatch"><div class="swatch__chip" style="background:#a81f2e;color:#fffaf0"><span>Aa Ñandú ¿ves?</span></div><figcaption><b>--red-700</b> #a81f2e<br>Primary action face (Jugar)<br><span class="ratio">#fffaf0 on #a81f2e: 6.96:1 ✓ (need 4.5:1)</span></figcaption></figure><figure class="swatch"><div class="swatch__chip" style="background:#c42b36;color:#fffaf0"><span>Aa Ñandú ¿ves?</span></div><figcaption><b>--red-600</b> #c42b36<br>Primary hover<br><span class="ratio">#fffaf0 on #c42b36: 5.39:1 ✓ (need 4.5:1)</span></figcaption></figure><figure class="swatch"><div class="swatch__chip" style="background:#f6c83a;color:#2a1c16"><span>Aa Ñandú ¿ves?</span></div><figcaption><b>--gold-500</b> #f6c83a<br>Selected option, focus ring<br><span class="ratio">#2a1c16 on #f6c83a: 10.38:1 ✓ (need 4.5:1)</span></figcaption></figure><figure class="swatch"><div class="swatch__chip" style="background:#331a15;color:#f6c83a"><span>Aa Ñandú ¿ves?</span></div><figcaption><b>--gold-500</b> #f6c83a<br>Focus ring on wall (non-text 3:1)<br><span class="ratio">#f6c83a on #331a15: 10.19:1 ✓ (need 3:1)</span></figcaption></figure><figure class="swatch"><div class="swatch__chip" style="background:#6e3f22;color:#f6c83a"><span>Aa Ñandú ¿ves?</span></div><figcaption><b>--gold-500</b> #f6c83a<br>Focus ring on wood panel<br><span class="ratio">#f6c83a on #6e3f22: 5.52:1 ✓ (need 4.5:1)</span></figcaption></figure><figure class="swatch"><div class="swatch__chip" style="background:#331a15;color:#d9a066"><span>Aa Ñandú ¿ves?</span></div><figcaption><b>--wood-300</b> #d9a066<br>Input outline on wall<br><span class="ratio">#d9a066 on #331a15: 7.06:1 ✓ (need 4.5:1)</span></figcaption></figure></div><h3 class="t-h2 sheet__sub">Suits (from the card palette)</h3><div class="swatches"><figure class="swatch"><div class="swatch__chip" style="background:#f6c83a;color:#2a1c16"><span>Aa Ñandú ¿ves?</span></div><figcaption><b>--c-oro</b> #f6c83a<br>Oro<br><span class="ratio">#2a1c16 on #f6c83a: 10.38:1 ✓ (need 4.5:1)</span></figcaption></figure><figure class="swatch"><div class="swatch__chip" style="background:#331a15;color:#e23b34"><span>Aa Ñandú ¿ves?</span></div><figcaption><b>--c-copa</b> #e23b34<br>Copa in art (non-text 3:1); text uses --red-100<br><span class="ratio">#e23b34 on #331a15: 3.78:1 ✓ (need 3:1)</span></figcaption></figure><figure class="swatch"><div class="swatch__chip" style="background:#1f4c80;color:#fffaf0"><span>Aa Ñandú ¿ves?</span></div><figcaption><b>--c-espada</b> #3a86c8<br>Espada<br><span class="ratio">#fffaf0 on #1f4c80: 8.40:1 ✓ (need 4.5:1)</span></figcaption></figure><figure class="swatch"><div class="swatch__chip" style="background:#164a24;color:#fffaf0"><span>Aa Ñandú ¿ves?</span></div><figcaption><b>--c-basto</b> #2e8038<br>Basto<br><span class="ratio">#fffaf0 on #164a24: 9.90:1 ✓ (need 4.5:1)</span></figcaption></figure></div><h3 class="t-h2 sheet__sub">State (icon + word + colour)</h3><div class="swatches"><figure class="swatch"><div class="swatch__chip" style="background:#24120f;color:#5fbb4b"><span>Aa Ñandú ¿ves?</span></div><figcaption><b>--c-ok</b> #5fbb4b<br>Success<br><span class="ratio">#5fbb4b on #24120f: 7.44:1 ✓ (need 4.5:1)</span></figcaption></figure><figure class="swatch"><div class="swatch__chip" style="background:#24120f;color:#f6c83a"><span>Aa Ñandú ¿ves?</span></div><figcaption><b>--c-warn</b> #f6c83a<br>Warning<br><span class="ratio">#f6c83a on #24120f: 11.33:1 ✓ (need 4.5:1)</span></figcaption></figure><figure class="swatch"><div class="swatch__chip" style="background:#24120f;color:#e23b34"><span>Aa Ñandú ¿ves?</span></div><figcaption><b>--c-danger</b> #e23b34<br>Danger (icon and bar only)<br><span class="ratio">#e23b34 on #24120f: 4.20:1 ✓ (need 3:1)</span></figcaption></figure><figure class="swatch"><div class="swatch__chip" style="background:#24120f;color:#ff9d8a"><span>Aa Ñandú ¿ves?</span></div><figcaption><b>--red-100</b> #ff9d8a<br>Danger text<br><span class="ratio">#ff9d8a on #24120f: 8.94:1 ✓ (need 4.5:1)</span></figcaption></figure><figure class="swatch"><div class="swatch__chip" style="background:#24120f;color:#7cc6f2"><span>Aa Ñandú ¿ves?</span></div><figcaption><b>--c-info</b> #7cc6f2<br>Info<br><span class="ratio">#7cc6f2 on #24120f: 9.60:1 ✓ (need 4.5:1)</span></figcaption></figure></div>
+  </section>
+
+  <!-- TYPE -->
+  <section class="sheet__sec">
+    <h2 class="t-h1">Tipografía</h2>
+    <p class="t-body sheet__note">Solo estos tamaños. U = 18,667 px x N (la grilla nativa de Jersey 10). T = 16 px x N (VT323). Nada intermedio, nada fluido.</p>
+    <div class="typerow"><span class="label">Título 4U</span><span class="t-title" style="color:var(--bone-100)">CHIN</span></div>
+    <div class="typerow"><span class="label">Display 3U</span><span class="t-display">¡Chin! 3 2 1</span></div>
+    <div class="typerow"><span class="label">Encabezado 2U</span><span class="t-h1">Elegí tu rival</span></div>
+    <div class="typerow"><span class="label">Etiqueta 1U</span><span class="t-h2">Partida · Mazo · Montón · Power ups</span></div>
+    <div class="typerow"><span class="label">Texto 1T</span><span class="t-body">¿Primera vez en el bodegón? El Mozo te muestra cómo se juega.</span></div>
+    <div class="typerow"><span class="label">Texto largo 1T</span>
+      <p class="t-body">Sobre un 7 se puede tirar un 6 o un 8. El 1 y el 12 también son vecinos. Si nadie puede jugar, el Mozo da la cuenta de 3 y ambos voltean una carta nueva al centro. Quien canta Chin cuando los dos Montones muestran el mismo valor obliga al otro a llevarse los montones. Pingüino, ñandú, árbol, cigüeña.</p></div>
+    <div class="typerow"><span class="label">Lead 2T</span><span class="t-lead">Tres rivales, tres mesas.</span></div>
+  </section>
+
+  <!-- BUTTONS -->
+  <section class="sheet__sec">
+    <h2 class="t-h1">Botones</h2>
+    <p class="t-body sheet__note">Alto 48 px (72 en <code>--lg</code>), siempre más de 44 px de toque. Hover y foco muestran una flecha de 7 px: el estado no depende del color.</p>
+    <h3 class="t-h2 sheet__sub">Primario</h3>
+    <div class="row">
+      <div class="col"><button class="btn btn--primary" type="button">Jugar</button><span class="label">normal</span></div>
+      <div class="col"><button class="btn btn--primary is-hover" type="button">Jugar</button><span class="label">hover</span></div>
+      <div class="col"><button class="btn btn--primary is-pressed" type="button">Jugar</button><span class="label">pressed</span></div>
+      <div class="col"><button class="btn btn--primary is-focus" type="button">Jugar</button><span class="label">focus-visible</span></div>
+      <div class="col"><button class="btn btn--primary" type="button" disabled>Jugar</button><span class="label">disabled</span></div>
+    </div>
+    <h3 class="t-h2 sheet__sub">Secundario</h3>
+    <div class="row">
+      <div class="col"><button class="btn btn--secondary" type="button">Opciones</button><span class="label">normal</span></div>
+      <div class="col"><button class="btn btn--secondary is-hover" type="button">Opciones</button><span class="label">hover</span></div>
+      <div class="col"><button class="btn btn--secondary is-pressed" type="button">Opciones</button><span class="label">pressed</span></div>
+      <div class="col"><button class="btn btn--secondary is-focus" type="button">Opciones</button><span class="label">focus-visible</span></div>
+      <div class="col"><button class="btn btn--secondary" type="button" disabled>Opciones</button><span class="label">disabled</span></div>
+    </div>
+    <h3 class="t-h2 sheet__sub">Grande</h3>
+    <div class="row"><button class="btn btn--primary btn--lg" type="button">Jugar</button><button class="btn btn--secondary btn--lg" type="button">Power ups</button></div>
+  </section>
+
+  <!-- PANELS -->
+  <section class="sheet__sec">
+    <h2 class="t-h1">Paneles</h2>
+    <div class="row" style="align-items:stretch">
+      <div class="panel" style="flex:1 1 calc(var(--px)*200)">
+        <h3 class="panel__title">Panel de madera</h3>
+        <p class="t-body" style="margin:0">Fondo tablón, bisel claro arriba, sombra dura abajo a la derecha.</p>
+      </div>
+      <div class="panel panel--chalk" style="flex:1 1 calc(var(--px)*200)">
+        <h3 class="panel__title">Pizarra</h3>
+        <p class="t-body" style="margin:0">Marco de madera y tiza. Para menús, reglas y el tutorial.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTROLS -->
+  <section class="sheet__sec">
+    <h2 class="t-h1">Controles</h2>
+    <h3 class="t-h2 sheet__sub">Segmentado</h3>
+    <div class="seg" role="radiogroup" aria-label="Cantidad de barajas">
+      <button class="seg__opt" type="button" role="radio" aria-checked="false">1 baraja</button>
+      <button class="seg__opt" type="button" role="radio" aria-checked="true">2 barajas</button>
+      <button class="seg__opt" type="button" role="radio" aria-checked="false">3 barajas</button>
+    </div>
+    <p class="field__hint">La opción elegida lleva tilde y color: dos señales.</p>
+    <h3 class="t-h2 sheet__sub">Campo de texto</h3>
+    <div class="row" style="align-items:flex-start">
+      <div style="flex:1 1 calc(var(--px)*160)"><label class="field__label" for="f1">Normal</label><input id="f1" class="input" placeholder="Tu nombre"></div>
+      <div style="flex:1 1 calc(var(--px)*160)"><label class="field__label" for="f2">Foco</label><input id="f2" class="input is-focus" value="Rodrigo"></div>
+      <div style="flex:1 1 calc(var(--px)*160)"><label class="field__label" for="f3">Con error</label><input id="f3" class="input" aria-invalid="true" aria-describedby="f3e" value="Ro"><p id="f3e" class="field__hint field__hint--error">Error: usá al menos 3 letras.</p></div>
+      <div style="flex:1 1 calc(var(--px)*160)"><label class="field__label" for="f4">Deshabilitado</label><input id="f4" class="input" disabled value="Parroquiano"></div>
+    </div>
+    <h3 class="t-h2 sheet__sub">Etiquetas</h3>
+    <div class="cluster">
+      <span class="tag">Normal</span><span class="tag tag--gold">Nuevo</span><span class="tag tag--red">Difícil</span><span class="tag tag--green">Fácil</span><span class="tag tag--blue">Ventaja</span><span class="tag tag--plain">Bloqueado</span>
+    </div>
+  </section>
+
+  <!-- AVATAR + POWER UP -->
+  <section class="sheet__sec">
+    <h2 class="t-h1">Marcos</h2>
+    <p class="t-body sheet__note">El marco fija el tamaño del arte: 32, 48, 64 o 96 ap, más 4 ap de marco por lado (6 en power up). El contenido es un marcador neutro; el arte llega en otra tarea.</p>
+    <h3 class="t-h2 sheet__sub">Avatar</h3>
+    <div class="row">
+      <div class="col"><div class="avatar avatar--sm"><div class="avatar__art"><svg viewBox="0 0 16 16" style="color:#7d5a42"><use href="#p-avatar"/></svg></div></div><span class="label">sm 32</span></div>
+      <div class="col"><div class="avatar avatar--md"><div class="avatar__art"><svg viewBox="0 0 16 16"><use href="#p-avatar"/></svg></div></div><span class="label">md 48</span></div>
+      <div class="col"><div class="avatar avatar--lg"><div class="avatar__art"><svg viewBox="0 0 16 16"><use href="#p-avatar"/></svg></div></div><span class="label">lg 64</span></div>
+      <div class="col"><div class="avatar avatar--xl"><div class="avatar__art"><svg viewBox="0 0 16 16"><use href="#p-avatar"/></svg></div></div><span class="label">xl 96</span></div>
+      <div class="col"><div class="avatar avatar--lg avatar--empty"><div class="avatar__art"></div></div><span class="label">lugar libre</span></div>
+    </div>
+    <h3 class="t-h2 sheet__sub">Power up</h3>
+    <div class="row">
+      <div class="col"><div class="pu pu--md pu--ataque"><div class="pu__art"><svg viewBox="0 0 16 16"><use href="#p-power"/></svg></div><svg class="pu__badge" viewBox="0 0 14 14"><use href="#b-ataque"/></svg></div><span class="tag tag--red">Ataque</span></div>
+      <div class="col"><div class="pu pu--md pu--defensa"><div class="pu__art"><svg viewBox="0 0 16 16"><use href="#p-power"/></svg></div><svg class="pu__badge" viewBox="0 0 14 14"><use href="#b-defensa"/></svg></div><span class="tag tag--blue">Defensa</span></div>
+      <div class="col"><div class="pu pu--md pu--ventaja"><div class="pu__art"><svg viewBox="0 0 16 16"><use href="#p-power"/></svg></div><svg class="pu__badge" viewBox="0 0 14 14"><use href="#b-ventaja"/></svg></div><span class="tag tag--gold">Ventaja</span></div>
+      <div class="col"><div class="pu pu--sm pu--ataque"><div class="pu__art"><svg viewBox="0 0 16 16"><use href="#p-power"/></svg></div><svg class="pu__badge" viewBox="0 0 14 14"><use href="#b-ataque"/></svg></div><span class="label">sm 32</span></div>
+      <div class="col"><div class="pu pu--lg pu--defensa"><div class="pu__art"><svg viewBox="0 0 16 16"><use href="#p-power"/></svg></div><svg class="pu__badge" viewBox="0 0 14 14"><use href="#b-defensa"/></svg></div><span class="label">lg 64</span></div>
+    </div>
+  </section>
+
+  <!-- TOASTS -->
+  <section class="sheet__sec">
+    <h2 class="t-h1">Avisos</h2>
+    <div class="stack" style="max-width:calc(var(--px)*360)">
+      <div class="toast toast--ok" role="status"><svg class="px-icon toast__icon" viewBox="0 0 16 16"><use href="#i-ok"/></svg><p style="margin:0"><span class="toast__title">Listo</span> Reposición hecha.</p></div>
+      <div class="toast toast--warn" role="status"><svg class="px-icon toast__icon" viewBox="0 0 16 16"><use href="#i-warn"/></svg><p style="margin:0"><span class="toast__title">Ojo</span> Nadie puede jugar.</p></div>
+      <div class="toast toast--error" role="alert"><svg class="px-icon toast__icon" viewBox="0 0 16 16"><use href="#i-error"/></svg><p style="margin:0"><span class="toast__title">Error</span> Chin mal cantado.</p></div>
+      <div class="toast toast--info" role="status"><svg class="px-icon toast__icon" viewBox="0 0 16 16"><use href="#i-info"/></svg><p style="margin:0"><span class="toast__title">Aviso</span> El Mozo mezcla el mazo.</p></div>
+    </div>
+  </section>
+
+  <!-- SCENE -->
+  <section class="sheet__sec">
+    <h2 class="t-h1">Escena en perspectiva</h2>
+    <p class="t-body sheet__note">El jugador se sienta en el extremo cercano de la mesa. Los bordes de la mesa suben con pendiente 1:2 y las juntas de los tablones convergen hacia un punto de fuga sobre la barra; atrás van la barra, el estante y la pared, más chicos y más oscuros. Todo es arte de píxeles: líneas escalonadas, dither de 4 tonos para el charco de luz, cero degradés. Cuatro lienzos fijos: <code>scene-phone</code> y <code>scene-stage-phone</code> (390 x 844 ap), <code>scene-wide</code> y <code>scene-stage-wide</code> (720 x 450 ap), cada uno en dos capas: <code>-room</code> arriba y <code>-table</code> abajo.</p>
+    <h3 class="t-h2 sheet__sub">Escritorio, inicio (720 x 450 ap). La mesa de juego está en stage.html</h3>
+    <div class="scene-demo" style="width:calc(var(--px)*720)">
+      <img class="px-img" src="assets/scenery/scene-wide-room.svg" alt="" width="720" height="214" style="width:calc(var(--px)*720);height:calc(var(--px)*214)">
+      <img class="px-img" src="assets/scenery/scene-wide-table.svg" alt="" width="720" height="236" style="width:calc(var(--px)*720);height:calc(var(--px)*236)">
+    </div>
+    <h3 class="t-h2 sheet__sub">Celular, inicio (390 x 844 ap). La mesa de juego está en stage.html</h3>
+    <div class="row" style="align-items:flex-start">
+      <div class="scene-demo" style="width:calc(var(--px)*390)">
+        <img class="px-img" src="assets/scenery/scene-phone-room.svg" alt="" width="390" height="392" style="width:calc(var(--px)*390);height:calc(var(--px)*392)">
+        <img class="px-img" src="assets/scenery/scene-phone-table.svg" alt="" width="390" height="452" style="width:calc(var(--px)*390);height:calc(var(--px)*452)">
+      </div>
+    </div>
+    <h3 class="t-h2 sheet__sub">Cartas de pie, sin deformar</h3>
+    <p class="t-body sheet__note">La carta es arte frontal de 72 x 100 ap: nunca se inclina ni se escala. Se para sobre la mesa como un cartel: el borde inferior toca la mesa y una sombra dura escalonada (<code>.stand</code>) cae hacia afuera de la lámpara. La profundidad la dan el solapado y los objetos de fondo, no el tamaño de la carta.</p>
+    <div class="tabletop" style="padding:var(--s-16) var(--s-16) var(--s-24); display:flex; gap:var(--s-16); align-items:flex-start; flex-wrap:wrap">
+      <span class="stand"><img class="px-img" src="assets/cards/copa-12.svg" alt="Doce de copas"></span>
+      <span class="stand stand--l" style="margin-left:var(--s-8)"><img class="px-img" src="assets/cards/espada-1.svg" alt="As de espadas"></span>
+      <span class="stand stand--peek" style="margin-left:var(--s-16)"><img class="px-img" src="assets/cards/back.svg" alt="Dorso, sólo se ve la parte de arriba"></span>
+      <span class="t-body" style="align-self:center;margin:0">de pie, sombra a la derecha | sombra a la izquierda | mano del Rival (recorte de 52 ap)</span>
+    </div>
+  </section>
+
+  <!-- BOTTLES AND PROPS -->
+  <section class="sheet__sec">
+    <h2 class="t-h1">Botellas y objetos</h2>
+    <p class="t-body sheet__note">Marcas inventadas: se parecen a la categoría por color y forma de etiqueta, sin nombre ni logo reales. Cada botella tiene contorno de 1 ap, brillo, sombra de vidrio y etiqueta legible. Los tamaños S, M y L del mismo dibujo se usan según la distancia a la mesa (el sprite suelto es L). Esta hoja los muestra ampliados 2x para poder inspeccionarlos; en pantalla van a 1 ap = N px.</p>
+    <div class="grid-demo bottle-sheet">
+      <figure><img class="px-img" src="assets/scenery/bottles/fernet-bronca.svg" alt="" width="20" height="50" style="width:calc(var(--px)*40)"><figcaption>Fernet Bronca</figcaption></figure>
+      <figure><img class="px-img" src="assets/scenery/bottles/cerveza-chamuyo.svg" alt="" width="20" height="50" style="width:calc(var(--px)*40)"><figcaption>Cerveza Chamuyo</figcaption></figure>
+      <figure><img class="px-img" src="assets/scenery/bottles/birra-mufa.svg" alt="" width="20" height="50" style="width:calc(var(--px)*40)"><figcaption>Birra Mufa</figcaption></figure>
+      <figure><img class="px-img" src="assets/scenery/bottles/malbec-don-fulano.svg" alt="" width="20" height="50" style="width:calc(var(--px)*40)"><figcaption>Malbec Don Fulano</figcaption></figure>
+      <figure><img class="px-img" src="assets/scenery/bottles/vermut-palermo.svg" alt="" width="20" height="50" style="width:calc(var(--px)*40)"><figcaption>Vermut Palermo</figcaption></figure>
+      <figure><img class="px-img" src="assets/scenery/bottles/sifon-chispa.svg" alt="" width="28" height="50" style="width:calc(var(--px)*56)"><figcaption>Sifón Chispa</figcaption></figure>
+      <figure><img class="px-img" src="assets/scenery/bottles/damajuana-vino-de-la-casa.svg" alt="" width="32" height="52" style="width:calc(var(--px)*64)"><figcaption>Damajuana, vino de la casa</figcaption></figure>
+      <figure><img class="px-img" src="assets/scenery/bottles/jarra-pinguino.svg" alt="" width="28" height="36" style="width:calc(var(--px)*56)"><figcaption>Jarra pingüino</figcaption></figure>
+    </div>
+    <div class="grid-demo bottle-sheet" style="margin-top:var(--s-8)">
+      <figure><img class="px-img" src="assets/scenery/props/vaso-fernet.svg" alt="" width="16" height="28" style="width:calc(var(--px)*32)"><figcaption>Vaso de fernet</figcaption></figure>
+      <figure><img class="px-img" src="assets/scenery/props/chopp.svg" alt="" width="20" height="20" style="width:calc(var(--px)*40)"><figcaption>Chopp</figcaption></figure>
+      <figure><img class="px-img" src="assets/scenery/props/copa-vino.svg" alt="" width="14" height="20" style="width:calc(var(--px)*28)"><figcaption>Copa</figcaption></figure>
+      <figure><img class="px-img" src="assets/scenery/props/cortado.svg" alt="" width="28" height="24" style="width:calc(var(--px)*56)"><figcaption>Cortado</figcaption></figure>
+      <figure><img class="px-img" src="assets/scenery/props/cenicero.svg" alt="" width="28" height="24" style="width:calc(var(--px)*56)"><figcaption>Cenicero</figcaption></figure>
+      <figure><img class="px-img" src="assets/scenery/props/mani.svg" alt="" width="28" height="16" style="width:calc(var(--px)*56)"><figcaption>Maní</figcaption></figure>
+      <figure><img class="px-img" src="assets/scenery/props/anotador.svg" alt="" width="36" height="22" style="width:calc(var(--px)*72)"><figcaption>Anotador y lápiz</figcaption></figure>
+    </div>
+  </section>
+</div>
+</main>
+<script>document.getElementById('n').textContent = getComputedStyle(document.documentElement).getPropertyValue('--n').trim();</script>
+</body>
+</html>
