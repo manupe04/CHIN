@@ -1,5 +1,5 @@
 /**
- * La apariencia que elige la persona: tema, tapete, tamaños y la opción de no depender del color.
+ * La apariencia que elige la persona: tema, tapete, tamaño del texto y la opción de no depender del color.
  * Acá están las opciones y cómo se vuelcan a la página; los colores en sí se usan desde el CSS.
  */
 
@@ -16,18 +16,14 @@ export interface Look {
   felt: Felt;
   /** Tamaño del texto: normal, grande o muy grande. */
   text: Size;
-  /** Tamaño del número de las cartas. */
-  num: Size;
   /** Suma forma y contraste a lo que de otro modo se distingue solo por color. */
   noColor: boolean;
 }
 
-export const defaultLook = (): Look => ({ theme: 'esmeralda', felt: 'pano', text: 0, num: 0, noColor: false });
+export const defaultLook = (): Look => ({ theme: 'esmeralda', felt: 'pano', text: 0, noColor: false });
 
 /** Cuánto crece el texto en cada paso. */
 export const TEXT_SCALE = [1, 1.12, 1.25];
-/** Cuánto crece el número de las cartas en cada paso. */
-export const NUM_SCALE = [1, 1.09, 1.18];
 
 interface Palette {
   /** Fondo: centro, medio y borde. */
@@ -101,7 +97,6 @@ export function cleanLook(saved: Partial<Look> | null | undefined): Look {
     theme: oneOf(saved?.theme, THEMES, d.theme),
     felt: oneOf(saved?.felt, FELTS, d.felt),
     text: oneOf(saved?.text, SIZES, d.text),
-    num: oneOf(saved?.num, SIZES, d.num),
     noColor: saved?.noColor === true,
   };
 }
