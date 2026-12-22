@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CHIN CHIN: tutorial</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  /* Tutorial screens: welcome, a lesson on the real stage (three moments) and the end. One responsive file, breakpoint 900 px.
+     Everything is in art pixels (ap) on the scene canvas: 390 x 844 on phone (N = 1), 720 x 450 from 900 px (N = 2).
+     Each frame is one screen; the labelled strip above it is documentation, not product UI. */
+  body { background: var(--ink-0); }
+  .frame__label { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-4) var(--s-8); padding: var(--s-8) var(--s-12); background: var(--ink-0); border-top: var(--px) solid var(--wood-900); }
+  .frame__label h2 { color: var(--gold-500); }
+  .frame__note { flex-basis: 100%; margin: 0; color: var(--c-text-muted); }
+  /* Frames are fixed-size mockups: no 100vh stretching inside this page. */
+  .frame .scene { min-height: 0; }
+  .frame .scene__frame { height: calc(var(--px) * var(--sh)); }
+
+  /* Title sign (same lettering as the home sign, at display size). */
+  .sign { z-index: 3; margin-block: 0; text-align: center; white-space: nowrap; font: 400 var(--fs-display)/var(--lh-display) var(--font-display); color: var(--bone-100);
+    text-shadow:
+      calc(var(--px) * -2) 0 0 var(--ink-0), calc(var(--px) * 2) 0 0 var(--ink-0), 0 calc(var(--px) * -2) 0 var(--ink-0), 0 calc(var(--px) * 2) 0 var(--ink-0),
+      calc(var(--px) * -2) calc(var(--px) * -2) 0 var(--ink-0), calc(var(--px) * 2) calc(var(--px) * -2) 0 var(--ink-0), calc(var(--px) * -2) calc(var(--px) * 2) 0 var(--ink-0),
+      calc(var(--px) * 1) calc(var(--px) * 2) 0 var(--red-700), calc(var(--px) * 2) calc(var(--px) * 3) 0 var(--red-700), calc(var(--px) * 3) calc(var(--px) * 4) 0 var(--red-700),
+      calc(var(--px) * 3) calc(var(--px) * 5) 0 var(--ink-0), calc(var(--px) * 4) calc(var(--px) * 5) 0 var(--ink-0), calc(var(--px) * 4) calc(var(--px) * 4) 0 var(--ink-0); }
+  .sign span { display: block; }
+  .sign--one span { display: inline; }
+  .sign span + span { color: var(--gold-500); }
+  .rule { --x: 83; width: calc(var(--px) * 224); }
+  .plaque { margin-block: 0; padding: var(--s-6) var(--s-16); text-align: center; background-image: none; }
+  .plaque p { margin: 0; }
+  .plaque .t-body { color: var(--chalk-dim); }
+
+  /* The Mozo speaks from a chalkboard with a tail pointing at his portrait. */
+  .say { width: calc(var(--px) * 232); margin: 0; }
+  .say p { margin: 0; color: var(--c-chalk); }
+  /* Tail pointing at the portrait: four stepped columns in wood, one ink outline behind them (a 1 ap larger copy). */
+  .say::before, .say::after { content: ""; position: absolute; background-repeat: no-repeat; pointer-events: none; }
+  .say::before { z-index: 1; left: calc(var(--px) * -12); top: calc(var(--px) * 22); width: calc(var(--px) * 12); height: calc(var(--px) * 16);
+    background-image: linear-gradient(var(--wood-500), var(--wood-500)), linear-gradient(var(--wood-500), var(--wood-500)), linear-gradient(var(--wood-500), var(--wood-500)), linear-gradient(var(--wood-500), var(--wood-500));
+    background-size: calc(var(--px) * 3) calc(var(--px) * 4), calc(var(--px) * 3) calc(var(--px) * 8), calc(var(--px) * 3) calc(var(--px) * 12), calc(var(--px) * 3) calc(var(--px) * 16);
+    background-position: 0 calc(var(--px) * 6), calc(var(--px) * 3) calc(var(--px) * 4), calc(var(--px) * 6) calc(var(--px) * 2), calc(var(--px) * 9) 0; }
+  .say::after { z-index: -1; left: calc(var(--px) * -13); top: calc(var(--px) * 21); width: calc(var(--px) * 13); height: calc(var(--px) * 18);
+    background-image: linear-gradient(var(--ink-0), var(--ink-0)), linear-gradient(var(--ink-0), var(--ink-0)), linear-gradient(var(--ink-0), var(--ink-0)), linear-gradient(var(--ink-0), var(--ink-0));
+    background-size: calc(var(--px) * 4) calc(var(--px) * 6), calc(var(--px) * 3) calc(var(--px) * 10), calc(var(--px) * 3) calc(var(--px) * 14), calc(var(--px) * 3) calc(var(--px) * 18);
+    background-position: 0 calc(var(--px) * 6), calc(var(--px) * 4) calc(var(--px) * 4), calc(var(--px) * 7) calc(var(--px) * 2), calc(var(--px) * 10) 0; }
+  .mozo { margin: 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-8); }
+  .say__who { position: absolute; top: calc(var(--px) * -14); left: calc(var(--px) * 12); margin: 0; z-index: 2; }
+
+  .acts { display: grid; gap: var(--s-12); }
+  .acts .btn { margin: 0; padding: 0 var(--s-8); }
+  .acts .btn--lg { padding: 0 var(--s-8); }
+
+  /* A: welcome. */
+  .w-sign { --y: 78; }
+  .w-rule { --y: 198; }
+  .w-plaque { --y: 210; }
+  .w-mozo { --x: 20; --y: 456; }
+  .w-say { --x: 140; --y: 460; }
+  .w-acts { --x: 47; --y: 636; width: calc(var(--px) * 296); }
+  /* C: end. */
+  .e-sign { --y: 84; }
+  .e-rule { --y: 152; }
+  .e-mozo { --x: 20; --y: 172; }
+  .e-say { --x: 140; --y: 176; }
+  .e-list { --x: 16; --y: 336; width: calc(var(--px) * 358); box-sizing: border-box; }
+  .e-acts { --x: 47; --y: 594; width: calc(var(--px) * 296); }
+  .e-acts .two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-12); }
+  .learned { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-6); }
+  .learned li { display: flex; align-items: flex-start; gap: var(--s-8); margin: 0; color: var(--c-chalk); }
+  .learned .px-icon { color: var(--gold-500); margin-top: var(--s-4); }
+  .opt { display: inline-flex; margin-left: var(--s-6); }
+  @media (min-width: 900px) { .opt { display: none; } }
+
+  /* B: the lesson on the stage. */
+  .stage__near .stand.is-lifted { transform: translateY(calc(var(--px) * -8)); z-index: 3; }
+  .pile .under { position: absolute; left: calc(var(--px) * -5); top: calc(var(--px) * -5); z-index: 0; }
+  .pile .top { z-index: 1; }
+  .hole { flex: none; box-sizing: border-box; width: var(--card-w); height: var(--card-h); background-color: rgba(26, 16, 12, 0.4);
+    background-image:
+      linear-gradient(90deg, var(--wood-300) 50%, transparent 0), linear-gradient(90deg, var(--wood-300) 50%, transparent 0),
+      linear-gradient(0deg, var(--wood-300) 50%, transparent 0), linear-gradient(0deg, var(--wood-300) 50%, transparent 0);
+    background-size: calc(var(--px) * 8) var(--s-2), calc(var(--px) * 8) var(--s-2), var(--s-2) calc(var(--px) * 8), var(--s-2) calc(var(--px) * 8);
+    background-position: left top, left bottom, left top, right top; background-repeat: repeat-x, repeat-x, repeat-y, repeat-y; }
+  .stage__call .btn { margin: 0; width: calc(var(--px) * 160); }
+
+  /* Cues: a gold ring on the thing to act on, a pixel arrow and a word. Positions in ap, wide overrides with --xw / --yw / --hw. */
+  .cue { position: absolute; z-index: 5; left: calc(var(--px) * var(--x)); top: calc(var(--px) * var(--y)); }
+  .ring { pointer-events: none; width: calc(var(--px) * var(--w)); height: calc(var(--px) * var(--h));
+    box-shadow: 0 0 0 var(--px) var(--ink-0), inset 0 0 0 calc(var(--px) * 2) var(--gold-500), inset 0 0 0 calc(var(--px) * 3) var(--ink-0); }
+  .ptr { display: block; width: calc(var(--px) * 16); height: calc(var(--px) * 17); shape-rendering: crispEdges; pointer-events: none; }
+  .cue.tag { margin: 0; }
+  @media (min-width: 900px) {
+    .cue { left: calc(var(--px) * var(--xw, var(--x))); top: calc(var(--px) * var(--yw, var(--y))); }
+    .ring { height: calc(var(--px) * var(--hw, var(--h))); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .ptr { animation: bob 640ms steps(2) infinite alternate; }
+    @keyframes bob { to { transform: translateY(calc(var(--px) * 4)); } }
+    .ring { animation: blink 800ms steps(1) infinite; }
+    @keyframes blink { 50% { box-shadow: 0 0 0 var(--px) var(--ink-0), inset 0 0 0 calc(var(--px) * 2) var(--gold-100), inset 0 0 0 calc(var(--px) * 3) var(--ink-0); } }
+  }
+
+  /* The Mozo's hint box. Phone: a chalkboard on the wall above the Rival, 3 lines of text at most, so it never reaches the table.
+     Desktop: one wide strip along the top of the room. */
+  .coach { position: absolute; z-index: 6; left: calc(var(--px) * 8); top: calc(var(--px) * 6); width: calc(var(--px) * 374); box-sizing: border-box; padding: var(--s-8) var(--s-12) var(--s-12);
+    display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "av who exit" "say say say" "foot foot foot"; gap: var(--s-8); align-items: center; }
+  .coach .btn { --h-ctl: 48px; margin: 0; padding: 0 var(--s-12); min-height: 48px; }
+  .coach__av { grid-area: av; }
+  .coach__who { grid-area: who; min-width: 0; }
+  .coach__title { margin: 0; font: 400 var(--fs-h2)/var(--lh-h2) var(--font-display); color: var(--gold-500); }
+  .coach__step { margin: 0; display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s-8); color: var(--chalk-dim); }
+  .coach__exit { grid-area: exit; }
+  .coach__say { grid-area: say; margin: 0; color: var(--c-chalk); }
+  .coach__foot { grid-area: foot; display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-8); }
+  .pips { display: inline-flex; gap: var(--s-2); }
+  .pips i { display: block; width: calc(var(--px) * 8); height: calc(var(--px) * 8); background: var(--slate-700); box-shadow: var(--pix-outline); }
+  .pips .on { background: var(--gold-500); }
+  .pips .now { background: var(--bone-100); box-shadow: var(--pix-outline), 0 0 0 calc(var(--px) * 2) var(--gold-500), 0 0 0 calc(var(--px) * 3) var(--ink-0); }
+  @media (min-width: 900px) {
+    .coach { left: calc(var(--px) * 8); top: calc(var(--px) * 4); width: calc(var(--px) * 704); padding: var(--s-6) var(--s-12) var(--s-8);
+      grid-template-columns: auto 1fr auto; grid-template-areas: "av who exit" "av say foot"; column-gap: var(--s-12); row-gap: var(--s-2); }
+    .coach__who { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s-16); }
+    .coach__foot { grid-template-columns: auto auto; }
+    .coach__say { padding-right: var(--s-8); }
+  }
+
+  /* Welcome and end: desktop positions. */
+  @media (min-width: 900px) {
+    .w-sign { --y: 44; } .w-rule, .e-rule { display: none; }
+    .w-plaque { --y: 166; }
+    .w-mozo { --x: 150; --y: 246; } .w-say { --x: 270; --y: 252; width: calc(var(--px) * 300); }
+    .w-acts { --x: 160; --y: 366; width: calc(var(--px) * 400); grid-template-columns: 1.5fr 1fr; }
+    .w-acts .btn { min-height: var(--h-ctl-lg); }
+    .w-acts .btn:not(.btn--lg) { font-size: var(--fs-h2); line-height: var(--lh-h2); }
+    .e-sign { --y: 44; }
+    .e-mozo { --x: 24; --y: 120; } .e-say { --x: 144; --y: 126; width: calc(var(--px) * 196); }
+    .e-list { --x: 360; --y: 112; width: calc(var(--px) * 340); }
+    .e-acts { --x: 24; --y: 364; width: calc(var(--px) * 672); grid-template-columns: 1.3fr 1fr 1fr 0.8fr; align-items: stretch; }
+    .e-acts .two { display: contents; }
+    .e-acts .btn { min-height: var(--h-ctl-lg); padding: 0 var(--s-6); }
+    .e-acts .btn { font-size: var(--fs-h2); line-height: var(--lh-h2); }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false" shape-rendering="crispEdges">
+<symbol id="i-ok" viewBox="0 0 16 16"><path fill="currentColor" d="M14 3h2v1h-2zM13 4h3v1h-3zM12 5h3v1h-3zM2 6h2v1h-2zM11 6h3v1h-3zM2 7h3v1h-3zM10 7h3v1h-3zM3 8h3v1h-3zM9 8h3v1h-3zM4 9h3v1h-3zM8 9h3v1h-3zM5 10h5v1h-5zM6 11h3v1h-3zM7 12h1v1h-1z"/></symbol>
+<symbol id="i-error" viewBox="0 0 16 16"><path fill="currentColor" d="M2 2h2v1h-2zM12 2h2v1h-2zM2 3h3v1h-3zM11 3h3v1h-3zM3 4h3v1h-3zM10 4h3v1h-3zM4 5h3v1h-3zM9 5h3v1h-3zM5 6h6v1h-6zM6 7h4v1h-4zM6 8h4v1h-4zM5 9h6v1h-6zM4 10h3v1h-3zM9 10h3v1h-3zM3 11h3v1h-3zM10 11h3v1h-3zM2 12h3v1h-3zM11 12h3v1h-3zM2 13h2v1h-2zM12 13h2v1h-2z"/></symbol>
+<symbol id="i-info" viewBox="0 0 16 16"><path fill="currentColor" d="M6 1h4v1h-4zM6 2h4v1h-4zM6 4h4v1h-4zM6 5h4v1h-4zM6 6h4v1h-4zM6 7h4v1h-4zM6 8h4v1h-4zM6 9h4v1h-4zM6 10h4v1h-4zM5 11h6v1h-6z"/></symbol>
+<symbol id="px-point-down" viewBox="0 0 16 17"><path fill="#1a100c" d="M4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM8 0h1v1h-1zM9 0h1v1h-1zM10 0h1v1h-1zM11 0h1v1h-1zM4 1h1v1h-1zM11 1h1v1h-1zM4 2h1v1h-1zM11 2h1v1h-1zM4 3h1v1h-1zM11 3h1v1h-1zM4 4h1v1h-1zM11 4h1v1h-1zM4 5h1v1h-1zM11 5h1v1h-1zM4 6h1v1h-1zM11 6h1v1h-1zM4 7h1v1h-1zM11 7h1v1h-1zM0 8h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM11 8h1v1h-1zM12 8h1v1h-1zM13 8h1v1h-1zM14 8h1v1h-1zM15 8h1v1h-1zM1 9h1v1h-1zM14 9h1v1h-1zM2 10h1v1h-1zM13 10h1v1h-1zM3 11h1v1h-1zM12 11h1v1h-1zM4 12h1v1h-1zM11 12h1v1h-1zM5 13h1v1h-1zM10 13h1v1h-1zM6 14h1v1h-1zM9 14h1v1h-1zM7 15h1v1h-1zM8 15h1v1h-1zM7 16h1v1h-1zM8 16h1v1h-1z"/><path fill="#fff1a8" d="M5 1h1v1h-1zM5 2h1v1h-1zM5 3h1v1h-1zM5 4h1v1h-1zM5 5h1v1h-1zM5 6h1v1h-1zM5 7h1v1h-1zM5 8h1v1h-1zM2 9h1v1h-1zM3 10h1v1h-1zM4 11h1v1h-1zM5 12h1v1h-1zM6 13h1v1h-1zM7 14h1v1h-1z"/><path fill="#f6c83a" d="M6 1h1v1h-1zM7 1h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM9 2h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM11 9h1v1h-1zM12 9h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM11 10h1v1h-1zM5 11h1v1h-1zM6 11h1v1h-1zM7 11h1v1h-1zM8 11h1v1h-1zM9 11h1v1h-1zM10 11h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM8 12h1v1h-1zM9 12h1v1h-1zM7 13h1v1h-1zM8 13h1v1h-1z"/><path fill="#d8901c" d="M10 1h1v1h-1zM10 2h1v1h-1zM10 3h1v1h-1zM10 4h1v1h-1zM10 5h1v1h-1zM10 6h1v1h-1zM10 7h1v1h-1zM10 8h1v1h-1zM13 9h1v1h-1zM12 10h1v1h-1zM11 11h1v1h-1zM10 12h1v1h-1zM9 13h1v1h-1zM8 14h1v1h-1z"/></symbol>
+<symbol id="px-point-up" viewBox="0 0 16 17"><path fill="#1a100c" d="M7 0h1v1h-1zM8 0h1v1h-1zM7 1h1v1h-1zM8 1h1v1h-1zM6 2h1v1h-1zM9 2h1v1h-1zM5 3h1v1h-1zM10 3h1v1h-1zM4 4h1v1h-1zM11 4h1v1h-1zM3 5h1v1h-1zM12 5h1v1h-1zM2 6h1v1h-1zM13 6h1v1h-1zM1 7h1v1h-1zM14 7h1v1h-1zM0 8h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM11 8h1v1h-1zM12 8h1v1h-1zM13 8h1v1h-1zM14 8h1v1h-1zM15 8h1v1h-1zM4 9h1v1h-1zM11 9h1v1h-1zM4 10h1v1h-1zM11 10h1v1h-1zM4 11h1v1h-1zM11 11h1v1h-1zM4 12h1v1h-1zM11 12h1v1h-1zM4 13h1v1h-1zM11 13h1v1h-1zM4 14h1v1h-1zM11 14h1v1h-1zM4 15h1v1h-1zM11 15h1v1h-1zM4 16h1v1h-1zM5 16h1v1h-1zM6 16h1v1h-1zM7 16h1v1h-1zM8 16h1v1h-1zM9 16h1v1h-1zM10 16h1v1h-1zM11 16h1v1h-1z"/><path fill="#fff1a8" d="M7 2h1v1h-1zM6 3h1v1h-1zM5 4h1v1h-1zM4 5h1v1h-1zM3 6h1v1h-1zM2 7h1v1h-1zM5 8h1v1h-1zM5 9h1v1h-1zM5 10h1v1h-1zM5 11h1v1h-1zM5 12h1v1h-1zM5 13h1v1h-1zM5 14h1v1h-1zM5 15h1v1h-1z"/><path fill="#d8901c" d="M8 2h1v1h-1zM9 3h1v1h-1zM10 4h1v1h-1zM11 5h1v1h-1zM12 6h1v1h-1zM13 7h1v1h-1zM10 8h1v1h-1zM10 9h1v1h-1zM10 10h1v1h-1zM10 11h1v1h-1zM10 12h1v1h-1zM10 13h1v1h-1zM10 14h1v1h-1zM10 15h1v1h-1z"/><path fill="#f6c83a" d="M7 3h1v1h-1zM8 3h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM10 5h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM11 6h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM11 7h1v1h-1zM12 7h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM6 9h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM6 11h1v1h-1zM7 11h1v1h-1zM8 11h1v1h-1zM9 11h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM8 12h1v1h-1zM9 12h1v1h-1zM6 13h1v1h-1zM7 13h1v1h-1zM8 13h1v1h-1zM9 13h1v1h-1zM6 14h1v1h-1zM7 14h1v1h-1zM8 14h1v1h-1zM9 14h1v1h-1zM6 15h1v1h-1zM7 15h1v1h-1zM8 15h1v1h-1zM9 15h1v1h-1z"/></symbol>
+
+</svg>
+<main>
+
+<!-- A. Welcome -->
+<section class="frame" aria-labelledby="fa">
+  <header class="frame__label">
+    <span class="tag tag--gold">A</span><h2 class="t-h2" id="fa">Bienvenida</h2>
+    <p class="frame__note">Primera vez: el Mozo ofrece el Tutorial o dejarlo para después.</p>
+  </header>
+  <div class="scene">
+    <div class="scene__frame">
+      <div class="scene__room" aria-hidden="true"></div>
+      <div class="scene__table" aria-hidden="true"></div>
+
+      <h1 class="sign w-sign at at--c"><span>¿Primera vez</span> <span>en el bodegón?</span></h1>
+      <hr class="rule w-rule filete at">
+      <div class="plaque w-plaque panel panel--chalk at at--c">
+        <p class="t-h2">6 lecciones, un par de minutos.</p>
+        <p class="t-body">Salís cuando quieras.</p>
+      </div>
+
+      <figure class="mozo w-mozo at">
+        <span class="avatar avatar--xl"><span class="avatar__art"><img src="assets/avatars/mozo-large.svg" alt="El Mozo, de saco blanco y moño negro"></span></span>
+      </figure>
+      <div class="say w-say panel panel--chalk at">
+        <span class="tag tag--gold say__who">El Mozo</span>
+        <p>Pasá, sentate. Soy el Mozo y vi mil Partidas: en un par de minutos te enseño a jugar CHIN&nbsp;CHIN.</p>
+      </div>
+
+      <nav class="acts w-acts at" aria-label="Tutorial">
+        <button class="btn btn--primary btn--lg" type="button">Empezar</button>
+        <button class="btn btn--secondary" type="button">Ahora no</button>
+      </nav>
+    </div>
+  </div>
+</section>
+
+<!-- B1. Lesson 1, La Jugada: the card to play is at the bottom of the table -->
+<section class="frame" aria-labelledby="fb1">
+  <header class="frame__label">
+    <span class="tag tag--gold">B1</span><h2 class="t-h2" id="fb1">Lección: la Jugada</h2>
+    <p class="frame__note">El puntero está abajo (la mano). La caja del Mozo queda arriba, sobre la pared, y no tapa ni la carta ni el Montón.</p>
+  </header>
+  <div class="scene scene--stage">
+    <div class="scene__frame">
+      <div class="scene__room" aria-hidden="true"></div>
+      <div class="scene__table" aria-hidden="true"></div>
+
+      <aside class="coach panel panel--chalk" aria-labelledby="c1">
+        <span class="avatar avatar--sm coach__av"><span class="avatar__art"><img src="assets/avatars/mozo.svg" alt=""></span></span>
+        <div class="coach__who">
+          <h3 class="coach__title" id="c1">La Jugada</h3>
+          <p class="coach__step">Lección 1 de 6 <span class="pips" aria-hidden="true"><i class="now"></i><i></i><i></i><i></i><i></i><i></i></span></p>
+        </div>
+        <button class="btn btn--secondary coach__exit" type="button" aria-label="Salir del tutorial">Salir</button>
+        <p class="coach__say" aria-live="polite">Acá gana el más rápido. Tirá una carta un número más o menos que la de arriba: el once sobre el diez.</p>
+        <div class="coach__foot">
+          <button class="btn btn--secondary" type="button" disabled>Atrás</button>
+          <button class="btn btn--primary" type="button" disabled>Siguiente</button>
+        </div>
+      </aside>
+
+      <section class="stage__far" aria-label="Rival">
+        <span class="avatar avatar--sm"><span class="avatar__art"><img src="assets/avatars/rival-cacho.svg" alt="Cacho, el Rival"></span></span>
+        <div class="stage__hand">
+          <span class="stand stand--peek"><img src="assets/cards/back.svg" alt=""></span>
+          <span class="stand stand--peek"><img src="assets/cards/back.svg" alt=""></span>
+          <span class="stand stand--peek"><img src="assets/cards/back.svg" alt=""></span>
+          <span class="stand stand--peek"><img src="assets/cards/back.svg" alt=""></span>
+        </div>
+        <span class="stand stand--peek"><img src="assets/cards/back.svg" alt=""></span>
+      </section>
+
+      <section class="stage__mid" aria-label="Centro de la mesa">
+        <div class="stage__piles">
+          <span class="stand pile"><img class="top" src="assets/cards/espada-10.svg" alt="Montón 1: diez de espada"></span>
+          <span class="stand pile"><img class="top" src="assets/cards/copa-5.svg" alt="Montón 2: cinco de copa"></span>
+        </div>
+        <div class="stage__call"><button class="btn btn--primary btn--lg" type="button">¡Chin!</button></div>
+      </section>
+
+      <section class="stage__near" aria-label="Tu lugar">
+        <div class="stage__hand">
+          <span class="stand is-lifted"><img src="assets/cards/oro-11.svg" alt="Once de oro"></span>
+          <span class="stand"><img src="assets/cards/basto-3.svg" alt="Tres de basto"></span>
+          <span class="stand"><img src="assets/cards/copa-12.svg" alt="Doce de copa"></span>
+          <span class="stand"><img src="assets/cards/oro-7.svg" alt="Siete de oro"></span>
+        </div>
+        <span class="stand"><img src="assets/cards/back.svg" alt="Tu Mazo"></span>
+      </section>
+
+      <!-- cues -->
+      <i class="cue ring" style="--x:29;--y:668;--w:80;--h:108;--xw:194;--yw:304" aria-hidden="true"></i>
+      <svg class="cue ptr" style="--x:61;--y:647;--xw:226;--yw:285" aria-hidden="true" viewBox="0 0 16 17"><use href="#px-point-down"/></svg>
+      <span class="cue tag tag--gold" style="--x:84;--y:638;--xw:178;--yw:276" aria-hidden="true">Esta</span>
+      <i class="cue ring" style="--x:111;--y:356;--w:80;--h:108;--xw:276;--yw:176" aria-hidden="true"></i>
+      <span class="cue tag tag--gold" style="--x:66;--y:398;--xw:230;--yw:218" aria-hidden="true">Acá</span>
+    </div>
+  </div>
+</section>
+
+<!-- B2. Lesson 6, el Chin: the target is the CHIN button in the middle of the table -->
+<section class="frame" aria-labelledby="fb2">
+  <header class="frame__label">
+    <span class="tag tag--gold">B2</span><h2 class="t-h2" id="fb2">Lección: el Chin</h2>
+    <p class="frame__note">El puntero está en el medio (el botón). La caja es la misma y sigue arriba: no se mueve entre lecciones.</p>
+  </header>
+  <div class="scene scene--stage">
+    <div class="scene__frame">
+      <div class="scene__room" aria-hidden="true"></div>
+      <div class="scene__table" aria-hidden="true"></div>
+
+      <aside class="coach panel panel--chalk" aria-labelledby="c2">
+        <span class="avatar avatar--sm coach__av"><span class="avatar__art"><img src="assets/avatars/mozo.svg" alt=""></span></span>
+        <div class="coach__who">
+          <h3 class="coach__title" id="c2">¡Chin!</h3>
+          <p class="coach__step">Lección 6 de 6 <span class="pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="now"></i></span></p>
+        </div>
+        <button class="btn btn--secondary coach__exit" type="button" aria-label="Salir del tutorial">Salir</button>
+        <p class="coach__say" aria-live="polite">Dos montones con el mismo número: cantá ¡Chin! antes que tu Rival. Ahí hay dos doces, ¡cantalo!</p>
+        <div class="coach__foot">
+          <button class="btn btn--secondary" type="button">Atrás</button>
+          <button class="btn btn--primary" type="button" disabled>Siguiente</button>
+        </div>
+      </aside>
+
+      <section class="stage__far" aria-label="Rival">
+        <span class="avatar avatar--sm"><span class="avatar__art"><img src="assets/avatars/rival-cacho.svg" alt="Cacho, el Rival"></span></span>
+        <div class="stage__hand">
+          <span class="stand stand--peek"><img src="assets/cards/back.svg" alt=""></span>
+          <span class="stand stand--peek"><img src="assets/cards/back.svg" alt=""></span>
+          <span class="stand stand--peek"><img src="assets/cards/back.svg" alt=""></span>
+          <span class="stand stand--peek"><img src="assets/cards/back.svg" alt=""></span>
+        </div>
+        <span class="stand stand--peek"><img src="assets/cards/back.svg" alt=""></span>
+      </section>
+
+      <section class="stage__mid" aria-label="Centro de la mesa">
+        <div class="stage__piles">
+          <span class="stand pile"><img class="under" src="assets/cards/copa-5.svg" alt=""><img class="top" src="assets/cards/copa-12.svg" alt="Montón 1: doce de copa"></span>
+          <span class="stand pile"><img class="under" src="assets/cards/oro-7.svg" alt=""><img class="top" src="assets/cards/basto-12.svg" alt="Montón 2: doce de basto"></span>
+        </div>
+        <div class="stage__call"><button class="btn btn--primary btn--lg" type="button">¡Chin!</button></div>
+      </section>
+
+      <section class="stage__near" aria-label="Tu lugar">
+        <div class="stage__hand">
+          <span class="stand"><img src="assets/cards/oro-7.svg" alt="Siete de oro"></span>
+          <span class="stand"><img src="assets/cards/basto-3.svg" alt="Tres de basto"></span>
+          <span class="stand"><img src="assets/cards/copa-5.svg" alt="Cinco de copa"></span>
+          <span class="stand"><img src="assets/cards/espada-10.svg" alt="Diez de espada"></span>
+        </div>
+        <span class="stand"><img src="assets/cards/back.svg" alt="Tu Mazo"></span>
+      </section>
+
+      <i class="cue ring" style="--x:111;--y:496;--w:168;--h:80;--xw:460;--yw:202;--hw:56" aria-hidden="true"></i>
+      <svg class="cue ptr" style="--x:187;--y:468;--xw:536;--yw:178" aria-hidden="true" viewBox="0 0 16 17"><use href="#px-point-down"/></svg>
+      <span class="cue tag tag--gold" style="--x:210;--y:468;--xw:558;--yw:176" aria-hidden="true">Tocá acá</span>
+    </div>
+  </div>
+</section>
+
+<!-- B3. Lesson 6 solved: a read-only step, with Atrás and Terminar -->
+<section class="frame" aria-labelledby="fb3">
+  <header class="frame__label">
+    <span class="tag tag--gold">B3</span><h2 class="t-h2" id="fb3">Lección resuelta (paso de lectura)</h2>
+    <p class="frame__note">Sin puntero. Atrás y Terminar (en las demás lecciones, Siguiente) se activan; la mesa muestra el resultado.</p>
+  </header>
+  <div class="scene scene--stage">
+    <div class="scene__frame">
+      <div class="scene__room" aria-hidden="true"></div>
+      <div class="scene__table" aria-hidden="true"></div>
+
+      <aside class="coach panel panel--chalk" aria-labelledby="c3">
+        <span class="avatar avatar--sm coach__av"><span class="avatar__art"><img src="assets/avatars/mozo.svg" alt=""></span></span>
+        <div class="coach__who">
+          <h3 class="coach__title" id="c3">¡Chin!</h3>
+          <p class="coach__step">Lección 6 de 6 <span class="pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></p>
+        </div>
+        <button class="btn btn--secondary coach__exit" type="button" aria-label="Salir del tutorial">Salir</button>
+        <p class="coach__say" aria-live="polite">¡Chin! Tu Rival se lleva los dos montones. Ojo: si lo cantás cuando no coinciden, te los llevás vos.</p>
+        <div class="coach__foot">
+          <button class="btn btn--secondary" type="button">Atrás</button>
+          <button class="btn btn--primary" type="button">Terminar</button>
+        </div>
+      </aside>
+
+      <section class="stage__far" aria-label="Rival">
+        <span class="avatar avatar--sm"><span class="avatar__art"><img src="assets/avatars/rival-cacho.svg" alt="Cacho, el Rival"></span></span>
+        <div class="stage__hand">
+          <span class="stand stand--peek"><img src="assets/cards/back.svg" alt=""></span>
+          <span class="stand stand--peek"><img src="assets/cards/back.svg" alt=""></span>
+          <span class="stand stand--peek"><img src="assets/cards/back.svg" alt=""></span>
+          <span class="stand stand--peek"><img src="assets/cards/back.svg" alt=""></span>
+        </div>
+        <span class="stand stand--peek"><img src="assets/cards/back.svg" alt=""></span>
+      </section>
+
+      <section class="stage__mid" aria-label="Centro de la mesa">
+        <div class="stage__piles">
+          <span class="hole" role="img" aria-label="Montón 1 vacío"></span>
+          <span class="hole" role="img" aria-label="Montón 2 vacío"></span>
+        </div>
+        <div class="stage__call"><button class="btn btn--primary btn--lg" type="button" disabled>¡Chin!</button></div>
+      </section>
+
+      <section class="stage__near" aria-label="Tu lugar">
+        <div class="stage__hand">
+          <span class="stand"><img src="assets/cards/oro-7.svg" alt="Siete de oro"></span>
+          <span class="stand"><img src="assets/cards/basto-3.svg" alt="Tres de basto"></span>
+          <span class="stand"><img src="assets/cards/copa-5.svg" alt="Cinco de copa"></span>
+          <span class="stand"><img src="assets/cards/espada-10.svg" alt="Diez de espada"></span>
+        </div>
+        <span class="stand"><img src="assets/cards/back.svg" alt="Tu Mazo"></span>
+      </section>
+
+      <span class="cue tag tag--green" style="--x:130;--y:326;--xw:470;--yw:176"><svg class="px-icon" aria-hidden="true" viewBox="0 0 16 16"><use href="#i-ok"/></svg>Bien cantado</span>
+    </div>
+  </div>
+</section>
+
+<!-- C. End -->
+<section class="frame" aria-labelledby="fc">
+  <header class="frame__label">
+    <span class="tag tag--gold">C</span><h2 class="t-h2" id="fc">Final</h2>
+    <p class="frame__note">Despedida del Mozo, lo que se aprendió y qué hacer ahora.</p>
+  </header>
+  <div class="scene">
+    <div class="scene__frame">
+      <div class="scene__room" aria-hidden="true"></div>
+      <div class="scene__table" aria-hidden="true"></div>
+
+      <h1 class="sign sign--one e-sign at at--c"><span>¡Ya sabés</span> <span>jugar!</span></h1>
+      <hr class="rule e-rule filete at">
+
+      <figure class="mozo e-mozo at">
+        <span class="avatar avatar--xl"><span class="avatar__art"><img src="assets/avatars/mozo-large.svg" alt="El Mozo, de saco blanco y moño negro"></span></span>
+      </figure>
+      <div class="say e-say panel panel--chalk at">
+        <span class="tag tag--gold say__who">El Mozo</span>
+        <p>Ya sabés jugar. Gana quien se queda sin cartas primero. La mesa es tuya, parroquiano.</p>
+      </div>
+
+      <section class="e-list panel panel--chalk at" aria-labelledby="learned-h">
+        <h2 class="panel__title" id="learned-h">Lo que aprendiste</h2>
+        <ul class="learned">
+          <li><svg class="px-icon" aria-hidden="true" viewBox="0 0 16 16"><use href="#i-ok"/></svg>Tirar uno más o uno menos que el Montón</li>
+          <li><svg class="px-icon" aria-hidden="true" viewBox="0 0 16 16"><use href="#i-ok"/></svg>La rueda: el 12 y el 1 se tocan</li>
+          <li><svg class="px-icon" aria-hidden="true" viewBox="0 0 16 16"><use href="#i-ok"/></svg>El Comodín salta un número</li>
+          <li><svg class="px-icon" aria-hidden="true" viewBox="0 0 16 16"><use href="#i-ok"/></svg>Apilar dos cartas iguales</li>
+          <li><svg class="px-icon" aria-hidden="true" viewBox="0 0 16 16"><use href="#i-ok"/></svg>Reponer desde tu Mazo</li>
+          <li><svg class="px-icon" aria-hidden="true" viewBox="0 0 16 16"><use href="#i-ok"/></svg>Cantar ¡Chin! antes que tu Rival</li>
+        </ul>
+      </section>
+
+      <nav class="acts e-acts at" aria-label="Después del tutorial">
+        <button class="btn btn--primary btn--lg" type="button">Jugar una Partida</button>
+        <button class="btn btn--secondary" type="button">Aprender Power ups<span class="tag opt">opcional</span></button>
+        <div class="two">
+          <button class="btn btn--secondary" type="button">Repetir el tutorial</button>
+          <button class="btn btn--secondary" type="button">Inicio</button>
+        </div>
+      </nav>
+    </div>
+  </div>
+</section>
+
+</main>
+</body>
+</html>
