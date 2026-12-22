@@ -130,14 +130,6 @@
         </div>
       </div>
       <div class="opt">
-        <span class="display">{t.numSize}</span>
-        <div class="seg" role="group" aria-label={t.numSize}>
-          {#each SIZES as n}
-            <button class:on={look.num === n} aria-pressed={look.num === n} onclick={() => set('num', n)}>{t.sizes[n]}</button>
-          {/each}
-        </div>
-      </div>
-      <div class="opt">
         <span class="display">{t.noColor}</span>
         <div class="seg" role="group" aria-label={t.noColor}>
           <button class:on={look.noColor} aria-pressed={look.noColor} onclick={() => set('noColor', true)}>{t.on}</button>

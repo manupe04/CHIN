@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "check": "svelte-check --tsconfig ./tsconfig.json"
+    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "cartas": "node design/cartas-pixel/generar.mjs"
   },
   "devDependencies": {
     "@fontsource-variable/josefin-sans": "^5.3.1",

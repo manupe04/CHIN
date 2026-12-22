@@ -1054,8 +1054,9 @@
     content: '';
     position: absolute;
     inset: 0;
-    background: #25231d;
-    border: calc(var(--u) * 0.2) solid #6c5a40;
+    /* Cantos de las cartas apiladas: hueso con contorno de tinta, como la cara en pixel art. */
+    background: #f3e9d0;
+    border: calc(var(--u) * 0.2) solid #2a1c16;
     border-radius: inherit;
   }
   .deck::before {
