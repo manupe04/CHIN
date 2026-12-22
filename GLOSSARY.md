@@ -47,6 +47,18 @@ El 1 y el 12 se consideran valores inmediatos entre sí.
 Carta sin valor propio que se tira sobre cualquier carta numerada y salta un valor: sobre un 8 exige después un 6 o un 10. Un **Montón** con un comodín arriba nunca cuenta para un **Chin**.
 _Avoid_: Joker, espejo
 
+**Palo**:
+Cada una de las cuatro familias de la **Baraja**: oro, copa, espada y basto. Cada palo se reconoce por su dibujo y por su color (oro amarillo, copa rojo, espada celeste, basto verde).
+_Avoid_: Figura (esa es la carta del 10 al 12), pinta, suit
+
+**Figura**:
+Las tres cartas más altas de cada **Palo**: la sota (10), el caballo (11) y el rey (12). Valen su número como cualquier otra carta; solo cambia el dibujo, que es un personaje de cuerpo entero con el emblema de su **Palo**.
+_Avoid_: Palo, carta de corte, face card
+
+**Dorso**:
+La cara de atrás de una carta, igual en todas las cartas de una misma **Baraja**; el del **Mazo** muestra cuántas cartas quedan.
+_Avoid_: Reverso, back
+
 **Apilar**:
 Juntar en una misma posición de la **Mano** dos cartas del mismo valor, lo que deja un hueco para una **Reposición**. Las cartas apiladas se tiran de a una y los **Comodines** no se apilan.
 _Avoid_: Acumular, combinar, stackear
