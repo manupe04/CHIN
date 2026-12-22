@@ -1,4 +1,5 @@
 import type { Grid, PipPlacement, SuitArt } from '../types';
+import { conLuz } from './oro';
 
 /**
  * Copas: cáliz de copa roja con tapa azul y herrajes de oro, iluminado desde arriba a la izquierda.
@@ -118,7 +119,7 @@ const MAYOR: Grid = [
   '......IIibbbBBII......',
   '....IIiibbbbbBBBII....',
   '..OOyyyYYYYYYYooooOO..',
-  '.OOOOOOOOOOOOOOOOOOOO.',
+  '.oooooooooooooooooOOO.',
 ];
 
 /** La copa del 3 y del 4, con una tacha de oro. */
@@ -148,7 +149,7 @@ const GRANDE: Grid = [
   '.....IIibbBII.....',
   '...IIiibbbbBBII...',
   '.OOyyyYYYYYooooOO.',
-  '.OOOOOOOOOOOOOOOO.',
+  '.oooooooooooooOOO.',
 ];
 
 /** La copa del 5 y del 6. */
@@ -172,7 +173,7 @@ const MEDIA: Grid = [
   '.....OyYYoO.....',
   '....IiibbBBI....',
   '..OOyyYYYYooOO..',
-  '.OOOOOOOOOOOOOO.',
+  '.oooooooooooOOO.',
 ];
 
 /** La copa del 7, del 8 y del 9: entran tres por fila. */
@@ -194,13 +195,13 @@ const CHICA: Grid = [
   '....OyoO....',
   '...IibbBI...',
   '.OOyYYYooOO.',
-  '.OOOOOOOOOO.',
+  '.oooooooOOO.',
 ];
 
 /** Varias copas iguales, cada una en su esquina de arriba a la izquierda. */
 const en = (pip: string, puntos: [number, number][]): PipPlacement[] => puntos.map(([x, y]) => ({ pip, x, y }));
 
-export const COPA: SuitArt = {
+export const COPA: SuitArt = conLuz({
   ace: AS,
   pips: { mayor: MAYOR, grande: GRANDE, media: MEDIA, chica: CHICA },
   // Todos los grupos están centrados en (36, 50) y dejan libre el aire de los números.
@@ -214,4 +215,4 @@ export const COPA: SuitArt = {
     8: en('chica', [[16, 19], [30, 19], [44, 19], [23, 41], [37, 41], [16, 63], [30, 63], [44, 63]]),
     9: en('chica', [[16, 19], [30, 19], [44, 19], [16, 41], [30, 41], [44, 41], [16, 63], [30, 63], [44, 63]]),
   },
-};
+});

@@ -1,18 +1,20 @@
-import { CARD_H, CARD_W, cardBlank } from './frame';
+import { CARD_H, CARD_W, cardBlank, outside } from './frame';
 import type { Grid } from './types';
 
 /**
- * El dorso. Del borde al centro: margen hueso, guarda de damero, filete dorado, campo con esquineras
- * y arcos concéntricos, y una roseta que rodea el cartucho hueso donde va la cuenta del mazo.
- * Llaves del color: r brillo, R base, q sombra. Los tres dorsos son este dibujo con otra rampa.
- * Todo sale de distancias al centro y a los bordes, así el dorso se ve igual dado vuelta.
+ * El dorso. Del borde al centro: canto de color (la línea clara de la rampa pegada a la tinta,
+ * con su sombra debajo) y el campo expandido hasta él: arcos concéntricos alrededor de la roseta
+ * y red de rombos con esquineras que llenan el resto. La roseta rodea el cartucho hueso donde va
+ * la cuenta del mazo. Llaves del color: r brillo, R base, q sombra. Los tres dorsos son este
+ * dibujo con otra rampa. Todo sale de distancias al centro y a los bordes, así el dorso se ve
+ * igual dado vuelta.
  */
 
 /** Centro del lugar libre donde va la cuenta del mazo. */
 export const MEDALLION = { cx: CARD_W / 2, cy: CARD_H / 2 };
 
-/** Donde empieza el campo, contando desde el borde: antes van margen, damero y filete. */
-const FIELD = 11;
+/** Donde empieza el campo, contando desde el borde: antes van la tinta y el canto. */
+const FIELD = 3;
 
 /** Medio ancho, medio alto y radio de las esquinas del cartucho liso. */
 const PATCH = { hx: 15, hy: 9, round: 6 };
@@ -60,11 +62,13 @@ function backGrid(): string[] {
   const x1 = CARD_W - 1 - FIELD;
   const y1 = CARD_H - 1 - FIELD;
 
-  for (let y = 3; y < CARD_H - 3; y++)
-    for (let x = 3; x < CARD_W - 3; x++) {
+  for (let y = 1; y < CARD_H - 1; y++)
+    for (let x = 1; x < CARD_W - 1; x++) {
+      // La silueta escalonada y su tinta se respetan: el canto arranca adentro de ellas.
+      if (outside(x, y) || g[y][x] === 'K') continue;
       const inset = Math.min(x, y, CARD_W - 1 - x, CARD_H - 1 - y);
       if (inset < FIELD) {
-        g[y][x] = borderKey(inset, x, y);
+        g[y][x] = cantoKey(inset);
         continue;
       }
       const dx = x + 0.5 - MEDALLION.cx;
@@ -76,11 +80,9 @@ function backGrid(): string[] {
   return g.map((row) => row.join(''));
 }
 
-/** La guarda: línea de sombra, damero de dos píxeles, y el filete dorado entre dos sombras. */
-function borderKey(inset: number, x: number, y: number): string {
-  if (inset === 3 || inset === 8 || inset === 10) return 'q';
-  if (inset === 9) return (x + y + 2) % 6 === 0 ? 'y' : 'Y';
-  return ((x >> 1) + (y >> 1)) % 2 === 0 ? 'F' : 'R';
+/** El canto: la línea clara de la rampa pegada a la tinta y, debajo, su sombra. */
+function cantoKey(inset: number): string {
+  return inset === 1 ? 'r' : 'q';
 }
 
 /** El cartucho, su aro dorado, la corona de pétalos y los remates. Nada si el píxel cae más afuera. */
@@ -125,7 +127,7 @@ function cornerKey(cx: number, cy: number): string | null {
   return null;
 }
 
-/** El campo: arcos concéntricos alrededor de la roseta y, en los rincones, la red de rombos del dorso anterior. */
+/** El campo: arcos concéntricos alrededor de la roseta y, más afuera, la red de rombos, que ya no encuentra guarda y corre hasta el canto. */
 function fieldKey(dx: number, dy: number, x: number, y: number): string {
   const ring = Math.hypot(dx, dy);
   if (ring < 26) return 'R';

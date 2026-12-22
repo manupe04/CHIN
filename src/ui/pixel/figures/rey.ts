@@ -1,5 +1,6 @@
 import type { PipSuit } from '../palette';
 import type { FigureArt, Grid } from '../types';
+import { realzarLuz } from './sota';
 
 /**
  * El rey: de pie y de frente, con corona, barba blanca, esclavina de armiño, túnica hasta el piso y capa.
@@ -96,7 +97,8 @@ const CUERPO: Grid = [
   '.IoYOYollccccIIIIccccccccIIIIcccCCCLoYoI............',
   '.IIIOYoLLLLLIibbBILLLLLLIibbBILLLLLLIIII............',
   '....OYo....IIIIIII......IIIIIII.....................',
-  'ffffffffffffffffffffffffffffffffffffffff............',
+  '..ffffffffffffffffffffffffffffffffff................',
+  'fffffffffffffffffffffffffffffffffffffff.............',
   '....fffffffffffffffffffffffffffffffff...............',
 ];
 
@@ -118,8 +120,8 @@ const MONEDA: Grid = [
   '.OyYYOOOOYYoO.',
   '..OoYYYYYYoO..',
   '...OOoooOOk...',
-  '.....tsOOst...',
-  '.....tsssSt...',
+  '....tsOOst....',
+  '....tsssSt....',
 ];
 
 /** Copa con tapa: se ve la tapa azul, la banda dorada y el cuenco rojo; el tallo queda dentro del puño y el pie asoma debajo. */
@@ -240,8 +242,8 @@ const GARROTE: Grid = [
   '....NwWnN...',
   '....NwWnN...',
   '............',
-  '............',
-  '............',
+  '........N...',
+  '........N...',
   '............',
   '....NwWnN...',
   '....NnnNN...',
@@ -250,7 +252,7 @@ const GARROTE: Grid = [
 
 /** Dónde va la esquina de arriba a la izquierda de cada emblema dentro del cuerpo. */
 const EMBLEMAS: Record<PipSuit, { grid: Grid; x: number; y: number }> = {
-  oro: { grid: MONEDA, x: 38, y: 26 },
+  oro: { grid: MONEDA, x: 40, y: 26 },
   copa: { grid: COPA, x: 40, y: 22 },
   espada: { grid: ESPADA, x: 41, y: 0 },
   basto: { grid: GARROTE, x: 40, y: 5 },
@@ -269,9 +271,15 @@ const COLORES: Record<PipSuit, Record<string, string>> = {
   basto: { ...rampa(TUNICA, 'lcCL'), ...rampa(CAPA, 'wWnN'), ...rampa(ADORNO, 'eaAE') },
 };
 
-/** Viste el cuerpo con los colores del palo, sin tocar la cabeza. */
+/** Columnas vacías a cada lado del cuerpo: la moneda del oro se aparta de él y pide cuatro más, y así la figura queda donde estaba. */
+const MARGEN = 2;
+
+/** Viste el cuerpo con los colores del palo, sin tocar la cabeza, y refuerza la luz de la izquierda. */
 const vestir = (colores: Record<string, string>): string[][] =>
-  CUERPO.map((fila, y) => [...fila].map((k) => (y < FILAS_CABEZA ? k : (colores[k] ?? k))));
+  realzarLuz(
+    CUERPO.map((fila, y) => [...fila].map((k) => (y < FILAS_CABEZA ? k : (colores[k] ?? k))).join('')),
+    (y) => y < FILAS_CABEZA,
+  ).map((fila) => [...'.'.repeat(MARGEN), ...fila, ...'.'.repeat(MARGEN)]);
 
 /** Pone el emblema encima; sus píxeles vacíos dejan ver el cuerpo. */
 function conEmblema(suit: PipSuit): Grid {
@@ -279,7 +287,7 @@ function conEmblema(suit: PipSuit): Grid {
   const { grid, x, y } = EMBLEMAS[suit];
   grid.forEach((fila, j) =>
     [...fila].forEach((k, i) => {
-      if (k !== '.') filas[y + j][x + i] = k;
+      if (k !== '.') filas[y + j][MARGEN + x + i] = k;
     }),
   );
   return filas.map((fila) => fila.join(''));

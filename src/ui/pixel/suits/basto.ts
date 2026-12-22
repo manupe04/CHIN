@@ -1,4 +1,5 @@
 import type { Grid, PipPlacement, PipValue, SuitArt } from '../types';
+import { conLuz } from './oro';
 
 /**
  * Bastos: garrotes de madera verde y nudosa, gruesos en la cabeza y finos en el mango, con contorno y sombra de corteza,
@@ -142,143 +143,6 @@ const LARGO: Grid = [
   '.......nnNN.......',
 ];
 
-/** Garrote mediano: el del medio en el trío cruzado del 3. */
-const MEDIO: Grid = [
-  '....NNNN....',
-  '..NNlccCNN..',
-  '.NlllccCCnN.',
-  '.NlllccCCnnN',
-  '.NlllccCCnnN',
-  '.NlllccCCnN.',
-  '..NllcNNNnN.',
-  '..NllNwwWNN.',
-  '..NllNWnnNN.',
-  '..NllcNNNN..',
-  '.NllcccCNN..',
-  '.NllcccCNN..',
-  '.NllcccCNN..',
-  '.nllccCCNN..',
-  'nwlllcCCNN..',
-  'nclllcCCCN..',
-  'nwlllcCCCN..',
-  'nncllcCCCN..',
-  '..nllcCCCnN.',
-  '...NlcCCCnN.',
-  '...NlccNCN..',
-  '...NlcNNnN..',
-  '...NlNWNN...',
-  '...NlcNNN...',
-  '...NlccNN...',
-  '...NlccNnnn.',
-  '..NllccNnwn.',
-  '..NllccCnwn.',
-  '..NllccCnnn.',
-  '...NlccCN...',
-  '...NlccCN...',
-  '...NlCcCN...',
-  '...NlCcCN...',
-  '...NlCcCN...',
-  '...NlCcCN...',
-  '....NCcN....',
-  '....NCcN....',
-  '....NCcN....',
-  '....NCcN....',
-  '....NlcN....',
-  '....NlCN....',
-  '...nwwWnN...',
-  '...nwwWnN...',
-  '....nnNN....',
-];
-
-/** Los dos garrotes cruzados del 3: uno con la cabeza a la derecha y otro a la izquierda. */
-const CRUZ_DER: Grid = [
-  '....................NNNNN....',
-  '...................NcllllNN..',
-  '...................NllllccCN.',
-  '..................NclllcccCN.',
-  '..................NlllcccCCN.',
-  '..................NlllcccCCN.',
-  '..................NllcNNNCCnN',
-  '.................NlllNwwWNnnN',
-  '..............nnncllcNWnnNnN.',
-  '.............nwwclclccNNNnN..',
-  '.............nwclclccCCCnN...',
-  '.............nwllccccCCnNN...',
-  '.............NclclccCNnN.....',
-  '............NclllcCCNnN......',
-  '............NlllcCcCNN.......',
-  '............NlllcCCNnN.......',
-  '............NllcCcNnN........',
-  '............NllcCCCnN........',
-  '...........NllcCCCnN.........',
-  '...........NllccCCnN.........',
-  '..........NllccCCnN..........',
-  '.........NllccCCnnN..........',
-  '.........NllcCCnNN...........',
-  '........NllccCnN.............',
-  '.......NllccCnN..............',
-  '.......NllccCN...............',
-  '......NllccCnn...............',
-  '......NllcCCwwn..............',
-  '......NlccCnwwn..............',
-  '.....NlCcCnnnn...............',
-  '.....NlCCCN..................',
-  '....NlCcCnN..................',
-  '...NllCCnN...................',
-  '...NlCCCN....................',
-  '..NlCCCN.....................',
-  '..NCcCN......................',
-  '.NlcCCN......................',
-  'nwlcCN.......................',
-  'nwWCN........................',
-  'nwWN.........................',
-  'nNNN.........................',
-];
-
-const CRUZ_IZQ: Grid = [
-  '....NNN......................',
-  '..NNCCnNNN...................',
-  '.NlccCCCnnN..................',
-  '.NlcccCCCnN..................',
-  'NlllcccCCnN..................',
-  'NlllcccNNNnN.................',
-  'NclllcNwwWNN.................',
-  '.NllllNWnnNnNn...............',
-  '.NcllllNNNCnwn...............',
-  '..NNlllcccCnwwn..............',
-  '....NlllccCNnwn..............',
-  '.....NlccccCNnn..............',
-  '.....NlclcCCNnN..............',
-  '......NlcccCCNnN.............',
-  '......NlllcCcNnN.............',
-  '.......NlllcCCCnN............',
-  '.......NlllcCcCCnN...........',
-  '........NlllcCcCCnN..........',
-  '........NclllccCCnN..........',
-  '.........NNlllccCnN..........',
-  '...........NllccCCN..........',
-  '............NllccCN..........',
-  '.............NllcCCN.........',
-  '.............NllccCnN........',
-  '..............NllccCN........',
-  '...............NlccCnN.......',
-  '...............NllccCnN......',
-  '..............nwlllcCCN......',
-  '..............nwcllccCnN.....',
-  '..............nnnNllccCN.....',
-  '..................NlCCCnN....',
-  '...................NlCcCN....',
-  '....................NlCCCN...',
-  '....................NllCCN...',
-  '.....................NlCcCN..',
-  '......................NlCCN..',
-  '......................NlCcCN.',
-  '.......................NlcCnN',
-  '........................NlWWN',
-  '.........................nwWN',
-  '.........................nnNN',
-];
-
 /** Garrote para el 4 y el 6. */
 const ALTO: Grid = [
   '....NNNN....',
@@ -365,15 +229,31 @@ const CHICO: Grid = [
 const MADERA: Record<string, string> = { l: 'w', c: 'W', C: 'n', L: 'N', n: 'N', w: 'y', W: 'Y' };
 const enMadera = (g: Grid): Grid => g.map((fila) => [...fila].map((k) => MADERA[k] ?? k).join(''));
 
+/**
+ * Inclina un dibujo sin cambiarle el largo: cada fila se corre un poco más que la de arriba, hasta `total` píxeles.
+ * Con `sentido` 1 la cabeza queda arriba a la izquierda y con -1 arriba a la derecha; la luz no cambia de lado.
+ */
+const inclinar = (g: Grid, total: number, sentido: 1 | -1): Grid => {
+  return g.map((fila, r) => {
+    const corrido = Math.round((r * total) / (g.length - 1));
+    const izq = sentido === 1 ? corrido : total - corrido;
+    return '.'.repeat(izq) + fila + '.'.repeat(total - izq);
+  });
+};
+
+/** Inclinación de los garrotes laterales del 3: cuántos píxeles se corren de la cabeza al mango. */
+const CRUCE = 28;
+
 const ARRANGEMENTS: Record<PipValue, PipPlacement[]> = {
   2: [
     { pip: 'largo', x: 16, y: 23 },
     { pip: 'largo', x: 38, y: 23 },
   ],
+  // Tres garrotes del mismo largo que los del 2: dos laterales muy inclinados (CRUCE píxeles, cabezas hacia afuera) que se cruzan en el medio sobre uno derecho, de madera seca.
   3: [
-    { pip: 'cruzIzq', x: 22, y: 30 },
-    { pip: 'cruzDer', x: 22, y: 30 },
-    { pip: 'medioMadera', x: 30, y: 28 },
+    { pip: 'largoIzq', x: 13, y: 24 },
+    { pip: 'largoDer', x: 41 - CRUCE, y: 24 },
+    { pip: 'largoMadera', x: 27, y: 24 },
   ],
   4: [
     { pip: 'alto', x: 19, y: 19 },
@@ -428,20 +308,19 @@ const ARRANGEMENTS: Record<PipValue, PipPlacement[]> = {
   ],
 };
 
-export const BASTO: SuitArt = {
+export const BASTO: SuitArt = conLuz({
   ace: ACE,
   pips: {
     largo: LARGO,
-    medio: MEDIO,
-    cruzDer: CRUZ_DER,
-    cruzIzq: CRUZ_IZQ,
+    largoMadera: enMadera(LARGO),
+    largoIzq: inclinar(LARGO, CRUCE, 1),
+    largoDer: inclinar(LARGO, CRUCE, -1),
     alto: ALTO,
     corto: CORTO,
     chico: CHICO,
-    medioMadera: enMadera(MEDIO),
     altoMadera: enMadera(ALTO),
     cortoMadera: enMadera(CORTO),
     chicoMadera: enMadera(CHICO),
   },
   arrangements: ARRANGEMENTS,
-};
+});

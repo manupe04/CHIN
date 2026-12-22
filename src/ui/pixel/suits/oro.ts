@@ -1,7 +1,39 @@
-import type { SuitArt } from '../types';
+import type { Grid, SuitArt } from '../types';
 
 // Oro. La luz viene de arriba a la izquierda: el canto de cada moneda aclara de ese lado y
 // oscurece del otro, y el campo hundido hace lo contrario.
+
+/** Un paso más claro hacia el lado de la luz y un paso más oscuro hacia el otro, dentro de cada familia de la paleta. */
+const CLARO: Record<string, string> = { y: 'h', Y: 'y', o: 'Y', O: 'o', a: 'e', A: 'a', b: 'i', B: 'b', I: 'B', c: 'l', C: 'c', w: 'y', W: 'w', n: 'W' };
+const OSCURO: Record<string, string> = { y: 'Y', Y: 'o', o: 'O', e: 'a', a: 'A', i: 'b', b: 'B', B: 'I', l: 'c', c: 'C', C: 'L', w: 'W', W: 'n' };
+
+/**
+ * Refuerza la luz de arriba a la izquierda sin degradados: junto al contorno, el píxel pegado por la izquierda o por arriba
+ * sube un paso de tono y el pegado por la derecha o por abajo baja uno. Los demás no se tocan.
+ * Los cuatro palos lo aplican a todos sus dibujos.
+ */
+export const iluminar = (g: Grid): Grid => {
+  const en = (x: number, y: number): string => g[y]?.[x] ?? '.';
+  const borde = (x: number, y: number): boolean =>
+    en(x, y) !== '.' && (en(x - 1, y) === '.' || en(x + 1, y) === '.' || en(x, y - 1) === '.' || en(x, y + 1) === '.');
+  return g.map((fila, y) =>
+    [...fila]
+      .map((k, x) => {
+        if (k === '.' || borde(x, y)) return k;
+        if (borde(x + 1, y) || borde(x, y + 1)) return OSCURO[k] ?? k;
+        if (borde(x - 1, y) || borde(x, y - 1)) return CLARO[k] ?? k;
+        return k;
+      })
+      .join(''),
+  );
+};
+
+/** Aplica la luz a todo lo que dibuja un palo. */
+export const conLuz = (arte: SuitArt): SuitArt => ({
+  ...arte,
+  ace: iluminar(arte.ace),
+  pips: Object.fromEntries(Object.entries(arte.pips).map(([nombre, g]) => [nombre, iluminar(g)])),
+});
 
 /**
  * El as: una moneda grande de canto ondulado, con un aro de esmalte rojo, un aro de oro y un sol
@@ -198,7 +230,7 @@ const PIPS = {
 };
 
 /** Todos los grupos van centrados en el medio de la carta (36, 50), lejos de los números. */
-export const ORO: SuitArt = {
+export const ORO: SuitArt = conLuz({
   ace: ACE,
   pips: PIPS,
   arrangements: {
@@ -207,11 +239,11 @@ export const ORO: SuitArt = {
       { pip: 'grande', x: 21, y: 18 },
       { pip: 'grande', x: 21, y: 52 },
     ],
-    // Triángulo: una arriba y dos abajo.
+    // Una sola columna de monedas mayores.
     3: [
-      { pip: 'mayor', x: 25, y: 27 },
-      { pip: 'mayor', x: 13, y: 51 },
-      { pip: 'mayor', x: 37, y: 51 },
+      { pip: 'mayor', x: 25, y: 15 },
+      { pip: 'mayor', x: 25, y: 39 },
+      { pip: 'mayor', x: 25, y: 63 },
     ],
     // Dos por dos.
     4: [
@@ -240,23 +272,23 @@ export const ORO: SuitArt = {
     // Trabadas: una, dos, una, dos y una.
     7: [
       { pip: 'chico', x: 28, y: 17 },
-      { pip: 'chico', x: 17, y: 30 },
-      { pip: 'chico', x: 39, y: 30 },
+      { pip: 'chico', x: 15, y: 30 },
+      { pip: 'chico', x: 41, y: 30 },
       { pip: 'chico', x: 28, y: 42 },
-      { pip: 'chico', x: 17, y: 54 },
-      { pip: 'chico', x: 39, y: 54 },
+      { pip: 'chico', x: 15, y: 54 },
+      { pip: 'chico', x: 41, y: 54 },
       { pip: 'chico', x: 28, y: 67 },
     ],
     // Trabadas: dos, una, dos, una y dos.
     8: [
-      { pip: 'chico', x: 17, y: 17 },
-      { pip: 'chico', x: 39, y: 17 },
+      { pip: 'chico', x: 15, y: 17 },
+      { pip: 'chico', x: 41, y: 17 },
       { pip: 'chico', x: 28, y: 30 },
-      { pip: 'chico', x: 17, y: 42 },
-      { pip: 'chico', x: 39, y: 42 },
+      { pip: 'chico', x: 15, y: 42 },
+      { pip: 'chico', x: 41, y: 42 },
       { pip: 'chico', x: 28, y: 54 },
-      { pip: 'chico', x: 17, y: 67 },
-      { pip: 'chico', x: 39, y: 67 },
+      { pip: 'chico', x: 15, y: 67 },
+      { pip: 'chico', x: 41, y: 67 },
     ],
     // Tres por tres, con las filas separadas.
     9: [
@@ -271,4 +303,4 @@ export const ORO: SuitArt = {
       { pip: 'menudo', x: 45, y: 64 },
     ],
   },
-};
+});

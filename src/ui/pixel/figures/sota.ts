@@ -91,57 +91,59 @@ const PAJE: Grid = [
   '....NNWnnnnnnnnnnN..NnnnnnnnnnnnNN............',
   '....NNNNNNNNNNNNNN..NNNNNNNNNNNNNN............',
   // Sombra en el piso.
-  '..fffffffffffffffffffffffffffffffff...........',
-  '......fffffffffffffffffffffffff...............',
+  '.....fffffffffffffffffffffffffffff............',
+  '...ffffffffffffffffffffffffffffffffff.........',
+  '.......ffffffffffffffffffffffffffff...........',
 ];
 
-/** Moneda de oro con sol y gema, apoyada sobre el puño. */
+/** La misma moneda del rey de oro: el puño la toma desde abajo y los dedos asoman en el canto. */
 const MONEDA: Grid = [
-  '......OOOOO......',
-  '....OOyyyyyOO....',
-  '..OOyyYYYYYYoOO..',
-  '.OyyYYYYYYYYYYoO.',
-  '.OyYYOOOOOOOYYoO.',
-  'OyYYOyyYYYYoOYYoO',
-  'OyYOyYYYoYYYoOYoO',
-  'OyYOyYYoaoYYoOYoO',
-  'OyYOYYoaAaoYoOYoO',
-  'OyYOYYYoaoYYoOYoO',
-  'OyYOYYYYoYYooOYoO',
-  'OyYYOYYYYYooOYooO',
-  '.OYYYOOOOOOOYYoO.',
-  '.OoYYYYYYYYYYooO.',
-  '..OOoYYYYYYooOO..',
-  '....OOoooooOO....',
-  '......OOOOO......',
+  '.....OOOO.....',
+  '...OOyyyyOO...',
+  '..OhyyYYYYyO..',
+  '.OyyYOOOOYYoO.',
+  '.OyYOoyyoOYYO.',
+  'OyyOoyYYyoOYoO',
+  'OyYOyYeaYyOYoO',
+  'OyYOyYaAYoOYoO',
+  'OyYOoyYYooOYok',
+  '.OYYOoooOOYoO.',
+  '.OyYYOOOOYYoO.',
+  '..OoYYYYYYoO..',
+  '...OOoooOOk...',
+  '....tsOOst....',
+  '....tsssSt....',
 ];
 
-/** Copa roja con tapa azul, parada sobre el puño. */
+/** La misma copa con tapa del rey: el puño cierra el tallo y el pie asoma debajo. */
 const COPA: Grid = [
-  '........O........',
-  '.......OyO.......',
-  '.......OYO.......',
-  '......IIbII......',
-  '....IIibbbBII....',
-  '...IiibbbbbBBI...',
-  '..IiibbbbbbbBBI..',
-  '.IiibbbbbbbbBBBI.',
-  'OyyyyYYYYYYYYoooO',
-  'OYoYYaYYoYYaYYoYO',
-  'OOOOOOOOOOOOOOOOO',
-  '.EaeeaaaaaaaAAAE.',
-  '.EaheaaaaaaaAAAE.',
-  '.EaeaaayYYaaAAAE.',
-  '.EaaaaaYhoaaAAAE.',
-  '.EaaaaaYooaaAAAE.',
-  '..EaaaaaaaaaAAE..',
-  '...EaaaaaaaAAE...',
-  '....EEaaaAAEE....',
-  '......OyYoO......',
-  '......OyYoO......',
-  '.....OyYYYoO.....',
-  '....IiibbbBBI....',
-  '...OOOOOOOOOOO...',
+  '.....OO.....',
+  '....OyYO....',
+  '.....OO.....',
+  '....IiBI....',
+  '..IIibbBII..',
+  '.IiibbbBBBI.',
+  'OYyyYYYYoooO',
+  'OoYaYYbYYaoO',
+  'OOOOOOOOOOOO',
+  '.EaeeaaaAAE.',
+  '.EaheaaaAAE.',
+  '.EaeaayoAAE.',
+  '.EaaaaYoAAE.',
+  '.EaaaaaaAAE.',
+  '..EaaaaAAE..',
+  '..EEaaAAEE..',
+  '....OyoO....',
+  '....OYoO....',
+  '............',
+  '............',
+  '............',
+  '............',
+  '............',
+  '............',
+  '....OYoO....',
+  '..OOyYYoOO..',
+  '.OOOOOOOOOO.',
 ];
 
 /** Espada larga con la punta hacia abajo: el puño tapa la empuñadura y la hoja llega al piso. */
@@ -202,7 +204,7 @@ const ESPADA: Grid = [
   '.....BI.....',
 ];
 
-/** Garrote verde con nudos, sostenido derecho por el mango. */
+/** Garrote verde con nudos: el mango asoma poco arriba del puño y cierra abajo con un pomo redondo. */
 const BASTO: Grid = [
   '......LLLL.....',
   '....LLlccCLL...',
@@ -217,22 +219,27 @@ const BASTO: Grid = [
   'nwLlllccCCCL...',
   '.nLcllcCcCCL...',
   '..LlllccLCCL...',
-  '..LlllccLCCL...',
   '...LllccCCL....',
   '...LllcCCCLnn..',
   '...LllccCCLwn..',
   '....LlccCLn....',
-  '....LllcCL.....',
   '....LlcCCL.....',
-  '....LllcCL.....',
-  '....LlccCL.....',
-  '.....LlcCL.....',
-  '.....LlcCL.....',
-  '.....LlcL......',
-  '.....LlcL......',
-  '.....LlcL......',
-  '.....LlcL......',
-  '.....LlcL......',
+  '....NNNNNN.....',
+  '.....NwWnN.....',
+  '.....NwWnN.....',
+  '.....NwWnN.....',
+  '.....NwWnN.....',
+  '.....NwWnN.....',
+  '.....NwWnN.....',
+  '.....NwWnN.....',
+  '.....NwWnN.....',
+  '.....NwWnN.....',
+  '.....NwWnN.....',
+  '.....NwWnN.....',
+  '.....NwWnN.....',
+  '....NwWWWnN....',
+  '.....NnnnN.....',
+  '......NNN......',
 ];
 
 /**
@@ -247,10 +254,10 @@ interface EnMano {
 }
 
 const EN_MANO: Record<PipSuit, EnMano> = {
-  oro: { grid: MONEDA, x: 29, y: 10 },
-  copa: { grid: COPA, x: 29, y: 3 },
+  oro: { grid: MONEDA, x: 28, y: 13, delante: 13 },
+  copa: { grid: COPA, x: 29, y: 8, delante: 24 },
   espada: { grid: ESPADA, x: 29, y: 24, delante: 8 },
-  basto: { grid: BASTO, x: 29, y: 1 },
+  basto: { grid: BASTO, x: 28, y: 4, delante: 29 },
 };
 
 const ORO = 'yYoO';
@@ -288,6 +295,36 @@ function empunar(paje: Grid, { grid, x, y, delante = grid.length }: EnMano): Gri
   );
 }
 
-const sota = (palo: PipSuit): Grid => empunar(vestir(PAJE, TRAJE[palo]), EN_MANO[palo]);
+/** Familias de color de la más clara a la más oscura; la última es el contorno. */
+const FAMILIAS = ['yYoO', 'eaAE', 'ibBI', 'lcCL', 'wWnN', 'gGmM'];
+
+/**
+ * Refuerza la luz de arriba a la izquierda: el tono base que toca el contorno por la izquierda o por arriba
+ * pasa al tono claro, y el que lo toca por la derecha o por abajo, al oscuro. `omitir` deja quietas las filas que se indican.
+ */
+export function realzarLuz(grid: Grid, omitir: (fila: number) => boolean = () => false): Grid {
+  const familia = (k?: string): string | undefined => FAMILIAS.find((f) => k !== undefined && f.includes(k));
+  const borde = (k: string | undefined, f: string): boolean => k === undefined || k === '.' || k === 'K' || k === f[3];
+  return grid.map((fila, y) =>
+    omitir(y)
+      ? fila
+      : [...fila]
+          .map((k, x) => {
+            const f = familia(k);
+            if (!f || f[1] !== k) return k;
+            const [izq, der, arr, aba] = [fila[x - 1], fila[x + 1], grid[y - 1]?.[x], grid[y + 1]?.[x]].map((v) => borde(v, f));
+            if (izq !== der) return izq ? f[0] : f[2];
+            if (arr !== aba) return arr ? f[0] : f[2];
+            return k;
+          })
+          .join(''),
+  );
+}
+
+const sota = (palo: PipSuit): Grid =>
+  empunar(
+    realzarLuz(vestir(PAJE, TRAJE[palo]), (y) => y >= CARA.desde && y <= CARA.hasta),
+    EN_MANO[palo],
+  );
 
 export const SOTA: FigureArt = { oro: sota('oro'), copa: sota('copa'), espada: sota('espada'), basto: sota('basto') };

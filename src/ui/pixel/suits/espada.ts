@@ -1,4 +1,5 @@
 import type { Grid, PipPlacement, PipValue, SuitArt } from '../types';
+import { conLuz } from './oro';
 
 /**
  * Espadas. Acero azul para la hoja, oro para la guarda y el pomo, rojo para el puño.
@@ -17,7 +18,6 @@ const ACE: Grid = [
   '..................IibI..................',
   '..................IibI..................',
   '..................IibI..................',
-  '.................IibhBI.................',
   '.................IibhBI.................',
   '.................IibhBI.................',
   '.................IibhBI.................',
@@ -74,7 +74,6 @@ const ACE: Grid = [
   '...............IibbbhBBBI.......EEAAa...',
   '...............IibbbhBBBI.........EEAA..',
   '...............IibbbhBBBI...........EEE.',
-  '...............IibbbhBBBI...............',
   '...............OoYYYYYYoO...............',
   '.......OOOOOOOOOyYYYYYYoOOOOOOOOO.......',
   '.....OOyYYYYYYYYYYYeaYYYYYYYYYYYYoO.....',
@@ -82,18 +81,20 @@ const ACE: Grid = [
   '...OyYYoOOOOOOOOOOOEEOOOOOOOOOOOoYYoO...',
   '...OYYoO........EeaaaaAE........OYYoO...',
   '...OyYoO........EeaaaaAE........OyYoO...',
+  '....OYoO........EeaaaaAE........OoYO....',
+  '....OYoO........EeaaaaAE........OoYO....',
+  '....OYoO........EeaaaaAE........OoYO....',
   '...OYooO........EYYYYooE........OYooO...',
   '....OOO.........EeaaaaAE.........OOO....',
+  '................EeaaaaAE................',
+  '................EeaaaaAE................',
+  '................EeaaaaAE................',
   '................EYYYYooE................',
   '...............OyYYYYYYoO...............',
   '..............OyYYlccCYYoO..............',
   '..............OYYYcCCLYooO..............',
   '...............OYYYYooooO...............',
   '................OOooooOO................',
-  '........................................',
-  '........................................',
-  '........................................',
-  '........................................',
 ];
 
 /** Espada larga del 2 y del 3, con el puño arriba: pomo, puño rojo, guarda con arco y hoja de 54. */
@@ -263,7 +264,7 @@ const ARRANGEMENTS: Record<PipValue, PipPlacement[]> = {
   9: [...fila('corta', [15, 26, 37, 48], 15), ACOSTADA, ...fila('cortaArriba', [15, 26, 37, 48], 55)],
 };
 
-export const ESPADA: SuitArt = {
+export const ESPADA: SuitArt = conLuz({
   ace: ACE,
   pips: {
     larga: LARGA,
@@ -274,4 +275,4 @@ export const ESPADA: SuitArt = {
     cortaArriba: puntaArriba(CORTA),
   },
   arrangements: ARRANGEMENTS,
-};
+});

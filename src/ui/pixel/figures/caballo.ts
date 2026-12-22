@@ -1,5 +1,6 @@
 import type { PipSuit } from '../palette';
 import type { FigureArt, Grid } from '../types';
+import { realzarLuz } from './sota';
 
 /**
  * El caballo (11): un jinete al paso, de perfil hacia la derecha, que levanta el emblema de su palo.
@@ -95,8 +96,9 @@ const BASE: Grid = [
   '.....KKKKKKK........KKKKKKK.....KKKKKKK.................',
   '........................................................',
   // Sombra en el piso.
-  '...fffffffffffffffffffffffffffffffffffffff..............',
-  '........fffffffffffffffffffffffffffffff.................',
+  '.....ffffffffffffffffffffffffffffffffff.................',
+  '...ffffffffffffffffffffffffffffffffffffff...............',
+  '.......fffffffffffffffffffffffffffffffff................',
 ];
 
 /** Un dibujo que se pone encima de la base, con su esquina de arriba a la izquierda. */
@@ -120,7 +122,7 @@ const FACE: Stamp = {
     'NnWWnsssEAEsSt.',
     '.NnWnSsssSssSt.',
     '.NNnnNSsssSSt..',
-    '..NNN.ttSSt....',
+    '..NNNtSSSSSt...',
   ],
 };
 
@@ -131,21 +133,21 @@ const HELD: Record<PipSuit, Stamp> = {
     x: 22,
     y: 0,
     art: [
-      '.............OOOOO...',
-      '............OyyyYYO..',
-      '...........OyyYYYYYO.',
-      '..........OyYYOOOYYoO',
-      '..........OyYOyYYOYoO',
-      '..........OYYOYaYOYoO',
-      '..........OYYOYYoOYoO',
-      '..........OYYYOOOYooO',
-      '...........OYYYYYooO.',
-      '............OYtstoO..',
-      '.............tsSSt...',
-      '.............tsSSt...',
-      '.............tSSSt...',
-      '..............ttt....',
-      '..............O......',
+      '.............OOOO....',
+      '...........OOyyyyOO..',
+      '..........OhyyYYYYyO.',
+      '.........OyyYOOOOYYoO',
+      '.........OyYOoyyoOYYO',
+      '........OyyOoyYYyoOYoO',
+      '........OyYOyYeaYyOYoO',
+      '........OyYOyYaAYoOYoO',
+      '........OyYOoyYYooOYok',
+      '.........OYYOoooOOYoO',
+      '.........OyYYOOOOYYoO',
+      '..........OoYYYYYYoO.',
+      '...........OOoooOOk..',
+      '............tsOOst...',
+      '............tsssSt...',
       '............OOyO.....',
       '............hhYoO....',
       '...........OGGhh.....',
@@ -165,26 +167,26 @@ const HELD: Record<PipSuit, Stamp> = {
     x: 22,
     y: 0,
     art: [
-      '..............Y......',
-      '.............OyO.....',
-      '............IiibI....',
-      '..........IIibbbBII..',
-      '.........IiibbbbbBBI.',
-      '........OyyyYYYYYYYoO',
-      '........EeeaaaaaaaAAE',
-      '........EeaayaayaayAE',
-      '........EeaaaaaaaaAAE',
-      '.........EaaaaaaaAAE.',
-      '..........EEaaaAAEE..',
-      '............EOYOE....',
-      '.............OYO.....',
-      '...........OyYYYoO...',
-      '...........OOOOOOO...',
-      '............ttttt....',
-      '...........tsssSSt...',
-      '............tSSSt....',
-      '...........GhhaaE....',
-      '...EEE...EEeGGhhE....',
+      '.............OyYO....',
+      '.............IiBI....',
+      '...........IIibbBII..',
+      '..........IiibbbBBBI.',
+      '.........OYyyYYYYoooO',
+      '.........OoYaYYbYYaoO',
+      '.........OOOOOOOOOOOO',
+      '..........EaeeaaaAAE.',
+      '..........EaaaaYoAAE.',
+      '...........EaaaaAAE..',
+      '...........EEaaAAEE..',
+      '.............OyoO....',
+      '.............tttt....',
+      '............tsssSt...',
+      '............tsssSt...',
+      '............tSssSt...',
+      '............tsSSSt...',
+      '.............tttt....',
+      '...........GhOYoO....',
+      '...EEE...EEOOyYYoOO..',
       '.EEeYaEEEeaaaaGG.....',
       '.EaaYaaaaaaaaAE......',
       'EYaaaYaaaaaaAE.......',
@@ -239,8 +241,8 @@ const HELD: Record<PipSuit, Stamp> = {
     x: 22,
     y: 1,
     art: [
-      '...............LLLLLL.',
-      '...............LccccL.',
+      '...............LLLLLL',
+      '...............LccccL',
       '..............LlLcccCL',
       '..............LccLccCL',
       '..............LccLccCL',
@@ -249,29 +251,29 @@ const HELD: Record<PipSuit, Stamp> = {
       '.............LclccLcCL',
       '............LLcccccLCL',
       '...........LwLcccccLCL',
-      '...........LWLcLcccCL.',
-      '............LLccLcCCL.',
-      '.............LccLcCLL.',
+      '...........LWLcLcccCL',
+      '............LLccLcCCL',
+      '.............LccLcCLL',
       '.............LlcccCLwL',
-      '............LllccLCLL.',
-      '............LclccCLL..',
-      '............LccccCL...',
-      '............LcLcCCL...',
-      '...LL.......LccLCCL...',
-      '.LLlYLL.....LccLCL....',
-      '.LccYcL.....LlcCCL....',
-      'LYcccYcL....LlcLCL....',
-      'LcYccYcL....LlcCL.....',
-      '.LYccYcL....LcCCL.....',
-      '.LYcccccL...LcCCL.....',
-      '..LcccccL...tttL......',
-      '...LccccchGtsSSt......',
-      '....LcccchGtsSSt......',
-      '....LcccchGtsSSt......',
-      '.....LccchGCtttL......',
-      '......LcChGLLCCL......',
-      '.......LL...LCL.......',
-      '............LLL.......',
+      '............LllccLCLL',
+      '............LclccCLL.',
+      '............LccccCL..',
+      '............LcLcCCL..',
+      '...LL.......LccLCCL..',
+      '.LLlYLL.....LccLCL...',
+      '.LccYcL.....LlcCCL...',
+      'LYcccYcL....NNNNNN...',
+      'LcYccYcL....NwWnN....',
+      '.LYccYcL....NwWnN....',
+      '.LYcccccL...NwWnN....',
+      '..LcccccL...tttL.....',
+      '...LccccchGtsSSt.....',
+      '....LcccchGtsSSt.....',
+      '....LcccchGtsSSt.....',
+      '.....LccchGCtttL.....',
+      '......LcChGLLwWL.....',
+      '.......LL...LwL......',
+      '............LLL......',
     ],
   },
 };
@@ -300,13 +302,9 @@ const at = (s: Stamp, x: number, y: number): string | undefined => {
 function figure(suit: PipSuit): Grid {
   const map = DRESS[suit];
   const held = HELD[suit];
-  return BASE.map((row, y) =>
-    [...row]
-      .map((key, x) => {
-        const top = at(held, x, y) ?? at(FACE, x, y);
-        return top ?? map[key] ?? key;
-      })
-      .join(''),
+  const vestida = BASE.map((row) => [...row].map((key) => map[key] ?? key).join(''));
+  return realzarLuz(vestida).map((row, y) =>
+    [...row].map((key, x) => at(held, x, y) ?? at(FACE, x, y) ?? key).join(''),
   );
 }
 
