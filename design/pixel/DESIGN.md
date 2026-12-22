@@ -205,6 +205,15 @@ Other mock copy that is new and not in the code: result lines "Beba dice ..." (R
 
 ## 6. Engineering follow-ups
 
+> **Status on `feature/pixel-art-redesign` (2026-12-22).** The design is implemented in `src/`. Item 1: decided otherwise, the
+> storage key stays `chin-grand-hotel` so saved data survives; only the `package.json` name changed. Item 2: done
+> (`migrateAvatar` in `src/avatar/avatar.ts`, run before `cleanAvatar`). Item 3: done, the stored picture stays 256 px and
+> is reduced to 32 x 32 only when drawn. Item 4: done; theme and felt are gone from code, storage and the glossary. Item 5:
+> done, the eight scene layers ship as PNG (212 kB) from `src/assets/pixel/scenery`. Item 6: decided, see
+> `src/ui/scene/fit.ts`: two canvases (390 x 844 when the viewport is taller than wide, 720 x 450 otherwise), whole-number
+> density where it fits and a uniform shrink of the frame otherwise; the page never scrolls and long content scrolls inside
+> its own panel. This replaces the 900 px breakpoint of the mockups.
+
 1. **Storage key.** `src/lib/storage.ts:26` uses `chin-grand-hotel:<part>` (`settings`, history, photo). Rename to `chin-chin`
    and migrate: read the old key once, write the new one, keep the old as a fallback for one release. The `package.json` name
    `chin-grand-hotel` follows.
@@ -291,7 +300,7 @@ Identical copies (duplicated, safe to unify):
 
 ## 9. Known gaps and inconsistencies
 
-1. **No Comodín art.** `assets/cards/` has eight cards and the back only. `rules.html` draws a stand-in (`.joker`);
+1. **No Comodín art (resolved in code: `src/ui/pixel/comodin.ts` draws it and the rules screen uses the real card).** `assets/cards/` has eight cards and the back only. `rules.html` draws a stand-in (`.joker`);
    `design/figma/carta-comodin.svg` is the old art deco joker. The tutorial and rules both talk about the Comodín.
 2. **Power up one-liners.** `prep.html` showed the old short lines and `powerups.html` the corrected ones; `prep.html` now matches
    `powerups.html`. The in-game `short` strings (`i18n.svelte.ts` 329-364) still hold the old texts ("El rival recibe un montón

@@ -120,14 +120,6 @@ _Avoid_: Hotel, Grand Hotel, bar, casino
 El retrato en pixel art que identifica a un **Jugador**. El de un **Rival** es fijo; la persona arma el suyo o lo reemplaza por una imagen propia.
 _Avoid_: Personaje, foto de perfil, ícono
 
-**Tema**:
-Un conjunto armado de colores de fondo y acentos que la persona elige para todo el juego; "claro" es un tema más, no un modo aparte.
-_Avoid_: Modo oscuro/claro, skin, paleta
-
-**Tapete**:
-La superficie dibujada bajo los **Montones** y las **Manos** durante la **Partida** (paño, madera o mármol); la persona puede quitarla.
-_Avoid_: Mesa, fondo, tablero
-
 ### Aprendizaje
 
 **Tutorial**:

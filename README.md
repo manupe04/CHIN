@@ -1,4 +1,4 @@
-# CHIN Grand Hotel
+# CHIN CHIN
 
 Juego de cartas de velocidad, uno contra uno y sin turnos, con baraja española. Esta primera
 versión se juega contra tres rivales controlados por la máquina y corre entera en el navegador,

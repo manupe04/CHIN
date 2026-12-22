@@ -1,5 +1,10 @@
 /*
- * Text size: the "Grande" choice in Ajustes, app-wide, for every screen that lives in a scene (`.px`).
+ * Text size: the "Grande" choice in Ajustes.
+ *
+ * Scope: only the screens whose layout was built to absorb it grow (Opciones, Ajustes, Personalizacion: see GROWS
+ * below). On the other screens the fixed canvas has no room for doubled type (the table, the tutorial, rivals,
+ * preparation, the catalogue and the rules overflowed and could not be played), so they stay at Normal until the
+ * design gives each of them a Grande layout. To opt a screen in, add its root marker class to the three selectors.
  *
  * The saved size reaches the page as `--ts` on <html> (src/lib/look.ts: 1 for Normal, more than 1 for the larger
  * steps). Pixel type only exists at whole multiples of its grid, so the size is not multiplied by `--ts`: it is
@@ -29,7 +34,8 @@
   }
 }
 
-.px {
+/* GROWS: the screens that support Grande, matched by a class of their own root content. */
+.px:is(:has(.opt__board), :has(.sets), :has(.custom__back)) {
   --fs-body: calc(var(--type-t) * (1 + var(--ts-step)));
   --lh-body: calc(var(--px) * 24 * (1 + var(--ts-step)));
   --fs-h2: calc(var(--type-u) * (1 + var(--ts-step)));
@@ -44,7 +50,7 @@
   --h-ctl: calc(var(--px) * 48);
 }
 @media (orientation: landscape) {
-  .px {
+  .px:is(:has(.opt__board), :has(.sets), :has(.custom__back)) {
     --h-ctl: calc(var(--px) * (36 + 12 * var(--ts-step)));
   }
   .px .ts-keep {
