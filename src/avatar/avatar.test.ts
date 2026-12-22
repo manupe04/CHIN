@@ -1,13 +1,48 @@
 import { describe, expect, it } from 'vitest';
 import { RIVALS } from '../bot/bot';
-import { BACKDROPS, EXTRAS, HAIRS, HAIR_COLORS, HATS, SKINS, avatarSvg, cleanAvatar, randomAvatar } from './avatar';
+import mozoArt from '../assets/pixel/avatars/mozo.svg?raw';
+import parroquianoArt from '../assets/pixel/avatars/parroquiano.svg?raw';
+import bebaArt from '../assets/pixel/avatars/rival-beba.svg?raw';
+import camiArt from '../assets/pixel/avatars/rival-cami.svg?raw';
+import rufinoArt from '../assets/pixel/avatars/rival-rufino.svg?raw';
+import {
+  BACKDROPS,
+  BODIES,
+  CLOTHS,
+  EXTRAS,
+  HAIRS,
+  HAIR_COLORS,
+  HATS,
+  MOZO,
+  PARROQUIANO,
+  SKINS,
+  type Portrait,
+  avatarSvg,
+  cleanAvatar,
+  migrateAvatar,
+  randomAvatar,
+} from './avatar';
 
-describe('avatares', () => {
-  it('la misma semilla da siempre el mismo avatar', () => {
-    expect(randomAvatar('Roxy')).toEqual(randomAvatar('Roxy'));
+/**
+ * Paints an SVG made of `M x y h w v 1 h -w z` runs (the only shape the pixel art uses) onto a 32 x 32 grid,
+ * so two drawings can be compared pixel by pixel whatever the order or grouping of their paths.
+ */
+function pixels(svg: string): string[] {
+  const grid = Array.from({ length: 32 }, () => Array<string>(32).fill(''));
+  for (const [, fill, d] of svg.matchAll(/<path fill="([^"]+)" d="([^"]+)"/g)) {
+    for (const [, x, y, w] of d.matchAll(/M(\d+) (\d+)h(\d+)v1h-\d+z/g)) {
+      for (let i = 0; i < Number(w); i++) grid[Number(y)][Number(x) + i] = fill;
+    }
+  }
+  return grid.map((row) => row.join(','));
+}
+
+describe('avatars', () => {
+  it('the same seed always gives the same avatar', () => {
+    expect(randomAvatar('Beba')).toEqual(randomAvatar('Beba'));
   });
 
-  it('semillas distintas recorren todas las piezas', () => {
+  it('different seeds reach every piece', () => {
     const seen = { hair: new Set(), hat: new Set(), extra: new Set(), skin: new Set(), bg: new Set(), hairColor: new Set() };
     for (let i = 0; i < 400; i++) {
       const r = randomAvatar(`semilla-${i}`);
@@ -21,15 +56,83 @@ describe('avatares', () => {
     expect(seen.hairColor.size).toBe(HAIR_COLORS.length);
   });
 
-  it('una receta rota o incompleta se completa con piezas válidas', () => {
-    const r = cleanAvatar({ skin: 99, hair: 'rastas' as never, hat: 'galera' }, 'x');
-    expect(r.hat).toBe('galera');
+  it('every builder category keeps six options', () => {
+    for (const list of [SKINS, HAIRS, HAIR_COLORS, HATS, EXTRAS, BACKDROPS]) expect(list).toHaveLength(6);
+  });
+
+  it('a random avatar never carries clothes: those belong to the Rivals and the Mozo', () => {
+    expect(Object.keys(randomAvatar('x')).sort()).toEqual(['bg', 'extra', 'hair', 'hairColor', 'hat', 'skin']);
+  });
+
+  it('a broken or incomplete recipe is completed with valid pieces', () => {
+    const r = cleanAvatar({ skin: 99, hair: 'rastas' as never, hat: 'boina' }, 'x');
+    expect(r.hat).toBe('boina');
     expect(HAIRS).toContain(r.hair);
     expect(r.skin).toBeLessThan(SKINS.length);
     expect(cleanAvatar(null, 'x')).toEqual(randomAvatar('x'));
   });
 
-  it('cada rival tiene un retrato válido y distinto', () => {
+  it('a valid recipe passes through unchanged, with or without clothes', () => {
+    const plain = { skin: 4, hair: 'rodete', hairColor: 5, hat: 'paja', extra: 'aros', bg: 3 } as const;
+    expect(cleanAvatar(plain, 'x')).toEqual(plain);
+    expect(migrateAvatar(plain)).toEqual(plain);
+    const dressed = { ...plain, body: 'delantal', cloth: 2 } as const;
+    expect(cleanAvatar(dressed, 'x')).toEqual(dressed);
+  });
+
+  it('invalid clothes are dropped instead of invented', () => {
+    const r = cleanAvatar({ ...PARROQUIANO, body: 'frac' as never, cloth: 9 }, 'x');
+    expect(r).not.toHaveProperty('body');
+    expect(r).not.toHaveProperty('cloth');
+  });
+
+  describe('saved recipes from the art deco version', () => {
+    it.each([
+      ['ninguno', 'ninguno'],
+      ['galera', 'boina'],
+      ['fedora', 'gorra'],
+      ['cloche', 'gorro'],
+      ['vincha', 'vincha'],
+      ['botones', 'paja'],
+    ])('hat %s becomes %s', (old, now) => {
+      const migrated = migrateAvatar({ hat: old });
+      expect(migrated).toEqual({ hat: now });
+      expect(cleanAvatar(migrated as Partial<Portrait>, 'x').hat).toBe(now);
+    });
+
+    it.each([
+      ['ninguno', 'ninguno'],
+      ['monoculo', 'anteojos'],
+      ['anteojos', 'anteojos'],
+      ['bigote', 'bigote'],
+      ['collar', 'panuelo'],
+      ['boquilla', 'escarbadientes'],
+    ])('extra %s becomes %s', (old, now) => {
+      const migrated = migrateAvatar({ extra: old });
+      expect(migrated).toEqual({ extra: now });
+      expect(cleanAvatar(migrated as Partial<Portrait>, 'x').extra).toBe(now);
+    });
+
+    it('keeps hair, colours and backdrop as they were saved', () => {
+      const old = { skin: 2, hair: 'ondas', hairColor: 3, hat: 'galera', extra: 'collar', bg: 5 };
+      expect(cleanAvatar(migrateAvatar(old) as Partial<Portrait>, 'x')).toEqual({ skin: 2, hair: 'ondas', hairColor: 3, hat: 'boina', extra: 'panuelo', bg: 5 });
+    });
+
+    it('is safe to run again on an already migrated recipe', () => {
+      const once = migrateAvatar({ hat: 'botones', extra: 'boquilla' });
+      expect(migrateAvatar(once)).toEqual(once);
+    });
+
+    it('does not change the saved object and tolerates anything that is not a recipe', () => {
+      const saved = { hat: 'galera' };
+      migrateAvatar(saved);
+      expect(saved).toEqual({ hat: 'galera' });
+      for (const junk of [null, undefined, 7, 'galera', []]) expect(migrateAvatar(junk)).toBe(junk);
+      expect(migrateAvatar({ hat: 3, extra: null })).toEqual({ hat: 3, extra: null });
+    });
+  });
+
+  it('every Rival has a valid portrait, different from the others', () => {
     const drawn = RIVALS.map((r) => {
       expect(cleanAvatar(r.avatar)).toEqual(r.avatar);
       return avatarSvg(r.avatar, r.name);
@@ -38,12 +141,41 @@ describe('avatares', () => {
     expect(drawn[0]).toContain(`aria-label="${RIVALS[0].name}"`);
   });
 
-  it('todas las combinaciones se dibujan sin números rotos', () => {
+  it('the Rivals, the Mozo and the Parroquiano are drawn exactly like the design portraits', () => {
+    const art = { valentin: camiArt, roxy: bebaArt, alistair: rufinoArt };
+    for (const r of RIVALS) expect(pixels(avatarSvg(r.avatar)), r.name).toEqual(pixels(art[r.id]));
+    expect(pixels(avatarSvg(MOZO))).toEqual(pixels(mozoArt));
+    expect(pixels(avatarSvg(PARROQUIANO))).toEqual(pixels(parroquianoArt));
+  });
+
+  it('the portrait is a 32 x 32 pixel grid with no gradients, curves or leftover variables', () => {
     for (const hair of HAIRS)
       for (const hat of HATS)
         for (const extra of EXTRAS) {
           const svg = avatarSvg({ skin: 0, hair, hairColor: 0, hat, extra, bg: 0 });
-          expect(svg).not.toMatch(/NaN|undefined/);
+          expect(svg).not.toMatch(/NaN|undefined|var\(|Gradient|<circle|<ellipse|[QCA]\d/);
+          expect(svg).toContain('viewBox="0 0 32 32"');
+          expect(svg).toContain('shape-rendering="crispEdges"');
         }
+  });
+
+  it('every skin, hair colour, backdrop, body and cloth changes the drawing', () => {
+    const base = { skin: 0, hair: 'largo', hairColor: 0, hat: 'ninguno', extra: 'ninguno', bg: 0 } as const;
+    const count = (variants: object[]) => new Set(variants.map((v) => avatarSvg({ ...base, ...v }))).size;
+    expect(count(SKINS.map((_, skin) => ({ skin })))).toBe(SKINS.length);
+    expect(count(HAIR_COLORS.map((_, hairColor) => ({ hairColor })))).toBe(HAIR_COLORS.length);
+    expect(count(BACKDROPS.map((_, bg) => ({ bg, cloth: 0 })))).toBe(BACKDROPS.length);
+    expect(count(BODIES.map((body) => ({ body })))).toBe(BODIES.length);
+    expect(count(CLOTHS.map((_, cloth) => ({ cloth })))).toBe(CLOTHS.length);
+  });
+
+  it('without clothes of its own the shirt takes the colour that goes with the backdrop', () => {
+    expect(avatarSvg({ ...PARROQUIANO, cloth: undefined, bg: 2 })).toBe(avatarSvg({ ...PARROQUIANO, cloth: 2, bg: 2 }));
+  });
+
+  it('a title is escaped before it reaches the markup', () => {
+    const svg = avatarSvg(PARROQUIANO, '"><script>');
+    expect(svg).not.toContain('<script>');
+    expect(svg).toContain('aria-label="&quot;&gt;&lt;script&gt;"');
   });
 });

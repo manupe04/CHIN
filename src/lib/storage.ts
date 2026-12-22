@@ -1,5 +1,5 @@
 import { deckCount } from '../engine/rules';
-import { cleanAvatar, randomAvatar, type AvatarRecipe } from '../avatar/avatar';
+import { PARROQUIANO, cleanAvatar, migrateAvatar, type Portrait } from '../avatar/avatar';
 import type { Options } from '../engine/types';
 import { cleanLook, defaultLook, type Look } from './look';
 
@@ -9,8 +9,8 @@ export interface Settings {
   name: string;
   options: Options;
   look: Look;
-  /** El retrato generado del jugador. Se conserva aunque use una imagen propia. */
-  avatar: AvatarRecipe;
+  /** El retrato armado del jugador. Se conserva aunque use una imagen propia. */
+  avatar: Portrait;
   /** Si ya se le ofreció el tutorial a esta persona. */
   tutorialSeen: boolean;
 }
@@ -23,7 +23,14 @@ export interface History {
   playMs: number;
 }
 
+/**
+ * The prefix of everything the game saves. It keeps the name of the art deco version on purpose: renaming it
+ * would leave every returning player without settings, history and picture.
+ */
 const KEY = 'chin-grand-hotel';
+
+/** Seed for the pieces a damaged saved avatar is missing. */
+const AVATAR_SEED = 'parroquiano';
 
 function load<T>(part: string, fallback: T): T {
   try {
@@ -54,14 +61,16 @@ export function loadSettings(): Settings {
     name: '',
     options: defaultOptions(),
     look: defaultLook(),
-    avatar: randomAvatar('huesped'),
+    avatar: { ...PARROQUIANO },
     tutorialSeen: false,
   });
   // Lo guardado puede ser de una versión anterior: se completan las opciones que falten.
   s.options = { ...defaultOptions(), ...s.options };
   s.options.decks = deckCount(s.options.decks);
   s.look = cleanLook(s.look);
-  s.avatar = cleanAvatar(s.avatar, 'huesped');
+  // A save from the art deco version names pieces that no longer exist: translate them by meaning first,
+  // or cleaning would swap each one for a random piece.
+  s.avatar = cleanAvatar(migrateAvatar(s.avatar), AVATAR_SEED);
   s.tutorialSeen = s.tutorialSeen === true;
   return s;
 }
@@ -74,6 +83,7 @@ export const saveHistory = (h: History) => save('history', h);
 /**
  * La imagen propia del jugador, ya recortada y achicada. Vive solo en este dispositivo (ADR 0003)
  * y se guarda aparte de los ajustes porque pesa mucho más que ellos.
+ * It is stored at `PHOTO_SIDE` and never rewritten on load: the 32 x 32 pixel look is made when it is drawn.
  */
 export function loadPhoto(): string | null {
   try {

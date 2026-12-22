@@ -614,8 +614,8 @@
     max-width: 100%;
   }
   /*
-   * Tapete: la superficie sobre la que se juega. Los tres están dibujados con degradados y ruido,
-   * sin imágenes. Sobre un tapete el texto suelto vuelve a ser claro, sea cual sea el tema.
+   * Tapete: la superficie sobre la que se juega, dibujada con degradados y ruido, sin imágenes.
+   * Sobre el tapete el texto suelto es claro.
    */
   .felt {
     position: absolute;
@@ -628,39 +628,24 @@
       inset 0 0 calc(var(--u) * 14) rgba(0, 0, 0, 0.55),
       0 calc(var(--u) * 1) calc(var(--u) * 4) rgba(0, 0, 0, 0.4);
     pointer-events: none;
-    display: none;
     z-index: -1;
   }
   .table {
     isolation: isolate;
   }
-  :global(:root:not([data-felt='ninguno'])) .table {
+  .table {
     --on-bg: #efe9d6;
     --on-bg-dim: #aa9762;
     --title-a: #ffffff;
     --title-b: #9c9c9c;
   }
-  :global(:root:not([data-felt='ninguno'])) .felt {
+  /* One identity: the table is always the dark wood of the bodegón. */
+  .felt {
     display: block;
-  }
-  :global(:root[data-felt='pano']) .felt {
-    background:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 -.12'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E"),
-      radial-gradient(ellipse at 50% 45%, #2f7d55 0%, #1f5f3f 55%, #123f29 100%);
-  }
-  :global(:root[data-felt='madera']) .felt {
     background:
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.008 .22' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .08 0 0 0 0 .03 0 0 0 0 0 0 0 0 1.5 -.5'/%3E%3C/filter%3E%3Crect width='600' height='300' filter='url(%23n)'/%3E%3C/svg%3E"),
       repeating-linear-gradient(90deg, transparent 0 calc(var(--u) * 26), rgba(0, 0, 0, 0.28) calc(var(--u) * 26) calc(var(--u) * 26.2)),
       linear-gradient(180deg, #8a5430 0%, #6f4022 50%, #5a321a 100%);
-  }
-  :global(:root[data-felt='marmol']) .felt {
-    background:
-      linear-gradient(118deg, transparent 21.6%, rgba(243, 216, 140, 0.34) 22%, transparent 22.5%, transparent 61.2%, rgba(243, 216, 140, 0.22) 61.5%, transparent 62%),
-      linear-gradient(74deg, transparent 37.7%, rgba(245, 255, 212, 0.16) 38%, transparent 38.4%, transparent 79.6%, rgba(243, 216, 140, 0.26) 80%, transparent 80.5%),
-      linear-gradient(151deg, transparent 47.8%, rgba(243, 216, 140, 0.14) 48%, transparent 48.3%),
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='700' height='500'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.005 .009' numOctaves='4' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .75 0 0 0 0 .9 0 0 0 0 .82 0 0 0 .9 -.34'/%3E%3C/filter%3E%3Crect width='700' height='500' filter='url(%23n)'/%3E%3C/svg%3E"),
-      radial-gradient(ellipse at 40% 35%, #26403a 0%, #142522 55%, #0a1412 100%);
   }
   /* Sin depender del color: el lado del rival se marca además con línea cortada. */
   :global(.nocolor) .foehand .face,

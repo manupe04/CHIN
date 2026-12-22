@@ -1,6 +1,6 @@
 import { ALL_POWERS, POWER_KIND, type PowerId, type PowerKind } from '../engine/types';
 
-/** Minúsculas y sin tildes, para que "cerrojo" encuentre "Cerrojo" y "croupier" encuentre "Croupiér". */
+/** Minúsculas y sin tildes, para que "cerrojo" encuentre "Cerrojo" y "salon" encuentre "Salón". */
 const plain = (s: string) =>
   s
     .normalize('NFD')

@@ -1,7 +1,7 @@
 {
   "es": {
-    "intro": "Bienvenido al Chin Grand Hotel. Soy el conserje, y en un par de minutos te enseño a jugar.",
-    "outro": "Ya sabés jugar. Gana quien se queda sin cartas primero. ¡Suerte en la mesa!",
+    "intro": "Pasá, sentate. Soy el Mozo y vi mil Partidas: en un par de minutos te enseño a jugar CHIN CHIN.",
+    "outro": "Ya sabés jugar. Gana quien se queda sin cartas primero. La mesa es tuya, parroquiano.",
     "lessons": {
       "jugada": {
         "title": "La jugada",
@@ -44,7 +44,7 @@
         "title": "¡Chin!",
         "say": ["Ahora lo más importante. Cuando los dos montones muestran el mismo número, cantá Chin antes que tu rival. Los dos tienen un siete: ¡cantalo!"],
         "hint": "No tires cartas ahora: los montones coinciden. ¡Cantá Chin!",
-        "done": "¡Chin! Tu rival se lleva los dos montones a su mazo. Ojo: si lo cantás cuando no coinciden, te los llevás vos."
+        "done": "¡Chin! Tu Rival se lleva los dos montones. Ojo: si lo cantás cuando no coinciden, te los llevás vos."
       },
       "power": {
         "title": "Power ups",
@@ -55,8 +55,8 @@
     }
   },
   "en": {
-    "intro": "Welcome to the Chin Grand Hotel. I am the concierge, and in a couple of minutes I will teach you to play.",
-    "outro": "Now you know how to play. Whoever runs out of cards first wins. Good luck at the table!",
+    "intro": "Come in, have a seat. I am the Waiter and I have seen a thousand matches: in a couple of minutes I will teach you to play CHIN CHIN.",
+    "outro": "Now you know how to play. Whoever runs out of cards first wins. The table is yours, regular.",
     "lessons": {
       "jugada": {
         "title": "The play",
@@ -99,7 +99,7 @@
         "title": "Chin!",
         "say": ["Now the most important part. When both piles show the same number, call Chin before your rival does. Both show a seven: call it!"],
         "hint": "Do not play cards now: the piles match. Call Chin!",
-        "done": "Chin! Your rival takes both piles into their deck. Careful: if you call it when they do not match, you take them."
+        "done": "Chin! Your rival takes both piles. Careful: if you call it when they do not match, you take them."
       },
       "power": {
         "title": "Power ups",

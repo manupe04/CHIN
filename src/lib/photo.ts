@@ -2,6 +2,12 @@
 export const PHOTO_SIDE = 256;
 
 /**
+ * Side, in art pixels, of a portrait. An own picture is stored at `PHOTO_SIDE` and reduced to this grid only when
+ * it is drawn, so pictures saved by earlier versions keep working and no detail is thrown away.
+ */
+export const PORTRAIT_SIDE = 32;
+
+/**
  * Convierte un archivo de imagen en la imagen propia del jugador: recorte cuadrado al centro,
  * achicada y comprimida. El resultado se guarda en el dispositivo y nunca se envía (ADR 0003).
  */

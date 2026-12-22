@@ -2,7 +2,7 @@
   import { BACKDROPS, EXTRAS, HAIRS, HAIR_COLORS, HATS, SKINS, randomAvatar, type AvatarRecipe } from '../avatar/avatar';
   import { app } from '../game/session.svelte';
   import { i18n } from '../lib/i18n.svelte';
-  import { FELTS, PALETTES, SIZES, THEMES } from '../lib/look';
+  import { SIZES } from '../lib/look';
   import { fileToPhoto } from '../lib/photo';
   import Avatar from './Avatar.svelte';
   import Btn from './Btn.svelte';
@@ -103,25 +103,6 @@
     <h2 class="display creamtext">{t.appearance}</h2>
     <div class="opts">
       <div class="opt">
-        <span class="display">{t.theme}</span>
-        <div class="themes" role="group" aria-label={t.theme}>
-          {#each THEMES as th}
-            <button class:on={look.theme === th} aria-pressed={look.theme === th} onclick={() => set('theme', th)}>
-              <i style:background="radial-gradient(circle at 50% 40%, {PALETTES[th].bg[0]}, {PALETTES[th].bg[2]})"></i>
-              <small>{t.themes[th]}</small>
-            </button>
-          {/each}
-        </div>
-      </div>
-      <div class="opt">
-        <span class="display">{t.felt}</span>
-        <div class="seg" role="group" aria-label={t.felt}>
-          {#each FELTS as f}
-            <button class:on={look.felt === f} aria-pressed={look.felt === f} onclick={() => set('felt', f)}>{t.felts[f]}</button>
-          {/each}
-        </div>
-      </div>
-      <div class="opt">
         <span class="display">{t.textSize}</span>
         <div class="seg" role="group" aria-label={t.textSize}>
           {#each SIZES as n}
@@ -138,8 +119,8 @@
       </div>
       <p class="note">{t.noColorHint}</p>
     </div>
-    <!-- Muestra en vivo: un pedazo de mesa con el tapete y dos cartas con el número elegido. -->
-    <div class="sample" data-felt={look.felt} aria-hidden="true">
+    <!-- Muestra en vivo: un pedazo de mesa y dos cartas. -->
+    <div class="sample" aria-hidden="true">
       <div class="c"><Card card={{ id: -1, v: 7, s: 'oro' }} /></div>
       <div class="c"><Card card={{ id: -2, v: 12, s: 'espada' }} /></div>
     </div>
@@ -305,35 +286,6 @@
     background: linear-gradient(180deg, #916b32, #5a4320);
     color: var(--gold);
   }
-  .themes {
-    display: flex;
-    gap: calc(var(--u) * 1.4);
-  }
-  .themes button {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: calc(var(--u) * 0.5);
-    color: rgba(239, 233, 214, 0.8);
-  }
-  .themes i {
-    width: calc(var(--u) * 5);
-    height: calc(var(--u) * 5);
-    border-radius: 50%;
-    border: calc(var(--u) * 0.25) solid var(--gold-dim);
-  }
-  /* El tema elegido se marca con un segundo aro, no solo con el color. */
-  .themes button.on i {
-    border-color: var(--gold);
-    outline: calc(var(--u) * 0.3) solid var(--gold);
-    outline-offset: calc(var(--u) * 0.4);
-  }
-  .themes button.on small {
-    color: var(--gold);
-  }
-  .themes small {
-    font-size: calc(var(--u) * 1.3 * var(--ts));
-  }
   .looks .note {
     text-align: left;
   }
@@ -345,19 +297,6 @@
     border-radius: calc(var(--u) * 1.8);
     border: calc(var(--u) * 0.25) solid var(--gold-dim);
     background: radial-gradient(ellipse at 50% 45%, var(--bg1), var(--bg3));
-  }
-  .sample[data-felt='pano'] {
-    background: radial-gradient(ellipse at 50% 45%, #2f7d55 0%, #1f5f3f 55%, #123f29 100%);
-  }
-  .sample[data-felt='madera'] {
-    background:
-      repeating-linear-gradient(90deg, transparent 0 calc(var(--u) * 5), rgba(0, 0, 0, 0.25) calc(var(--u) * 5) calc(var(--u) * 5.2)),
-      linear-gradient(180deg, #8a5430, #5a321a);
-  }
-  .sample[data-felt='marmol'] {
-    background:
-      linear-gradient(115deg, transparent 40%, rgba(243, 216, 140, 0.35) 41%, transparent 43%, transparent 68%, rgba(243, 216, 140, 0.2) 69%, transparent 71%),
-      radial-gradient(ellipse at 40% 35%, #26403a, #0a1412);
   }
   .c {
     width: calc(var(--u) * 7.6);
@@ -441,16 +380,6 @@
       flex: 1;
       font-size: calc(var(--u) * 2.5 * var(--ts));
       padding: calc(var(--u) * 1.6) calc(var(--u) * 0.6);
-    }
-    .themes {
-      justify-content: space-between;
-    }
-    .themes i {
-      width: calc(var(--u) * 10);
-      height: calc(var(--u) * 10);
-    }
-    .themes small {
-      font-size: calc(var(--u) * 2.3 * var(--ts));
     }
     .sample {
       flex-direction: row;
