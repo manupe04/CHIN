@@ -9,6 +9,7 @@
  * Sections: 1 fonts, 2 density + spacing, 3 palette, 4 type, 5 pixel helpers, 6 room + table,
  *           7 button, 8 panel + chalkboard, 9 segmented, 10 input, 11 tag, 12 avatar, 13 power up, 14 toast, 15 misc,
  *           16 perspective scene + stage layout (.scene, .at, .stand, .stage__*, .zone).
+ *           17 power up states, 18 avatar helpers, 19 star rating (merged from page-local copies, see DESIGN.md).
  */
 
 /* 1. Fonts (self-hosted, OFL). Jersey 10 = display, VT323 = text. */
@@ -457,3 +458,89 @@ body { margin: 0; }
 .zone--btn { --zw: 160; --zh: 36; }
 .zone--tall { --zh: 100; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* 17. Power up states (merged from the page-local copies; seven pages carry an identical copy). Kind mark along the bottom
+ *     edge (spikes = Ataque, solid bar = Defensa, studs = Ventaja), button reset, hover lift, focus ring, and the state classes
+ *     .is-armed (raised + gold ring + arrow), .is-spent (sunk, checker), .is-recovered (spark; markup .pu__recover), .is-off (empty
+ *     dashed slot for Partida clasica). Add-only: the pages keep their own copies for now. Remove those copies when the
+ *     implementation branch builds the PowerUp component. */
+button.pu { border: 0; font: inherit; color: inherit; cursor: pointer; appearance: none; }
+.pu { transition: none; }
+button.pu:hover { transform: translateY(calc(var(--px) * -2)); }
+.pu:focus-visible { outline: var(--s-2) solid var(--c-focus); outline-offset: var(--s-4); }
+.pu__art { position: relative; }
+/* kind mark along the bottom edge, 3 ap tall: spikes (Ataque), solid bar (Defensa), studs (Ventaja). Ink on the kind colour. */
+.pu::before { content: ""; position: absolute; left: var(--s-6); width: calc(var(--px) * var(--av)); bottom: var(--s-3); height: var(--s-3); background-repeat: repeat-x; }
+.pu--ataque::before {
+  background-image: linear-gradient(90deg, transparent var(--s-2), var(--ink-0) 0 var(--s-4), transparent 0), linear-gradient(90deg, transparent var(--s-1), var(--ink-0) 0 calc(var(--px) * 5), transparent 0), linear-gradient(var(--ink-0), var(--ink-0));
+  background-size: var(--s-6) var(--s-1), var(--s-6) var(--s-1), 100% var(--s-1); background-position: 0 0, 0 var(--s-1), 0 var(--s-2); }
+.pu--defensa::before { background: var(--ink-0); }
+.pu--ventaja::before {
+  background-image: linear-gradient(90deg, transparent var(--s-2), var(--ink-0) 0 var(--s-4), transparent 0), linear-gradient(90deg, transparent var(--s-2), var(--ink-0) 0 var(--s-4), transparent 0);
+  background-size: var(--s-6) var(--s-1), var(--s-6) var(--s-1); background-position: 0 var(--s-1), 0 var(--s-2); }
+.pu__recover { position: absolute; left: calc(var(--px) * -5); bottom: calc(var(--px) * -5); width: calc(var(--px) * 14); height: calc(var(--px) * 14); shape-rendering: crispEdges; }
+/* armed: raised, gold ring, arrow above */
+.pu.is-armed { transform: translateY(calc(var(--px) * -4)); }
+.pu.is-armed { box-shadow: var(--pix-outline), 0 0 0 var(--s-3) var(--c-focus), inset 0 var(--px) 0 0 rgba(255,255,255,.35), inset 0 calc(var(--px) * -2) 0 0 rgba(0,0,0,.4), calc(var(--px) * 3) calc(var(--px) * 7) 0 0 var(--c-shadow); }
+.pu.is-armed::after { content: ""; position: absolute; left: calc(50% - var(--px) * 4); top: calc(var(--px) * -14); width: calc(var(--px) * 8); height: calc(var(--px) * 8);
+  background: linear-gradient(var(--c-focus), var(--c-focus)) 0 0 / calc(var(--px) * 8) calc(var(--px) * 2) no-repeat,
+              linear-gradient(var(--c-focus), var(--c-focus)) calc(var(--px) * 1) calc(var(--px) * 2) / calc(var(--px) * 6) calc(var(--px) * 2) no-repeat,
+              linear-gradient(var(--c-focus), var(--c-focus)) calc(var(--px) * 2) calc(var(--px) * 4) / calc(var(--px) * 4) calc(var(--px) * 2) no-repeat,
+              linear-gradient(var(--c-focus), var(--c-focus)) calc(var(--px) * 3) calc(var(--px) * 6) / calc(var(--px) * 2) calc(var(--px) * 2) no-repeat; }
+/* spent: sunk, brown frame, half of the art pixels switched off with a 1 ap checker */
+.pu.is-spent { --pu-c: var(--wood-800); transform: translateY(var(--s-2)); cursor: default;
+  box-shadow: var(--pix-outline), inset 0 calc(var(--px) * 2) 0 0 rgba(0,0,0,.5); }
+.pu.is-spent .pu__art::after { content: ""; position: absolute; inset: 0;
+  background: conic-gradient(var(--ink-0) 25%, transparent 0 50%, var(--ink-0) 0 75%, transparent 0) 0 0 / var(--s-2) var(--s-2); }
+/* recovered: spark on the corner and the green plus mark (markup .pu__recover) */
+.pu.is-recovered::after { content: ""; position: absolute; left: calc(var(--px) * -6); top: calc(var(--px) * -6); width: var(--px); height: var(--px); background: var(--gold-100);
+  box-shadow: var(--px) 0 0 0 var(--gold-500), calc(var(--px) * -1) 0 0 0 var(--gold-500), 0 var(--px) 0 0 var(--gold-500), 0 calc(var(--px) * -1) 0 0 var(--gold-500),
+              calc(var(--px) * 2) 0 0 0 var(--gold-500), calc(var(--px) * -2) 0 0 0 var(--gold-500), 0 calc(var(--px) * 2) 0 0 var(--gold-500), 0 calc(var(--px) * -2) 0 0 var(--gold-500),
+              calc(var(--px) * 3) 0 0 0 var(--gold-100), calc(var(--px) * -3) 0 0 0 var(--gold-100), 0 calc(var(--px) * 3) 0 0 var(--gold-100), 0 calc(var(--px) * -3) 0 0 var(--gold-100); }
+/* off (Partida clásica): empty dashed slot, art ghosted with a checker */
+.pu.is-off { --pu-c: transparent; box-shadow: none; cursor: default;
+  background-image: linear-gradient(90deg, var(--wood-500) 50%, transparent 0), linear-gradient(90deg, var(--wood-500) 50%, transparent 0), linear-gradient(0deg, var(--wood-500) 50%, transparent 0), linear-gradient(0deg, var(--wood-500) 50%, transparent 0);
+  background-size: calc(var(--px) * 8) var(--s-2), calc(var(--px) * 8) var(--s-2), var(--s-2) calc(var(--px) * 8), var(--s-2) calc(var(--px) * 8);
+  background-position: left top, left bottom, left top, right top; background-repeat: repeat-x, repeat-x, repeat-y, repeat-y; }
+.pu.is-off::before { display: none; } .pu.is-off .pu__badge { display: none; }
+.pu.is-off .pu__art { background: var(--wall-900); box-shadow: none; }
+.pu.is-off .pu__art > svg { visibility: hidden; }
+.pu.is-off .pu__art::after { content: ""; position: absolute; left: 50%; top: 50%; width: calc(var(--px) * 8); height: var(--s-2); margin: calc(var(--px) * -1) 0 0 calc(var(--px) * -4); background: var(--wood-500); }
+
+/* 18. Avatar helpers (merged from avatars.html, customize.html, options.html, settings.html, rivals/prep/result.html; copies are identical).
+ *     Palette hooks for the 32 x 32 portrait SVGs: skin .sk0-.sk5, hair .hc0-.hc5, cloth .cl0-.cl5, background .bg0-.bg5 set
+ *     --skin/--hair/--cloth/--bg (+ -hi / -lo) and the art reads them. The six extra colours are used only by avatar art. */
+:root {
+  --skin-fair: #f0c8a4; --skin-fair-hi: #fbe3cc; --skin-fair-lo: #c8906c; --skin-ebony: #5a301a; --skin-ebony-lo: #3a1d0e; --hair-ginger: #c4551f;
+}
+.sk0 { --skin: #f0c8a4; --skin-hi: #fbe3cc; --skin-lo: #c8906c; }
+.sk1 { --skin: var(--wood-300); --skin-hi: #f0c8a4; --skin-lo: var(--wood-500); }
+.sk2 { --skin: var(--wood-500); --skin-hi: var(--wood-300); --skin-lo: var(--wood-700); }
+.sk3 { --skin: var(--wood-600); --skin-hi: var(--wood-500); --skin-lo: var(--wood-800); }
+.sk4 { --skin: var(--wood-700); --skin-hi: var(--wood-600); --skin-lo: var(--wood-900); }
+.sk5 { --skin: #5a301a; --skin-hi: var(--wood-600); --skin-lo: #3a1d0e; }
+.hc0 { --hair: var(--ink); --hair-hi: var(--wood-800); --hair-lo: var(--ink-0); }
+.hc1 { --hair: var(--wood-700); --hair-hi: var(--wood-500); --hair-lo: var(--wood-900); }
+.hc2 { --hair: #c4551f; --hair-hi: var(--gold-600); --hair-lo: var(--gold-700); }
+.hc3 { --hair: var(--gold-500); --hair-hi: var(--gold-100); --hair-lo: var(--gold-600); }
+.hc4 { --hair: var(--bone-200); --hair-hi: var(--bone-100); --hair-lo: var(--bone-400); }
+.hc5 { --hair: var(--red-700); --hair-hi: var(--red-500); --hair-lo: var(--red-900); }
+.cl0 { --cloth: var(--blue-500); --cloth-hi: var(--blue-300); --cloth-lo: var(--blue-900); }
+.cl1 { --cloth: var(--bone-200); --cloth-hi: var(--bone-100); --cloth-lo: var(--bone-300); }
+.cl2 { --cloth: var(--red-700); --cloth-hi: var(--red-500); --cloth-lo: var(--red-900); }
+.cl3 { --cloth: var(--gold-600); --cloth-hi: var(--gold-500); --cloth-lo: var(--gold-700); }
+.cl4 { --cloth: var(--green-700); --cloth-hi: var(--green-500); --cloth-lo: var(--green-900); }
+.cl5 { --cloth: var(--slate-700); --cloth-hi: var(--chalk-dim); --cloth-lo: var(--slate-900); }
+.bg0 { --bg: var(--wall-600); --bg-2: var(--wall-700); }
+.bg1 { --bg: var(--red-900); --bg-2: var(--red-700); }
+.bg2 { --bg: var(--green-900); --bg-2: var(--green-700); }
+.bg3 { --bg: var(--blue-900); --bg-2: var(--blue-500); }
+.bg4 { --bg: var(--gold-700); --bg-2: var(--gold-600); }
+.bg5 { --bg: var(--slate-800); --bg-2: var(--slate-700); }
+.avatar--hero { --av: 128; } /* 128 ap = 4x the 32 x 32 portrait; used by customize, options and settings */
+
+/* 19. Star rating and Rival summary row (identical in avatars, rivals, prep and result). Stars are 11 ap SVGs, `.rival__score` is the number next to them. */
+.rival__nick { font: 400 var(--fs-body)/var(--lh-body) var(--font-text); color: var(--gold-100); }
+.rival__stars { display: flex; align-items: center; gap: var(--s-2); height: calc(var(--px) * 16); margin: var(--s-4) 0 var(--s-4); }
+.rival__score { margin-left: var(--s-6); color: var(--c-text-strong); }
+.star { display: block; width: calc(var(--px) * 11); height: calc(var(--px) * 11); shape-rendering: crispEdges; }

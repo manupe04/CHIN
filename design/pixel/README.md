@@ -49,6 +49,21 @@ One art pixel (ap) = `--px` = N CSS px. N is 1 on phones and 2 from 900 px wide.
 - Cards: `assets/cards/*.svg` (real cards from branch `feature/cards-desgin-pixel-art`). Show images at `width: calc(var(--px) * <art width>)`.
 - Scene, stage and cards in perspective: see the next three sections.
 
+## Merged sections (17-19 of `tokens.css`)
+
+Added at the handoff, add-only. Page-local copies stay in the pages for now (delete them when the components are built).
+
+- 17 Power up states: kind mark along the bottom edge (spikes Ataque, bar Defensa, studs Ventaja), button reset, hover lift, focus ring,
+  `.is-armed` `.is-spent` `.is-recovered` (+ `.pu__recover`) `.is-off`. Identical in 7 pages.
+- 18 Avatar helpers: `.sk0-5` skin, `.hc0-5` hair, `.cl0-5` cloth, `.bg0-5` backdrop (set `--skin --hair --cloth --bg`), six avatar-only colours, `.avatar--hero` (128 ap).
+- 19 Star rating: `.star` (11 ap), `.rival__nick`, `.rival__stars`, `.rival__score`.
+- Not merged: `.sign` (title lettering). Its copies disagree (shadow depth, size, `--sign-y`); see `DESIGN.md` section 7.
+
+## Handoff files
+
+- `DESIGN.md`: what the implementation branch works from (identity, components, screens, copy changes, follow-ups, owner decisions, gaps).
+- `index.html`: every mockup grouped, one click each.
+
 ## Do not
 
 - No gradients for shading, no blur, no `border-radius`, no soft shadows, no rotated art, no `transform: scale`.

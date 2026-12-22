@@ -62,8 +62,8 @@ button { font: inherit; color: inherit; }
 .p-pause { --x: 292; --y: 10; }
 .p-rname { --x: 43; --y: 192; }
 .p-ravatar { --x: 43; --y: 216; }
-.p-rhand { --x: 123; --y: 236; }
-.p-rmazo { --x: 275; --y: 236; }
+.p-rhand { --x: 121; --y: 236; }
+.p-rmazo { --x: 305; --y: 236; }
 .p-pile1 { --x: 111; --y: 352; }
 .p-pile2 { --x: 207; --y: 352; }
 .p-chin { --x: 42; --y: 480; }
@@ -125,7 +125,7 @@ button { font: inherit; color: inherit; }
   filter: drop-shadow(var(--s-1) var(--s-1) 0 var(--ink-0)); }
 .tb-mazo.is-hint > img { filter: drop-shadow(var(--s-2) 0 0 var(--gold-500)) drop-shadow(calc(var(--px) * -2) 0 0 var(--gold-500)) drop-shadow(0 var(--s-2) 0 var(--gold-500)) drop-shadow(0 calc(var(--px) * -2) 0 var(--gold-500)); }
 .tb-rmazo .tb-tag { position: absolute; left: calc(var(--px) * 6); bottom: calc(var(--px) * 6); }
-.p-rhand > * + * { margin-left: calc(var(--px) * -48); }
+.p-rhand > * + * { margin-left: calc(var(--px) * -38); } /* step 34 ap: four backs are countable; the hand is 174 ap wide, between the avatar and the Rival's Mazo */
 /* CHIN button: 96 px tall on phone, set in 24 px steps */
 .tb-chin { --h-chin: 96px; width: calc(var(--px) * 216); min-height: var(--h-chin); font: 400 var(--fs-display)/var(--lh-display) var(--font-display); text-shadow: 0 var(--s-3) 0 var(--red-900); }
 .tb-chin small { display: block; font: 400 var(--fs-body)/var(--lh-body) var(--font-text); text-shadow: none; color: var(--red-100); }
@@ -155,7 +155,7 @@ button { font: inherit; color: inherit; }
   .p-rname { --x: 108; --y: 136; }
   .p-ravatar { --x: 216; --y: 92; }
   .p-rhand { --x: 296; --y: 112; }
-  .p-rmazo { --x: 448; --y: 112; }
+  .p-rmazo { --x: 488; --y: 112; }
   .p-pile1 { --x: 276; --y: 184; }
   .p-pile2 { --x: 372; --y: 184; }
   .p-chin { --x: 460; --y: 212; }
@@ -163,7 +163,7 @@ button { font: inherit; color: inherit; }
   .p-mazo { --x: 468; --y: 316; }
   .p-hand { --x: 148; --y: 316; }
   .p-me { --x: 40; --y: 322; flex-direction: column; align-items: flex-start; gap: var(--s-6); }
-  .p-mypu { --x: 560; --y: 336; }
+  .p-mypu { --x: 560; --y: 348; } /* 12 ap lower so the state words clear the ashtray prop painted in the table layer */
 }
 
 </style>

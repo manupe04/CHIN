@@ -30,9 +30,9 @@
   }
 
   @media (min-width: 900px) {
-    .home__sign { --y: 48; }
+    .home__sign { --y: 28; } /* glyphs start 1 ap below the lamp; the board then fits between the title and the shelf tiles (y 142) */
     .home__rule { display: none; }
-    .home__plaque { --y: 128; }
+    .home__plaque { --y: 100; padding-block: var(--s-4); }
     .home__fan { --x: 224; --y: 244; }
     /* One row, one baseline: the three buttons share the same height and bottom edge; Jugar is wider and red. */
     .home__actions { --x: 160; --y: 366; width: calc(var(--px) * 400); grid-template-columns: 1.5fr 1fr 1fr; gap: var(--s-12); align-items: stretch; }
