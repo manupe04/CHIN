@@ -23,6 +23,7 @@
     reserve   CSS px to keep free at the top, for the lesson guide.
 -->
 <script lang="ts">
+  import { untrack } from 'svelte';
   import type { TransitionConfig } from 'svelte/transition';
   import { canStack, isJoker, neededValues, visibleTops } from '../engine/rules';
   import { POWER_KIND, TIMING, type Card as CardT, type PowerId } from '../engine/types';
@@ -36,6 +37,8 @@
   import chopp from '../assets/pixel/scenery/props/chopp.svg';
   import ashtray from '../assets/pixel/scenery/props/cenicero.svg';
   import PauseMenu from './table/PauseMenu.svelte';
+  import PowerFx from './table/PowerFx.svelte';
+  import { chinGuard, powerFx, type PowerFx as Fx } from './table/powerFx';
   import { PAUSE_ICON } from './table/art';
   import { CHIN_BEATS, chinLit, chinScene } from './table/chin';
   import ChinButton from './table/ChinButton.svelte';
@@ -122,32 +125,41 @@
   let confirmQuit = $state(false);
   let toast = $state<typeof session.notice>(null);
   let root = $state<HTMLElement>();
-  /** The power up just used, crossing the table from who used it to where it lands. Pixels from the root. */
-  let fx = $state<{ n: number; power: PowerId; who: 0 | 1; blocked: boolean; x0: number; y0: number; dx: number; dy: number } | null>(null);
+  /** The effect of the power up just used, and the Escudo del Mozo stopping a Chin (table/PowerFx.svelte). */
+  type Shown = { n: number; fx: Fx; from: Point | null; at: Point & { w: number; h: number }; marks: Point[] };
+  type Point = { x: number; y: number };
+  let shot = $state<Shown | null>(null);
+  let guard = $state<Shown | null>(null);
   /** The hand that Barajar just shuffled. */
   let mixed = $state<0 | 1 | null>(null);
   /** My power up just recovered with a Chin: it shows its mark until the table is cleared. */
   let fresh = $state<number | null>(null);
   let seen = 0;
+  /** Cards on each Montón before the last change: what an Estocada looked at to choose one. */
+  let sizes: [number, number] = [0, 0];
 
-  /** Where each power up lands: on who suffers it, on who uses it or on the middle of the table. */
-  function aim(n: NonNullable<typeof session.notice>): Element | null {
-    const victim = n.who === 0 ? 1 : 0;
-    // On the portrait of the chip, so the name beside it stays readable.
-    const plate = (who: 0 | 1) => root!.querySelector(`${who === 0 ? '.plate.mine' : '.plate.foe'} .avatar-frame`);
-    if (n.blocked) return plate(victim);
-    switch (n.power) {
-      case 'escudo':
-        return plate(n.who);
-      case 'servicio':
-        return deckOf(n.who);
-      case 'cerrojo':
-      case 'niebla':
-      case 'barajar':
-        return root!.querySelector(victim === 0 ? '.myhand' : '.foehand');
-      default:
-        return root!.querySelector('.center');
-    }
+  const handOf = (side: 'near' | 'far') => (side === 'near' ? '.myhand' : '.foehand');
+
+  /** Measures what an effect touches. Nothing to show under "reduce motion": the pop-up and the tags say it. */
+  function stage(n: number, fx: Fx | null, from: string | null): Shown | null {
+    if (!fx || !root || still()) return null;
+    const find = (selector: string) => root!.querySelector(selector);
+    const spot = fx.at;
+    const target = find(
+      spot.zone === 'hand' ? handOf(spot.side)
+        : spot.zone === 'deck' ? (spot.side === 'near' ? '.mydeck' : '.foedeck')
+          : spot.zone === 'pile' ? `.pile[data-pile="${spot.pile}"]`
+            : '.center',
+    );
+    if (!target) return null;
+    const marks =
+      fx.kind === 'ojo'
+        ? [...root.querySelectorAll('.pile')]
+        : fx.kind === 'servicio'
+          ? [...root.querySelectorAll(`${handOf(fx.who === 0 ? 'near' : 'far')} .slot`)]
+          : [];
+    const origin = from ? find(from) : null;
+    return { n, fx, from: origin && place(origin, root), at: place(target, root), marks: marks.map((el) => place(el, root!)) };
   }
 
   $effect(() => {
@@ -159,20 +171,52 @@
   });
   $effect(() => {
     const n = session.notice;
-    if (!n || !root) return;
+    if (!n || !root) {
+      shot = null;
+      return;
+    }
     toast = n;
     seen = n.n;
     mixed = n.power === 'barajar' ? (n.who === 0 ? 1 : 0) : null;
-    const from = root.querySelector(n.who === 0 ? `.power[data-id="${n.power}"]` : '.plate.foe');
-    const to = aim(n);
-    if (from && to) {
-      const [a, b] = [from, to].map((el) => place(el, root!));
-      // The shot takes five held frames, so the way is rounded to five whole pixels per frame.
-      const whole = (v: number) => Math.round(v / 5) * 5;
-      fx = { ...n, x0: snap(a.x), y0: snap(a.y), dx: whole(b.x - a.x), dy: whole(b.y - a.y) };
-    }
-    const ids = [setTimeout(() => (toast = null), 3000), setTimeout(() => (fx = null), 1300), setTimeout(() => (mixed = null), 700)];
+    const next = untrack(() => {
+      const mirage = view.players[1].mirage?.pile ?? null;
+      const fx = powerFx({ power: n.power, who: n.who, blocked: n.blocked, piles: sizes, mirage });
+      // The Espejismo comes out of the other Montón; everything else from who used it.
+      const from =
+        n.power === 'espejismo' && mirage !== null
+          ? `.pile[data-pile="${1 - mirage}"]`
+          : n.who === 0
+            ? `.power[data-id="${n.power}"]`
+            : '.plate.foe';
+      return stage(n.n, fx, from);
+    });
+    shot = next;
+    const ids = [
+      setTimeout(() => (toast = null), 3000),
+      setTimeout(() => (shot = null), next?.fx.ms ?? 0),
+      setTimeout(() => (mixed = null), 900),
+    ];
     return () => ids.forEach(clearTimeout);
+  });
+  /* Declared after the effect above, so that one still reads the sizes of before. */
+  $effect(() => {
+    sizes = [view.piles[0].length, view.piles[1].length];
+  });
+  $effect(() => {
+    const c = session.chin;
+    // The next Chin starts from nothing, so its flash plays again.
+    if (!c || !root) {
+      guard = null;
+      return;
+    }
+    const next = untrack(() => {
+      const fx = chinGuard(c);
+      return fx && stage(1, fx, null);
+    });
+    guard = next;
+    if (!next) return;
+    const id = setTimeout(() => (guard = null), next.fx.delay + next.fx.ms);
+    return () => clearTimeout(id);
   });
   $effect(() => {
     const r = session.regain;
@@ -666,13 +710,13 @@
     {/if}
   </div>
 
-  {#if fx}
-    {#key fx.n}
-      <div class="tb-fx" aria-hidden="true" style:--x0="{fx.x0}px" style:--y0="{fx.y0}px" style:--dx="{fx.dx}px" style:--dy="{fx.dy}px">
-        <span class="tb-fx__shot"><PowerIcon id={fx.power} size="sm" /></span>
-        {#if fx.blocked}<span class="tb-fx__guard"><PowerIcon id="escudo" size="sm" /></span>{/if}
-      </div>
+  {#if shot}
+    {#key shot.n}
+      <PowerFx fx={shot.fx} from={shot.from} at={shot.at} marks={shot.marks} k={art * 2} />
     {/key}
+  {/if}
+  {#if guard}
+    <PowerFx fx={guard.fx} from={null} at={guard.at} k={art * 2} />
   {/if}
 
   {#if session.paused}
@@ -1247,44 +1291,7 @@
     color: var(--gold-500);
   }
 
-  /* The power up just used crosses the table as its own icon, in five held frames, and stays a moment where it lands. */
-  .tb-fx {
-    position: absolute;
-    z-index: 8;
-    left: var(--x0);
-    top: var(--y0);
-    width: 0;
-    height: 0;
-    pointer-events: none;
-    translate: var(--dx) var(--dy);
-  }
-  .tb-fx > span {
-    position: absolute;
-    left: calc(var(--px) * -22);
-    top: calc(var(--px) * -22);
-  }
-  /* Stopped by an Escudo del Mozo: the shield shows up next to it. */
-  .tb-fx__guard {
-    margin-left: calc(var(--px) * 30);
-  }
-
   @media (prefers-reduced-motion: no-preference) {
-    .tb-fx {
-      animation: tb-shot 400ms steps(5, end) both;
-    }
-    @keyframes tb-shot {
-      from {
-        translate: 0 0;
-      }
-    }
-    .tb-fx__guard {
-      animation: tb-late 400ms steps(1, end) both;
-    }
-    @keyframes tb-late {
-      from {
-        visibility: hidden;
-      }
-    }
     /* Rejected: the card shakes 2 ap to each side, without turning. */
     .slot.shake {
       animation: tb-shake 300ms steps(1, end);
@@ -1301,7 +1308,7 @@
     }
     /* Barajar: the cards hop one after the other while they change places. */
     .hand.mix .slot {
-      animation: tb-hop 400ms steps(1, end) calc(var(--i) * 40ms) both;
+      animation: tb-hop 400ms steps(1, end) calc(200ms + var(--i) * 40ms) both;
     }
     @keyframes tb-hop {
       0% {
@@ -1365,6 +1372,7 @@
     }
     /* A pause holds the Chin where it is, like the clock of the engine. */
     .tb.is-paused :global(.ct *),
+    .tb.is-paused :global(.pfx *),
     .tb.is-paused :global(.ct *::after),
     .tb.is-paused .tb-pile.sweep {
       animation-play-state: paused;
