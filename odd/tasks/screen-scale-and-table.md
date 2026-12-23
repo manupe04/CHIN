@@ -31,7 +31,7 @@ Cause of the empty screens: the owner's screen is 1920x1080 with Windows at 125%
 - [ ] **T2** (S7, S8, S9, S10) Table. Route: delegated, Sonnet 5.6 medium.
 - [ ] **T3** (S6) Wrong Chin animation. Route: delegated, Opus 5.6 medium.
 - [ ] **T4** (S2, S3) Home and Options. Route: delegated, Sonnet 5.6 medium.
-- [ ] **T5** (S4) Preparation. Route: delegated, Opus 5.6 medium.
+- [x] **T5** (S4) Preparation. Route: delegated, Opus 5.6 medium. Visual proof by screenshots at the listed sizes; `npm run check` 0 errors. Open: a three line power up text scrolls 11 px at 360x640.
 - [ ] **T6** (S5) Catalogue. Route: delegated, Sonnet 5.6 medium.
 - [ ] **T7** Seam check: full suite, build, screenshots of every screen, docs.
 

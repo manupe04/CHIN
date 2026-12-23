@@ -1,7 +1,13 @@
 <!--
   Versus: the board with the two players of a Partida, "you contra the Rival" (prep.html `.versus`).
   A chalkboard with a portrait and a name on each side and the joining word in gold between them.
-  Portrait: the names sit under the portraits. Landscape: one row, the Rival mirrored.
+  One row, the Rival mirrored: the names meet at the joining word, which stays in the exact middle.
+
+  The screen decides how it stands with custom properties set on any parent:
+    --vs-dir   `column` = the names sit under the portraits.
+    --vs-art   art pixels of the portraits, over `size`. Whole multiples of 32: 32, 64, 96, 128.
+    --vs-gap, --vs-near   room around the joining word, and between a portrait and its name.
+    --vs-type  size of the names and the word on a bare board.
 
   Props
     you     `{ name, recipe, photo? }` the person playing (left).
@@ -48,50 +54,53 @@
   .versus {
     box-sizing: border-box;
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    align-items: start;
-    column-gap: var(--s-6);
-    padding: var(--s-8);
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--vs-gap, var(--s-12));
+    padding: var(--s-8) var(--s-12);
     margin: 0;
+  }
+  .versus :global(.avatar-frame) {
+    --av: var(--vs-art, 48);
+  }
+  .versus :global(.avatar-frame--sm) {
+    --av: var(--vs-art, 32);
+  }
+  .versus :global(.avatar-frame--lg) {
+    --av: var(--vs-art, 64);
+  }
+  .versus :global(.avatar-frame--xl) {
+    --av: var(--vs-art, 96);
   }
   .vs__side {
     display: flex;
-    flex-direction: column;
+    flex-direction: var(--vs-dir, row);
     align-items: center;
-    text-align: center;
-    gap: var(--s-4);
+    justify-content: flex-end;
+    gap: var(--vs-near, var(--s-8));
     min-width: 0;
   }
+  /* The Rival's side is mirrored; under the portraits there is nothing to mirror. */
+  .vs__side--rv {
+    flex-direction: var(--vs-dir, row-reverse);
+  }
   .vs__name {
+    min-width: 0;
     margin: 0;
     color: var(--c-text-strong);
+    text-align: center;
+    text-wrap: balance;
     overflow-wrap: anywhere;
   }
   .vs__mid {
-    align-self: center;
     margin: 0;
     color: var(--gold-500);
-  }
-  @media (orientation: landscape) {
-    .versus {
-      grid-template-columns: auto auto auto;
-      justify-content: space-between;
-      align-items: center;
-      padding: var(--s-8) var(--s-12);
-    }
-    .vs__side {
-      flex-direction: row;
-      gap: var(--s-8);
-    }
-    .vs__side--rv {
-      flex-direction: row-reverse;
-    }
   }
   .versus--bare {
     padding: 0;
   }
   .versus--bare .vs__name,
   .versus--bare .vs__mid {
-    font-size: var(--fs-body);
+    font-size: var(--vs-type, var(--fs-body));
   }
 </style>
