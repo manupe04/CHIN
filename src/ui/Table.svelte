@@ -24,7 +24,7 @@
 -->
 <script lang="ts">
   import type { TransitionConfig } from 'svelte/transition';
-  import { canStack, isChin, isJoker, neededValues, visibleTops } from '../engine/rules';
+  import { canStack, isJoker, neededValues, visibleTops } from '../engine/rules';
   import { POWER_KIND, TIMING, type Card as CardT, type PowerId } from '../engine/types';
   import { app, session } from '../game/session.svelte';
   import { i18n } from '../lib/i18n.svelte';
@@ -36,7 +36,9 @@
   import chopp from '../assets/pixel/scenery/props/chopp.svg';
   import ashtray from '../assets/pixel/scenery/props/cenicero.svg';
   import PauseMenu from './table/PauseMenu.svelte';
-  import { GLASS, PAUSE_ICON } from './table/art';
+  import { PAUSE_ICON } from './table/art';
+  import { chinLit } from './table/chin';
+  import ChinButton from './table/ChinButton.svelte';
   import { carry, fly, offset, place, snap } from './table/flight';
   import { actionFor, HAND_KEYS, keyLabel, noticeSide, POWER_KEYS } from './table/keys';
   import { faceMatrix, STACK, tableLayout, type Lying, type Place } from './table/layout';
@@ -210,7 +212,7 @@
     view.piles.map((pile) => (pile.length && isJoker(pile[pile.length - 1]) ? neededValues(pile) : undefined)),
   );
   const eyeOn = $derived(now < me.eyeUntil);
-  const glow = $derived(eyeOn && view.phase === 'playing' && isChin(view));
+  const glow = $derived(chinLit(view, now));
   const locked = $derived(now < me.lockedUntil);
   const fogged = $derived(now < me.fogUntil);
   const foeFogged = $derived(now < foe.fogUntil);
@@ -357,14 +359,6 @@
 <svelte:window onkeydown={key} />
 <svelte:document onvisibilitychange={autoPause} />
 
-{#snippet glass(mirrored: boolean)}
-  <svg class="tb-glass" viewBox="0 0 16 21" shape-rendering="crispEdges" aria-hidden="true">
-    <g transform={mirrored ? 'translate(16 0) scale(-1 1)' : undefined}>
-      {#each GLASS as layer (layer.fill)}<path fill={layer.fill} d={layer.d} />{/each}
-    </g>
-  </svg>
-{/snippet}
-
 <div
   class="tb"
   class:tb--tutor={!!session.tutor}
@@ -480,9 +474,9 @@
         {/each}
       </div>
       <div class="tb-chin chinbtn" class:glow style={box(lay.chin)}>
-        <Btn variant="primary" onclick={() => session.send({ type: 'chin' })}>
-          {@render glass(false)}<span>{extra.chin}</span>{@render glass(true)}
-        </Btn>
+        <ChinButton lit={glow} onclick={() => session.send({ type: 'chin' })} />
+        <!-- Said as well as shown: what the Ojo del Timbero points out. -->
+        <span class="sr-only" role="status">{glow ? extra.chinMatch : ''}</span>
       </div>
     </section>
 
@@ -953,49 +947,9 @@
     translate: -50% 0;
   }
 
-  /* --- Chin button: a tall red plate with a gold line inside, a glass on each side of the word --- */
-  .tb-chin :global(.btn) {
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-    margin: 0;
-    padding: 0;
-    gap: var(--s-12);
-    font: 400 var(--fs-display) / var(--lh-display) var(--font-display);
-    text-shadow: 0 var(--s-3) 0 var(--red-900);
-    box-shadow:
-      var(--pix-outline),
-      inset 0 var(--px) 0 0 var(--btn-hi),
-      inset var(--px) 0 0 0 var(--btn-hi),
-      inset 0 calc(var(--px) * -3) 0 0 var(--btn-lo),
-      inset calc(var(--px) * -1) 0 0 0 var(--btn-lo),
-      inset 0 0 0 calc(var(--px) * 4) var(--red-700),
-      inset 0 0 0 calc(var(--px) * 5) var(--gold-500),
-      inset 0 0 0 calc(var(--px) * 6) var(--red-900),
-      0 calc(var(--px) * var(--drop)) 0 0 var(--c-shadow);
-  }
-  .tb-chin :global(.btn:active) {
-    box-shadow:
-      var(--pix-outline),
-      inset 0 calc(var(--px) * 3) 0 0 var(--btn-lo),
-      inset 0 0 0 calc(var(--px) * 4) var(--red-700),
-      inset 0 0 0 calc(var(--px) * 5) var(--gold-500),
-      0 calc(var(--px) * var(--drop)) 0 0 var(--c-shadow);
-  }
-  /* The plate has no room for the hover arrow of a plain button. */
-  .tb-chin :global(.btn::before) {
-    display: none;
-  }
-  .tb-glass {
-    display: block;
-    flex: none;
-    width: calc(16px * var(--art));
-    height: calc(21px * var(--art));
-  }
-  /* Ojo del Timbero and the Montones really match: the Chin button gets the gold ring too. */
-  .tb-chin.glow :global(.btn) {
-    outline: calc(var(--px) * 2) solid var(--c-focus);
-    outline-offset: calc(var(--px) * 3);
+  /* --- Chin button (table/ChinButton.svelte sizes its word from this box) --- */
+  .tb-chin {
+    container-type: size;
   }
 
   /* --- my side: name and power ups under the hand, or in the bottom left corner of a wide screen --- */
