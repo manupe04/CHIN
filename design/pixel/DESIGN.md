@@ -1,320 +1,107 @@
-# CHIN CHIN: design handoff
+# CHIN CHIN: design reference
 
-Read this first, then `README.md` (foundation rules, scene, screenshots) and `index.html` (every mockup, one click each).
-The mockups are static HTML under `design/pixel/`. They are the spec: when this document and a page disagree, say so in the
-review, do not guess. Nothing here touches `src/`.
+How the interface in `src/` is built. The HTML pages in this folder, `tokens.css` and `README.md` are the first
+mockups, drawn on a fixed canvas. Where they differ from this file or from `src/`, `src/` wins.
 
-## 1. Identity
+## Identity
 
-- Name: **CHIN CHIN**. World: a Buenos Aires bodegón at night, dark wood, warm lamp, chalkboard menus, painted signs.
-- Tagline: **¿Cerramos números, varón?** (chalkboard under the title on the home screen).
-- One identity, one theme, no switcher.
-- Dropped: "Grand Hotel", art deco, the 3D table, the theme picker and the felt picker (for now).
-- The table is 2D pixel art with a perspective hint (README "Perspective scene", "Cards in perspective").
+- Name: CHIN CHIN. World: a Buenos Aires bodegón at night, dark wood, warm lamp, chalkboards, painted signs.
+- Tagline: "¿Cerramos números, varón?".
+- One theme, pixel art. Vocabulary comes from `GLOSSARY.md`.
 
-## 2. Rules that shape every component
+## Fluid layout
 
-**Density.** One art pixel (ap) = `--px` = 1 CSS px on phone, 2 CSS px from 900 px wide. Chrome, text and cards use the same
-value. Every size is `calc(var(--px) * k)` or `--s-*`. Consequences for the implementer:
+See `docs/adr/0005-layout-fluido-en-vez-de-lienzo-fijo-escalado.md`. No canvas and no scaling of the page: layout uses
+the whole width, phone first, and on desktop the content grows to a maximum width and is centred.
 
-- No `%`, `vw`, `rem` or fluid type for art. A component never scales between breakpoints; it jumps from N=1 to N=2.
-- A card is 72 x 100 ap. Four fit a 390 px phone, so cards never get a 2x phone variant.
-- Body text is VT323 16 px on phone. That is small; the "Texto Grande" setting (section 6) is the escape hatch.
-- Touch targets are the exception: heights in multiples of 24 CSS px (`--h-ctl` 48 / 72), never under 44.
-- No `border-radius`, blur, soft shadow, `transform: scale`, rotation or gradient shading. Depth = 1 ap outline with
-  notched corners (`--pix-outline`), bevel lines, one hard offset shadow.
+- The phone layout is the default, from 360 x 640.
+- `(min-width: 768px)`: wide layout.
+- `(orientation: landscape) and (max-height: 560px)`: short landscape, two columns.
+- `(min-width: 900px) and (min-height: 880px)`: big screen, art at 2x.
 
-**Palette roles** (README "Palette roles"): room wall, wood ramp for panels, chalkboard slate + chalk for text boards,
-gold = selected / highlight / focus, red = primary action, ink = outline and shadow. Components read `--c-*` role tokens;
-ramp tokens (`--wood-*`) only for new skins. Power up kind colours: Ataque red, Defensa blue, Ventaja gold.
+Add a breakpoint only when the content needs it. Check every screen on a small phone, a large phone and a desktop, in
+Spanish and English.
 
-**Type.** Jersey 10 for display (`.t-title .t-display .t-h1 .t-h2`), VT323 for text (`.t-body .t-lead`). Only those sizes,
-mixed case, never all caps. State is never colour alone: pair with a word, icon, check or the arrow marker.
+## Screen parts
 
-**Scene system.** `.scene > .scene__frame > .scene__room + .scene__table`, content placed with `.at` (`--x`, `--y` in ap).
-Canvas is fixed: phone 390 x 844 ap, desktop 720 x 450 ap. See README for room/table split per screen.
+**Shell** (`src/ui/scene/Shell.svelte`) is the root of every screen. It fills the viewport and respects the safe areas.
+The page never scrolls; the shell body does, and the `foot` snippet stays put.
 
-## 3. Component inventory
+- `label`: accessible name of the screen.
+- `background`: `plain` (default: flat plaster, sparse dots, dimmed edges) or `bar`.
+- `width`: `narrow` (30rem) or `wide` (64rem), for `plain` screens.
+- `onback`: draws the back button.
 
-"Defined in" = where the CSS lives today. `tokens.css` is the shared source; `page` means a block inside that page's `<style>`.
-Sections 17-19 of `tokens.css` were added in this handoff (copies kept in pages, see section 7).
+**BackButton** (`src/ui/atoms/BackButton.svelte`): always top-left, always "Volver" / "Back". Screens do not draw
+their own. Home and the first-run welcome have none. On a `bar` screen it lies on the wall, which reaches the top edge.
 
-### Atoms
+**BarScene** (`src/ui/scene/BarScene.svelte`): the bodegón, made of separate pieces that reflow: wall (pennants, lamp,
+menu chalkboard, clock, flag, frames, title), Mozo and bottles, counter. A narrow screen shows fewer pieces, never
+smaller ones. It appears only on the welcome (the tutorial offer and its closing screen), Home and Options, inside
+`<Shell background="bar">`. Every other screen uses the plain background; the table draws its own surface.
 
-| Component | Defined in | States | Used by |
-|---|---|---|---|
-| Button `.btn` `--primary` `--secondary` `--lg` `--block` | tokens.css s7 | hover, active, focus-visible, disabled | all |
-| Danger button `.btn--danger` | page (customize, options, settings; identical) | same | customize, settings dialog |
-| Mute button `.btn--mute` | page (settings) | on / off | settings |
-| Chin button `.tb-chin` | page (table, table-states; identical) | active, disabled | table |
-| Pause button `.tb-pause` | page (table, table-states) | as button | table |
-| Tag `.tag` `--gold --red --green --blue --plain` | tokens.css s11 | static | prep, rivals, powerups, table |
-| Table plate `.tb-tag` (tag on wood) | page (table, table-states) | static | table |
-| Avatar frame `.avatar` `--sm 32 --md 48 --lg 64 --xl 96`, `--empty` | tokens.css s12 | static | rivals, prep, result, table, customize |
-| Avatar hero `.avatar--hero` (128 ap) | tokens.css s18 (also page: customize, options, settings) | static | customize, options, settings |
-| Power up frame `.pu` `--sm --md --lg`, kind `--ataque --defensa --ventaja` | tokens.css s13 | see states below | powerups, prep, table |
-| Power up states `.is-armed .is-spent .is-recovered` | tokens.css s17 (also page x7) | armed, spent, recovered | table, table-states, powerups-icons |
-| Star `.star` + rating row `.rival__stars` | tokens.css s19 (also page: avatars, prep, result, rivals) | static | rivals, prep, result, avatars |
-| Text input `.input` + `.field__label .field__hint` | tokens.css s10 | invalid (`aria-invalid`), focus, disabled | prep, customize |
-| Segmented control `.seg` / `.seg__opt` | tokens.css s9 | selected (gold + check), focus | prep, settings, customize |
-| Switch `.switch` | page (settings) | on/off | settings |
-| Slider `.vol` / `.slider` | page (settings) | value, muted | settings |
-| Toast `.toast` `--ok --warn --error --info` | tokens.css s14 | four kinds | table-states |
-| Inline error `.err`, note `.note` | page (rivals, prep, result; identical) | static | prep |
-| Sign `.sign` (title lettering) | page, **8 diverging copies** | `--gold`, `--xl`, `--cold` | all non-home screens |
-| Painted divider `.filete` | tokens.css s15 | static | home, others |
-| Pixel icon `.px-icon`, `.ico`, `.tb-glass` (beer glass) | page / inline SVG symbols | static | table, buttons |
-| Card `.stand` + `<img>` (frontal, ground shadow, `--peek`, `--l`) | tokens.css s16 | playable `.is-playable` (page), peek | home, table |
-| Card back / Mazo `.tb-mazo`, Mazo tag | page (table, table-states) | hint `.is-hint`, focus | table |
-| Pile `.tb-pile` (top card + 3 dimmed) | page (table, table-states) | static | table |
-| Empty hand slot `.tb-gap` | page (table, table-states) | static | table |
+## Art size
 
-### Molecules
+`--art` is the only factor images grow by: 1, or 2 on big screens. Size art as its native size times the factor,
+with `image-rendering: pixelated`:
 
-| Component | Defined in | States | Used by |
-|---|---|---|---|
-| Setting row `.set` (fieldset: label, control, hint, value) | page (customize, settings with a wood rule; prep, result, rivals as bare `display:block`) | -- | customize, settings, prep |
-| Rival row `.rv` (portrait, name, nickname, stars, level, record, Desafiar) | page (rivals) and `.rival` in avatars | record / "Sin partidas" | rivals |
-| Versus board (two portraits + "contra") | page (prep `.versus`, result `.rs-portrait`) | -- | prep, result |
-| Power up list row `.prow` (icon, name, kind tag, one line) | page (powerups, prep, **different CSS**) | selected `.prow__go--on` | powerups, prep |
-| Power up slot with state word `.tb-pw` + `.tb-st` (Listo / Armado / Usado) | page (table, table-states) | listo, armado, usado | table |
-| Mozo speech (portrait + chalk box) `.say`, `.opt__say`, `.mozo__say`, `.rs-say`, `.coach` | page, 5 variants | -- | tutorial, options, result, avatars |
-| Option row `.opt__row` (name, description, chevron) | page (options) | none mocked | options |
-| Avatar part tile `.tile` (54 ap picker) | page (customize); a different `.tile` in avatars | selected (check), none | customize |
-| Stat table `.cuenta`, history `.hist` | page (result) | win / loss | result |
-| Confirm dialog `.dlg` (settings) and pause menu `.tb-menu` (table-states) | page, two separate blocks | focus on safe option | settings, table |
-| Rules card `.sheet` + index `.index` | page (rules) | anchor targets | rules |
+```css
+width: calc(56px * var(--art));
+height: calc(72px * var(--art));
+```
 
-### Organisms
+Never size art with `%`, `vw` or `scale()`. The Mozo uses his own whole factor (2, or 3 on big screens). Cards are
+72 x 100 (`.stand`, `--card-w`, `--card-h`). The table is the exception: it draws each card at a whole multiple and
+lays it in perspective with `matrix3d` (`src/ui/table/layout.ts`).
 
-| Component | Defined in | Used by |
-|---|---|---|
-| Scene frame (room + table layers) | tokens.css s16 | home, table, stage |
-| Long scene (page taller than the canvas: `.page--long`, `.long__top`, `.long__front`) | page, 3 identical copies (rivals, prep, result) | rivals, prep, result |
-| Options-family scene (`.shot`, `.wall`, `.shelf`, `.counter`, `.base`, `.prop`) | page, 3 copies (customize, options, settings) | same |
-| Bar scene (`.bar`, `.backbar`) | page (rules, tutorial) | rules, tutorial |
-| Table HUD (rival power ups, Pausa, rival row, piles, Chin, hand, Mazo, own slots) | page `.p-*` + `.tb-*`, 2 copies (table, table-states) | table |
-| Table overlays: countdown, Chin banner `.tb-banner`, Bloqueo `.tb-count`, toast, veil `.tb-veil`, smoke `.tb-cloud`, pause menu | page (table-states) | table-states |
-| Tutor coach bubble `.coach` + pointer `.ptr` + ring `.ring` | page (tutorial) | tutorial |
-| Catalogue (list + detail with three-step storyboard `.pdetail`) | page (powerups) | powerups |
-| Avatar builder (preview + category tabs + tile grid) | page (customize) | customize |
-| Preparation form (name, Power ups, Reposición, Barajas + dealt power ups + Empezar) | page (prep) | prep |
+## Tokens
 
-## 4. Screens
+In `src/styles/tokens.css`. Components read role tokens (`--c-*`), not hex values.
 
-Phone is the main target (390 ap wide); every screen below also has a desktop frame from 900 px. Page title / file are in
-`design/pixel/`. `src/ui/App.svelte` renders every screen except the table and the avatar builder, with a `screen` state
-(`home`, `rivals`, `prep`, `table`, `tutorial`, `result`, `powers`, `options`, `settings`, `custom`, `rules`).
+- Type, in rem: `--fs-small`, `--fs-body`, `--fs-lead`, `--fs-h2`, `--fs-h1`, `--fs-display`, `--fs-title`,
+  `--fs-btn-lg`, `--fs-tagline`, each text size with a unitless `--lh-*` except the last two.
+  Display font Jersey 10 (`--font-display`), text font VT323 (`--font-text`).
+- Space: `--s-1` to `--s-64` (CSS px), `--gutter`.
+- Controls: `--h-ctl` 48px, `--h-ctl-lg` 56px. Touch targets are 44px or more.
+- Colour: `--c-text`, `--c-text-muted`, `--c-dim`, `--c-glow`. Power up kinds: `--c-ataque` red, `--c-defensa` blue,
+  `--c-ventaja` gold.
 
-- **Home** (`home.html`, shots `home-*`). Title sign, filete, tagline chalkboard, fan of five cards, three buttons: Jugar (red,
-  large), Power ups, Opciones. Phone: buttons stacked (Jugar full width, the two others side by side). Desktop: one row.
-  Maps to the `home` block of `App.svelte` (`.hero`, `.fan`, `nav.stack`, `Btn`, `Card`).
-- **Rivals** (`rivals.html`). Sign "¿Contra quién jugás?", chalk plaque "De menos a más difícil.", one `.rv` row per Rival
-  with Desafiar, button Volver al inicio. Phone: long scroll over the long scene. Desktop: three columns on one 900 px screen. Maps to `rivals`
-  block (`.list`, `.portrait`, `.who`, `.stars`, `.rec`, `Avatar`). Three Rivals.
-- **Preparation** (`prep.html`). Versus board, then the form (name, Power ups, Reposición, Barajas) and, on a chalkboard,
-  the three power ups dealt. Empezar (primary), Volver a los Rivales. Phone: single column; desktop: form left, dealt
-  power ups + buttons right. States mocked: normal, empty name, name too long, Partida clásica (power up area replaced by one
-  sentence). Maps to `prep` block (`.versus`, `.field`, `.seg`, `.hint`, `.dealt`, `.dealtcard`, `PowerIcon`).
-- **Table** (`table.html`, `table-states.html`). Stage layout: top HUD (rival power ups left, Pausa right), Rival row on the far
-  edge (avatar, four peeking card backs, Mazo), two Montones in the middle, Chin button (below on phone, right on desktop),
-  own hand of four, own Mazo, own power up slots with state words. Mocked states (table-states): initial countdown, Chin bien
-  cantado, Chin mal cantado, power up used against you (toast + Cerrojo tag), Bloqueo, Humo del Salón, pause menu, abandon
-  confirm, Partida clásica (power up slots hidden). Maps to `Table.svelte` (2081 lines: `.plate foe/mine`, `.hand`, `.deck`, `.pile`,
-  `.chinbtn`, `.pausebtn`, `.powers`, `.slot`, `.toast`, `.banner`, `.veil`, `.fogbank`, `.menu`) plus `Card.svelte`,
-  `PowerIcon.svelte`, `Avatar.svelte`, `Sprites.svelte`. Split `Table.svelte` while building the atoms.
-- **Result** (`result.html`). Sign "¡Victoria!" / "Derrota", the Rival's portrait with a speech box (Beba reacts), the
-  "cuenta de la Partida" (time, Chines bien/mal cantados, Power ups usados, Cartas utilizadas), history with the Rival,
-  Revancha, Cambiar de Rival, Inicio. Maps to `result` block (`.versus`, `dl`, `dd.display`, `Btn`).
-- **Power up catalogue** (`powerups.html`, icons in `powerups-icons.html`). Intro panel, list of the eight power ups, a detail
-  sheet per power up (Qué hace, Cuándo usarlo, Lo frena, Dura, three-step storyboard), Anterior / Siguiente / Lista / Inicio.
-  Phone: list then detail as two views. Desktop: list and detail side by side. Maps to `powers` block (`.catalog`, `.powerlist`,
-  `.prow`, `.sheet`, `.kindline`, `.short`, `.foot`) and `PowerIcon.svelte`. No search field in the mock (decision 1).
-- **Tutorial** (`tutorial.html`). A welcome (Mozo offers it), three lesson frames with a coach bubble and pointer (La Jugada,
-  El Chin, resolved step), and the end screen (what you learned, Jugar una Partida, Aprender Power ups, Repetir, Inicio).
-  Pages carry annotation text ("Marco 1", "El puntero está abajo") that is documentation, not product copy.
-  Maps to `tutorial` block of `App.svelte` (`.concierge`, `.say`) and `Tutor.svelte`; text from `src/game/tutorial-text.json`.
-- **Rules** (`rules.html`). Title, index of six sections, a cream "carta de reglas" with the rules, recap strip, Volver.
-  Phone: one long scroll with anchors. Maps to `rules` block (`.rulescroll`). Copy is still the old text (section 9, gap 7).
-- **Options** (`options.html`). Chalkboard menu: Personalización, Ajustes, Reglas, Tutorial, Volver, with the Mozo beside it.
-  Maps to `options` block of `App.svelte`.
-- **Settings** (`settings.html`). Volumen + Silenciar, Idioma, Tamaño del texto (Normal / Grande), Movimiento, No depender del
-  color (with a live before/after), Historial with Borrar Historial and a confirm dialog. Changes save on their own. Maps to
-  the `settings` block of `App.svelte` and the appearance part of `Customize.svelte` (which today mixes profile and
-  appearance). Split: profile goes to `customize`, appearance to `settings`.
-- **Customization** (`customize.html`, `avatars.html`). Name (16 letters, saved on leaving the field), Sorprendeme with Deshacer, portrait mode (Armar Avatar / Usar mi
-  foto), pickers for Piel, Peinado, Tinte, Sombrero, Accesorio, Fondo, Volver. Every choice applies and is stored at once; one line near the preview says
-  so. Deshacer restores the Avatar from before the last Sorprendeme and is disabled until there is one. Switching between
-  the two portrait modes applies at once and keeps the built Avatar. Photo mode shows the cropped 32 x 32 result. Maps to `Customize.svelte` (470 lines) and `src/avatar/avatar.ts`. `avatars.html` is the
-  art sheet (Rivals, Mozo, Parroquiano, all pieces, six layers), not a screen.
-- **Foundation / stage / power up sheet** (`foundation.html`, `stage.html`, `powerups-icons.html`). Reference sheets, no
-  product screen.
+Component classes (`.sign`, `.panel`, `.panel--chalk`, `.seg`, `.input`, `.tag`, `.stand`, `.filete`) are in
+`src/styles/pixel.css` and work inside a shell. Inside a shell `box-sizing` is `content-box`.
 
-## 5. Vocabulary and copy changes
+## Rules for any screen
 
-Apply in `src/lib/i18n.svelte.ts` (es and en), `src/game/tutorial-text.json`, `src/ui/conserje.ts` (rename to `mozo.ts`,
-export `MOZO`) and `GLOSSARY.md`.
+- No lines behind text.
+- State is never colour alone: add a word, an icon or a check.
+- Focus is always visible.
+- Motion respects `prefers-reduced-motion`.
 
-| Old | New |
-|---|---|
-| Chin Grand Hotel | CHIN CHIN |
-| Conserje | Mozo |
-| Huésped (`guest`, avatar seed `'huesped'`) | Parroquiano |
-| ¿Primera vez en el hotel? | ¿Primera vez en el bodegón? |
-| Escudo del Conserje | Escudo del Mozo |
-| Niebla del Lobby | Humo del Salón |
-| Ojo del Croupier | Ojo del Timbero (id `ojo` stays) |
-| Servicio Express | Campanazo (id `servicio` stays) |
-| Pause menu Reanudar / Salir | Continuar / Reglas / Abandonar la Partida; confirm "Seguir jugando" / "Abandonar" (decision 2) |
-| Tagline (none) | ¿Cerramos números, varón? |
+## Art: sources and exports
 
-Rivals keep their difficulty; ids stay stable, only name, portrait and blurb change:
+| What | Source | What the game loads |
+| --- | --- | --- |
+| Logo (240 x 84) | `design/pixel/sources/brand/` | `src/assets/pixel/brand/` |
+| Wall pieces | `design/pixel/sources/wall/` | `src/assets/pixel/scenery/wall/` |
+| CHIN button and toast | `design/pixel/sources/table/` | `src/assets/pixel/scenery/table/` |
+| Cards, suits, figures, card back | code in `src/ui/pixel/` | the same code |
+| Avatars, power up icons, bottles, props, lamp | the SVG itself, edited by hand | `src/assets/pixel/` |
 
-| Old id / name | Stars | New name, nickname |
-|---|---|---|
-| `valentin` Valentin Vane | 1.5 | Cami Peralta, "la Pibita" |
-| `roxy` Roxy Lux | 2.5 | Beba Ledesma, "la Veloz" |
-| `alistair` Alistair Stirling | 3.5 | Don Rufino Sosa, "el Eterno" |
+Wall pieces, native size: `frame-diez`, `frame-copa`, `frame-obelisco` 56 x 72; `frame-fileteado` 88 x 56;
+`pennant-1` to `pennant-4` 32 x 48; `menu-board` 64 x 80; `flag` 48 x 32; `clock` 28 x 28. A missing file renders
+nothing.
 
-Avatar pieces: same count per category (six), new art. The mock names are positional, so old and new line up by index:
+Frames and pennants show no recognisable face, real crest or name.
 
-| Category | Old ids (`avatar.ts`) | New names (same order) |
-|---|---|---|
-| Hair | calvo, engominado, bob, ondas, rodete, largo | Calvo, Engominado, Carré, Ondas, Rodete, Largo (ids can stay) |
-| Hat | ninguno, galera, fedora, cloche, vincha, botones | Ninguno, Boina, Gorra, Gorro de lana, Vincha, Sombrero de paja |
-| Extra | ninguno, monoculo, anteojos, bigote, collar, boquilla | Ninguno, Anteojos, Bigote, Pañuelo al cuello, Aros, Escarbadientes |
-| Skin, hair colour | 6 each | 6 each; hair colours Negro, Castaño, Colorado, Rubio, Canoso, Bordó |
-| Backdrop | teal, wine, blue, gold, teal2, purple | Pared, Vino, Verde botella, Azul sifón, Mostaza, Pizarra |
+## Pixelorama workflow
 
-The art SVG ids in `avatars.html` are English (`hat-beret`, `extra-neckerchief`). Pick the code ids once and use them in the recipe, the
-picker labels and the art lookup. Positional migration of saved recipes would turn an old Bigote (index 3) into a Pañuelo. Map by
-meaning instead (section 6).
+For new or retouched art. Art that is not being touched stays as it is.
 
-Rewritten tutorial lines (in `tutorial.html`, Mozo's voice):
+1. Draw at native size, with the colours of `tokens.css` section 3, on a transparent background.
+2. Save the `.pxo` under `design/pixel/sources/<group>/`.
+3. Export a PNG at 1x to the matching folder in `src/assets/pixel/`.
+4. If the size changed, update it where the piece is placed (`PIECE` in `BarScene.svelte` for the wall).
 
-- Welcome: "Pasá, sentate. Soy el Mozo y vi mil Partidas: en un par de minutos te enseño a jugar CHIN CHIN."
-- Welcome title: "¿Primera vez en el bodegón?"; subline "6 lecciones, un par de minutos. Salís cuando quieras."
-- La Jugada: "Acá gana el más rápido. Tirá una carta un número más o menos que la de arriba: el once sobre el diez."
-- El Chin: "Dos montones con el mismo número: cantá ¡Chin! antes que tu Rival. Ahí hay dos doces, ¡cantalo!"
-- Chin resolved: "¡Chin! Tu Rival se lleva los dos montones. Ojo: si lo cantás cuando no coinciden, te los llevás vos."
-- End: "Ya sabés jugar. Gana quien se queda sin cartas primero. La mesa es tuya, parroquiano."
+## Open for the owner
 
-Only these lines are rewritten in the mock; the other lessons (circular, comodín, apilar, reposición, power ups) still need the Mozo voice.
-Other mock copy that is new and not in the code: result lines "Beba dice ..." (Rival reactions), power up one-liners
-(section 7, gap 2), the "Movimiento" and "Silenciar" labels.
-
-## 6. Engineering follow-ups
-
-> **Status on `feature/pixel-art-redesign` (2026-12-22).** The design is implemented in `src/`. Item 1: decided otherwise, the
-> storage key stays `chin-grand-hotel` so saved data survives; only the `package.json` name changed. Item 2: done
-> (`migrateAvatar` in `src/avatar/avatar.ts`, run before `cleanAvatar`). Item 3: done, the stored picture stays 256 px and
-> is reduced to 32 x 32 only when drawn. Item 4: done; theme and felt are gone from code, storage and the glossary. Item 5:
-> done, the eight scene layers ship as PNG (212 kB) from `src/assets/pixel/scenery`. Item 6: decided, see
-> `src/ui/scene/fit.ts`: two canvases (390 x 844 when the viewport is taller than wide, 720 x 450 otherwise), whole-number
-> density where it fits and a uniform shrink of the frame otherwise; the page never scrolls and long content scrolls inside
-> its own panel. This replaces the 900 px breakpoint of the mockups.
-
-1. **Storage key.** `src/lib/storage.ts:26` uses `chin-grand-hotel:<part>` (`settings`, history, photo). Rename to `chin-chin`
-   and migrate: read the old key once, write the new one, keep the old as a fallback for one release. The `package.json` name
-   `chin-grand-hotel` follows.
-2. **Saved avatar recipes** hold old piece ids (`galera`, `fedora`, `cloche`, `botones`, `monoculo`, `anteojos`, `collar`,
-   `boquilla`) and index-based colours. Add a recipe migration at load: hats galera to boina, fedora to gorra, cloche to
-   gorro, vincha to vincha, botones to paja; extras monoculo and anteojos to anteojos, bigote to bigote, collar to pañuelo,
-   boquilla to escarbadientes. Test it in `avatar.test.ts`. Backdrop and colour indices change meaning (new palette), so
-   accept a visible colour shift.
-3. **Own picture.** `PHOTO_SIDE = 256` in `src/lib/photo.ts`; the design crops to centre and reduces to 32 x 32, like a built
-   Avatar. Stored photos are 256; downscale at load or ask to re-upload. Render with `image-rendering: pixelated`.
-4. **Number size option** (`t.numSize`, `look.ts`): removed (the cards branch drops it). Remove from `Customize.svelte`, i18n,
-   storage defaults; ignore the stored field. **Text size** becomes Normal / Grande (grows text and buttons, never the cards).
-   Theme and felt pickers also disappear from `Customize.svelte`.
-5. **Scenery weight.** `assets/scenery/` is 5.2 MB over 15 SVGs; the biggest are 0.7-1.0 MB (`scene-*-table.svg`). They are
-   pixel rectangles generated by `tools/scene.mjs`. Cut options: render each layer to a PNG at 1x (390 x 452 phone, 720 x 236
-   desktop) with `image-rendering: pixelated` (a few tens of kB per layer after palette quantization); or merge same-colour
-   runs into longer paths in the generator. Keep the SVGs as source, ship the PNGs. Do not hand-edit either.
-6. **Fixed canvas.** The phone scene is 844 ap tall, centred, black bands outside. Shorter phones (under 844 px high) scroll
-   the frame; taller ones show a dark band top and bottom. Decide: anchor the table to the bottom and let the wall stretch
-   with a repeating wainscot tile, or keep the band. Do not scale the art.
-7. **Generators outside the repo.** Only `design/pixel/tools/` is in the repo (`scene.mjs`, `objects.mjs`, `pix.mjs`,
-   `build.sh`, `shot.sh`, `phone.sh`). The generators for avatars, power up icons and the cards-in-assets render lived in agent scratch
-   directories and are not here. The SVGs in `assets/avatars` and `assets/powerups` are therefore final, hand-maintained
-   artifacts. Re-create or archive the generators before changing that art.
-8. **Asset names** still use old words (`assets/powerups/niebla*.svg`, `servicio*.svg`, `ojo*.svg`). Rename with the power ups.
-9. **Unify before Svelte.** Move shared page-local CSS into atoms first (section 7), then delete the copies.
-
-## 7. Defined more than once
-
-Diverging copies (decide a winner, then unify):
-
-- `.sign`, title lettering: `customize.html`, `options.html`, `settings.html` (display size, tall 8-step red shadow, positioned by
-  `--sign-y`); `prep.html`, `result.html`, `rivals.html` (h1 size, shorter shadow, `--ex` colour hook, `.sign--gold/--xl/--cold`);
-  `rules.html`, `tutorial.html` (display size, 3-step shadow); `home.html` `.home__sign` (title size, tall shadow). **Not merged
-  into tokens.css** because the shadows differ.
-- `.set` and `.seg--full .seg__opt`: `customize.html`, `settings.html` (fieldset with wood rule, own padding) against `prep.html`,
-  `result.html`, `rivals.html` (`display: block`, `white-space: nowrap` on options).
-- `.prow` / `.prow__fx`: `powerups.html` (grid, chevron, 88 ap min height, bone text) against `prep.html` (flex, chalk text).
-- `.tile` / `.tiles`: `avatars.html` (3-column caption grid) against `customize.html` (54 ap picker buttons, 6 columns).
-- `.plaque`: `rules.html` (sets font) against `tutorial.html` (inherits); `home.html` `.home__plaque` and `rivals.html` `.rv-plaque`
-  repeat the same chalkboard.
-- `.rule`: in `tutorial.html` it is a divider, in `rules.html` it is a rules article. Same name, different thing.
-- `.mozo` (`avatars.html` flex row, `tutorial.html` column), `.rivals` (`avatars.html`, `rivals.html`), `.legend`
-  (`powerups-icons.html`, `rules.html`), `.shot` (`powerups.html` sprite frame; `options/customize/settings.html` scene wrapper),
-  `.sheet*` (`foundation.html`, `powerups-icons.html`, `rules.html`), `.states` (`prep.html`, `settings.html`), `.page`
-  (five pages, three meanings), `:root` scene variables (customize, options, settings).
-
-Identical copies (duplicated, safe to unify):
-
-- `.pu` kind mark and states in 7 pages (powerups-icons, powerups, prep, result, rivals, table, table-states). **Merged** into
-  `tokens.css` section 17.
-- Avatar palette hooks `.sk0-5 .hc0-5 .cl0-5 .bg0-5`, six extra colours and `.avatar--hero`: avatars, customize, options, settings.
-  **Merged** into section 18.
-- `.star`, `.rival__nick/stars/score`: avatars, prep, result, rivals. **Merged** into section 19.
-- `.btn--danger`, `.err`, `.note`, `.tag-row`, `.counter`, `.scrim`, `.wall`, `.shelf`, `.base`, `.prop`, `.frame-label`, `.ico`,
-  long-scene classes: three pages each. Not merged (out of the requested scope).
-- `.p-*` and `.tb-*` table block: `table.html` and `table-states.html`.
-
-## 8. Owner decisions
-
-### Decided (2026-12-22)
-
-- **No fourth Rival.** A fourth Rival, "el Patrón", was proposed (Cacho Domínguez) and declined: the game keeps three.
-- **Renames accepted.** "Ojo del Croupier" is "Ojo del Timbero" and "Servicio Express" is "Campanazo". Ids stay `ojo` and `servicio`.
-- **A classic Partida hides the power up slots.** No empty or disabled slot state.
-- **Customization saves as you choose.** No Guardar or Cancelar. Sorprendeme has Deshacer; the name saves on leaving the field;
-  switching portrait mode applies at once and keeps the built Avatar.
-
-### Waiting for the owner
-
-1. **No search or filter in the catalogue.** The code has `searchPower` ("Buscar power up"). Mock drops it: eight items fit one
-   list. Keeping it costs a field and an empty state on a screen that scrolls less than one phone page; dropping it removes code.
-2. **Pause menu wording**: Continuar / Reglas / Abandonar la Partida, confirm "¿Abandonar la Partida?" with Seguir jugando as the
-   default. Code says Reanudar / Salir. "Reglas" in the pause menu is new.
-3. **Settings additions nobody asked for**: "Movimiento" (Del sistema / Reducido / Completo), "Silenciar" next to the volume, a confirm
-   dialog for Borrar Historial. None exists in code. Keep or drop each; "Movimiento" needs a new stored option.
-4. **Own picture at 32 x 32** instead of 256: consistent with the pixel Avatars, loses detail. The original cannot be restored from the reduced copy.
-5. **Rival blurbs and nicknames** ("la Pibita", "la Veloz", "el Eterno") and the Rival reaction lines on Result are invented copy.
-6. **Tagline punctuation** "¿Cerramos números, varón?" (plural and question marks chosen from a dictated phrase, S17).
-7. **Body text at 16 px on phone** (density rule). It reads small. Option: raise body to 2T (32 px) only in the long text screens,
-    at the price of breaking "one density".
-8. **Parody drink names** (Fernet Bronca, Cerveza Chamuyo, Birra Mufa, Malbec Don Fulano, Vermut Palermo, Sifón Chispa) are placeholders;
-    legal review is the owner's call.
-
-## 9. Known gaps and inconsistencies
-
-1. **No Comodín art (resolved in code: `src/ui/pixel/comodin.ts` draws it and the rules screen uses the real card).** `assets/cards/` has eight cards and the back only. `rules.html` draws a stand-in (`.joker`);
-   `design/figma/carta-comodin.svg` is the old art deco joker. The tutorial and rules both talk about the Comodín.
-2. **Power up one-liners.** `prep.html` showed the old short lines and `powerups.html` the corrected ones; `prep.html` now matches
-   `powerups.html`. The in-game `short` strings (`i18n.svelte.ts` 329-364) still hold the old texts ("El rival recibe un montón
-   central"). Replace them with the `powerups.html` lines; also fix capitalisation (Rival, Montón, Mano).
-3. **Focus states** are defined in `tokens.css` but rendered in a shot only for `.btn` and `.input` (`foundation.html`). None for `.seg`,
-   `.pu`, `.tb-card`, `.tb-mazo`, `.prow`, `.tile`, `.opt__row`.
-4. **Long phone screens drop the perspective table** and use a strip: rivals about 1100 px, prep 2300, result 2420, settings 3400,
-   customize 2880, tutorial and rules over 4600 (phone shots at 2x). Only home, table and stage show the full table.
-5. **Desktop pages at 2x** exceed 900 px high except home, options, rivals, table and stage (`prep-desktop.png` 1900, `result` 1800, `customize` 5280, `settings` 3300, `tutorial` 5200, `rules` 8300). The fixed 720 x 450 canvas holds only for those five.
-6. **Mock annotations inside pages** ("Marco 1.", "Foco inicial: Conservar", lesson notes in `tutorial.html`) are documentation. Do not ship them.
-7. **Rules copy** keeps lowercase "rival", "mazo", "montones" and the old text; the other screens follow `GLOSSARY.md` (Rival, Mazo, Montón).
-8. **Phone portrait size.** `.avatar--md` (48) is not used because 32 x 32 art needs an integer scale (1, 2, 3x: sm, lg, xl).
-    Mind it when adding a new Avatar spot.
-9. **Scenery props** (ashtray, notebook, glass) are baked into the table SVG, so a label can land on one. Desktop Armado is
-    cleared by moving the slots down; moving a label means checking the prop positions in `tools/scene.mjs`.
-10. **Reduced motion**: only `home.html` animates (deal). Motion for table overlays is described, not mocked.
-11. **No second language**: all mocks are Spanish; the `en` strings in `i18n.svelte.ts` still say "Concierge", "Lobby Fog", "Croupier's Eye".
+- The drink names on the bottles (Fernet Bronca, Cerveza Chamuyo, Birra Mufa, Malbec Don Fulano, Vermut Palermo,
+  Sifón Chispa) are parodies. Legal review is the owner's call.

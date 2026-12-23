@@ -1,19 +1,9 @@
 /*
- * CHIN CHIN pixel tokens: fonts and custom properties only, global. Ported from design/pixel/tokens.css
- * sections 1-5 and 18. The component classes of that file live in pixel.css, and they only exist inside a
- * scene (`.px`), so nothing here can restyle a screen that is still on the old look.
+ * CHIN CHIN pixel tokens: fonts and custom properties only, global. The component classes live in pixel.css, and
+ * they only exist inside a shell (`.px`, ui/scene/Shell.svelte).
  *
- * DENSITY RULE: the screen is one canvas of art pixels. One art pixel (ap) = --px = --n CSS px, and --n is the
- * same integer for chrome, text and cards. Write every size as calc(var(--px) * k) or with --s-*.
- * --n and --fit are set on <html> by src/ui/scene/fit.ts for the LEGACY canvas screens; the fluid screens
- * (section 4b) do not use them.
- *
- * Differences from the mockup file, all forced by the fit rule or by the old look still being around:
- *   - --n comes from the fit rule, not from a 900 px breakpoint. Wide layout = @media (orientation: landscape).
- *   - Control heights are art pixels too (48 / 72 ap in portrait, 36 / 48 ap in landscape), which gives the
- *     mockup's 48 / 72 px on a phone and 72 / 96 px on a 2x desktop.
- *   - The mockup's type units --u and --t are --type-u and --type-t here: --u is still the old viewport unit.
- *   - --sw / --sh (canvas size) are set on `.scene` by Frame.svelte, not here: on :root they are the old grid.
+ * --px is one CSS px (--n stays 1): sizes are written as calc(var(--px) * k) or with --s-*, and only art grows,
+ * by the whole factor --art (section 4b). See docs/adr/0005.
  */
 
 /* 1. Fonts (self-hosted, OFL, see src/assets/pixel/fonts/LICENCES.md). Jersey 10 = display, VT323 = text. */
@@ -30,14 +20,13 @@
   font-display: block;
 }
 
-/* The legacy fit rule (ui/scene/fit.ts) overrides these two on <html>. */
 :root {
-  --n: 1; /* CSS px per art pixel of the legacy canvas. Integers only. */
-  --fit: 1; /* uniform scale of the legacy frame, 1 or less. */
+  --n: 1;
+  color-scheme: dark;
 }
 
-/* 2. Density and spacing. `.shell` (the fluid screen, ui/scene/Shell.svelte) declares them again so that they
- *    are computed from its own --n, not from the one the legacy fit rule leaves on <html>. */
+/* 2. Density and spacing. `.shell` (ui/scene/Shell.svelte) declares them again, so a screen computes them from its
+ *    own --n. */
 :root,
 .shell {
   --px: calc(1px * var(--n)); /* one art pixel */
@@ -57,12 +46,6 @@
   --h-ctl-lg: calc(var(--px) * 72);
   --card-w: calc(var(--px) * 72); /* the card art grid is 72 x 100 ap */
   --card-h: calc(var(--px) * 100);
-}
-@media (orientation: landscape) {
-  :root {
-    --h-ctl: calc(var(--px) * 36);
-    --h-ctl-lg: calc(var(--px) * 48);
-  }
 }
 
 /* 3. Palette. Ramps (primitives) first; components use the role tokens below them. */
@@ -163,7 +146,6 @@
  *     sizes. Type is in rem. Only art grows, by the whole factor --art. */
 .shell {
   --n: 1;
-  --fit: 1;
   --art: 1; /* integer factor for images: width = native width * --art */
   --card-w: calc(72px * var(--art));
   --card-h: calc(100px * var(--art));
@@ -242,7 +224,7 @@
     calc(var(--px) * -1) 0 0 0 var(--ol-c, var(--c-line)), var(--px) 0 0 0 var(--ol-c, var(--c-line));
 }
 
-/* The page behind every scene: the dark band colour of the fit rule. It never scrolls. */
+/* The page behind every screen. It never scrolls. */
 html,
 body,
 #app {

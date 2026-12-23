@@ -184,7 +184,8 @@
       'head head head'
       'sidl mozo sidr';
     column-gap: var(--s-4);
-    padding-top: env(safe-area-inset-top, 0px);
+    /* room for the back button where there is one (Shell) */
+    padding-top: var(--shell-top, env(safe-area-inset-top, 0px));
     background: radial-gradient(60% 50% at 50% 22%, var(--c-glow), transparent);
   }
   /* On a phone the two sides are not boxes: their three parts are placed on the wall grid one by one. */
@@ -197,10 +198,11 @@
     justify-self: center;
     width: calc(44px * var(--art));
     height: calc(40px * var(--art));
-    padding-top: calc(var(--s-12) * var(--art));
-    /* the cord */
-    background: linear-gradient(var(--ink-0), var(--ink-0)) top / calc(2px * var(--art)) calc(var(--s-12) * var(--art))
-      no-repeat;
+    /* the cord, which reaches the ceiling past the room kept for the back button */
+    --cord: calc(var(--s-12) * var(--art) + var(--shell-top, 0px));
+    margin-top: calc(-1 * var(--shell-top, 0px));
+    padding-top: var(--cord);
+    background: linear-gradient(var(--ink-0), var(--ink-0)) top / calc(2px * var(--art)) var(--cord) no-repeat;
   }
 
   .bar__piece {
