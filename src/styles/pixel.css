@@ -1,6 +1,6 @@
 /*
  * CHIN CHIN pixel components: the class vocabulary of the mockups (design/pixel/tokens.css sections 4-19, plus
- * the page-local blocks DESIGN.md lists as shared), usable only inside a shell. ui/scene/Shell.svelte puts `.px`
+ * a few blocks the mockup pages shared), usable only inside a shell. ui/scene/Shell.svelte puts `.px`
  * on its root, and every rule here is nested in `:where(.px)`, so specificity stays at one class and a screen's
  * own scoped class always wins.
  *

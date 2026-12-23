@@ -13,7 +13,7 @@ npm run dev
 
 Otros comandos:
 
-- `npm test`: corre los escenarios de reglas y las pruebas de los rivales.
+- `npm test`: corre todas las pruebas (escenarios de reglas, rivales y código de la interfaz).
 - `npm run check`: verifica los tipos.
 - `npm run build`: genera el sitio estático en `dist/`.
 
@@ -48,6 +48,7 @@ Otros comandos:
 
 ## Créditos
 
-Las siluetas de los palos y de los power ups son de [game-icons.net](https://game-icons.net), de Lorc,
+Las versiones anteriores usaban siluetas de [game-icons.net](https://game-icons.net), de Lorc,
 Delapouite y colaboradores, con licencia [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
-Están copiadas en `src/ui/icons.ts`, con el nombre original de cada una.
+Los dibujos actuales son pixel art: los power ups en `src/assets/pixel/powerups` y los palos en
+`src/ui/pixel/suits`. Las tipografías y sus licencias están en `src/assets/pixel/fonts/LICENCES.md`.
