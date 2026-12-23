@@ -8,6 +8,7 @@
 
   A phone stacks the wall above and beside the Mozo; a wide screen hangs it on both sides of him; a short landscape
   viewport puts the wall and the counter side by side. A small screen shows fewer pieces, never smaller ones.
+  From 1100x640 the scene draws its art at 2x (--art is raised here, on its own root).
 
   Wall pieces: PNG files in assets/pixel/scenery/wall/ (native sizes in PIECE, transparent outside). A missing file
   renders nothing.
@@ -16,6 +17,8 @@
     head      optional: what hangs in the middle of the wall.
     table     optional: what stands in front of the bar, as wide as the screen.
     children  what is under it.
+    flank     on a wide and not so tall screen, lay `children` over `table` instead of under it, so they can stand
+              at both sides of it (`children` must then leave the middle free).
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
@@ -26,7 +29,8 @@
     head = undefined,
     table = undefined,
     children,
-  }: { head?: Snippet; table?: Snippet; children: Snippet } = $props();
+    flank = false,
+  }: { head?: Snippet; table?: Snippet; children: Snippet; flank?: boolean } = $props();
 
   /** The Mozo stands behind the counter, so his portrait goes without its three backdrop colours. */
   const mozo = `data:image/svg+xml,${encodeURIComponent(mozoArt.replace(/<path fill="#(442219|572b1f|3a1d17)"[^>]*\/>/g, ''))}`;
@@ -75,7 +79,11 @@
   const SIDES = [
     {
       side: 'left',
-      pennants: ['pennant-1', 'pennant-2'],
+      pennants: [
+        { name: 'pennant-1', only: '' },
+        { name: 'pennant-2', only: '' },
+        { name: 'pennant-3', only: 'wide' },
+      ],
       extras: [
         { name: 'menu-board', only: '' },
         { name: 'clock', only: '' },
@@ -89,7 +97,11 @@
     },
     {
       side: 'right',
-      pennants: ['pennant-3', 'pennant-4'],
+      pennants: [
+        { name: 'pennant-2', only: 'wide' },
+        { name: 'pennant-3', only: '' },
+        { name: 'pennant-4', only: '' },
+      ],
       extras: [
         { name: 'flag', only: '' },
         { name: 'frame-fileteado', only: '' },
@@ -115,13 +127,13 @@
   {/if}
 {/snippet}
 
-<div class="bar">
+<div class={['bar', flank && 'bar--flank']}>
   <div class="bar__wall">
     <img class="bar__lamp" src={lamp} alt="" />
     {#each SIDES as { side, pennants, extras, frame, shelves } (side)}
       <div class="bar__side bar__side--{side}" aria-hidden="true">
         <div class="bar__string">
-          {#each pennants as name (name)}{@render piece(name, '')}{/each}
+          {#each pennants as { name, only } (name)}{@render piece(name, only)}{/each}
         </div>
         <div class="bar__extras">
           {#each extras as { name, only } (name)}{@render piece(name, only)}{/each}
@@ -173,7 +185,7 @@
   .bar__wall {
     /* the Mozo's whole factor, and how many of his native rows the counter hides */
     --mozo: 2;
-    --hidden: 28;
+    --hidden: 12;
     flex: 1 0 auto;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -352,7 +364,47 @@
     padding: var(--s-8) var(--gutter) calc(env(safe-area-inset-bottom, 0px) + var(--s-8));
   }
 
-  /* A tall phone has wall to spare: the small pieces and a second plank of bottles. */
+  /* A short phone: no lamp, and the pennants move to the corners beside the title, so the Mozo gets their height. */
+  @media (max-width: 767px) and (max-height: 779px) and (orientation: portrait) {
+    .bar__wall {
+      position: relative;
+    }
+    .bar__lamp {
+      display: none;
+    }
+    .bar__string {
+      position: absolute;
+      top: var(--shell-top, 0px);
+      margin-top: 0;
+      padding-inline: var(--s-8);
+      gap: var(--s-8);
+    }
+    .bar__side--left .bar__string {
+      left: 0;
+    }
+    .bar__side--right .bar__string {
+      right: 0;
+    }
+    .bar__head {
+      padding-top: var(--s-12);
+    }
+  }
+  /* the logo takes 240px: a narrow phone has room for one pennant at each side of it */
+  @media (max-width: 439px) and (max-height: 779px) and (orientation: portrait) {
+    .bar__side--left .bar__piece:nth-child(2),
+    .bar__side--right .bar__string .bar__piece:nth-child(3) {
+      display: none;
+    }
+  }
+  /* The shortest phones: the Mozo gives back a few rows, still down to the bow tie. */
+  @media (max-width: 767px) and (max-height: 679px) and (orientation: portrait) {
+    .bar__wall {
+      --hidden: 20;
+    }
+  }
+
+  /* A tall phone has wall to spare: the small pieces and a second plank of bottles. A `flank` scene (Home) gives
+     the small pieces' height to its bigger cards. */
   @media (max-width: 767px) and (min-height: 780px) {
     .bar__wall {
       --hidden: 8;
@@ -362,6 +414,9 @@
     }
     .bar__shelf:nth-child(2) {
       display: flex;
+    }
+    .bar--flank .bar__extras {
+      display: none;
     }
   }
 
@@ -432,7 +487,7 @@
       display: flex;
     }
   }
-  /* Big screens (--art 2): the Mozo goes to 3, and the lamp gives its height to him and the title. */
+  /* A tall window from 900px: the Mozo goes to 3 and the lamp gives its height to him and the title. */
   @media (min-width: 900px) and (min-height: 880px) {
     .bar__wall {
       --mozo: 3;
@@ -444,6 +499,124 @@
       padding-top: var(--s-12);
     }
   }
+  /* A computer: the art goes to 2x, the Mozo to 3, and the lamp gives its height to him and the title. The card
+     sizes and the big type of tokens.css are computed on .shell, so they are set again here. */
+  @media (min-width: 1100px) and (min-height: 640px) {
+    .bar {
+      --art: 2;
+      --card-w: calc(72px * var(--art));
+      --card-h: calc(100px * var(--art));
+      --fs-title: 4.6667rem;
+      --fs-tagline: 2.6667rem;
+    }
+    .bar__wall {
+      --mozo: 3;
+      --hidden: 14; /* the whole bow tie shows */
+      column-gap: var(--s-8);
+    }
+    /* a screen with a back button has a lower counter (Options), so more of him shows */
+    :global(.shell--back) .bar__wall {
+      --hidden: 8;
+    }
+    /* the portrait's first rows are empty: they slide up behind the title */
+    .bar__mozo {
+      margin-top: calc(-6px * var(--mozo));
+    }
+    .bar__lamp {
+      display: none;
+    }
+    .bar__head {
+      padding-block: var(--s-4) 0;
+    }
+    .bar__side {
+      justify-content: space-evenly;
+      gap: var(--s-8);
+      padding: var(--s-4) var(--s-4) var(--s-8);
+    }
+    .bar__string,
+    .bar__extras {
+      margin: 0;
+    }
+    .bar__front {
+      max-width: 56rem;
+    }
+  }
+  /* A short window (a browser with its bars showing): the house's lines go down a step. */
+  @media (min-width: 1100px) and (min-height: 640px) and (max-height: 719px) {
+    .bar {
+      --fs-tagline: 2rem;
+    }
+    .bar__side {
+      gap: var(--s-4);
+      padding-bottom: var(--s-4);
+    }
+  }
+  /* at 2x the third pennant, the second plank and the third picture need a really wide wall */
+  @media (min-width: 1100px) and (max-width: 1439px) and (min-height: 640px) {
+    .bar__piece--wide,
+    .bar__shelf:nth-child(2) {
+      display: none;
+    }
+    .bar__extras,
+    .bar__nook {
+      gap: var(--s-16);
+    }
+  }
+  /* there the back button is over the wall's left side: the pennants make room for it, and the title, which is far
+     from it, takes back the height kept for it */
+  @media (min-width: 1100px) and (max-width: 1439px) and (min-height: 640px) and (max-height: 799px) {
+    :global(.shell--back) .bar__string {
+      display: none;
+    }
+    :global(.shell--back) .bar__head {
+      margin-top: calc(var(--s-8) - var(--shell-top, 0px));
+    }
+  }
+  /* Width to spare: nothing hangs far out in the corners, and the back button is far from the pieces. */
+  @media (min-width: 1440px) and (min-height: 640px) {
+    .bar__side {
+      width: 100%;
+      max-width: 34rem;
+    }
+    .bar__side--left {
+      justify-self: end;
+    }
+    .bar__side--right {
+      justify-self: start;
+    }
+    :global(.shell--back) .bar__wall {
+      padding-top: var(--s-8);
+    }
+  }
+  @media (min-width: 1200px) and (min-height: 800px) {
+    :global(.shell--back) .bar__wall {
+      --mozo: 4;
+    }
+  }
+  @media (min-width: 1600px) and (min-height: 1000px) {
+    .bar__wall {
+      --mozo: 4;
+    }
+    :global(.shell--back) .bar__wall {
+      --mozo: 5;
+    }
+  }
+  /* A wide and not so tall screen (a laptop): `flank` puts the buttons beside the table, not under it. */
+  @media (min-width: 1100px) and (min-height: 640px) and (max-height: 879px) {
+    .bar--flank .bar__counter {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .bar--flank .bar__table,
+    .bar--flank .bar__front {
+      grid-area: 1 / 1;
+    }
+    .bar--flank .bar__front {
+      justify-content: center;
+      max-width: none;
+      padding-block: 0;
+    }
+  }
 
   @media (orientation: landscape) and (max-height: 560px) {
     .bar {
@@ -452,6 +625,7 @@
     }
     /* no counter under the wall here, so the Mozo gets its top edge of his own */
     .bar__wall {
+      --hidden: 28;
       padding-bottom: 16px;
       background:
         linear-gradient(

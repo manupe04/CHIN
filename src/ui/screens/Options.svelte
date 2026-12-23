@@ -108,7 +108,23 @@
       min-height: var(--h-ctl-lg);
     }
   }
-  /* big screens: the title and the Mozo's board grow as Home's do */
+  /* A phone: bigger rows and text, further apart. */
+  @media (max-width: 767px) and (orientation: portrait) {
+    .opt__list {
+      gap: var(--s-8);
+    }
+    .opt__list :global(.btn) {
+      min-height: 52px;
+      font-size: 2rem;
+    }
+    .opt__desc {
+      font-size: var(--fs-body);
+    }
+    :global(.opt__say) p {
+      font-size: 2rem;
+    }
+  }
+  /* a tall window from 900px: the title and the Mozo's board grow as Home's do */
   @media (min-width: 900px) and (min-height: 880px) {
     .opt__title {
       font-size: var(--fs-title);
@@ -116,6 +132,50 @@
     }
     :global(.opt__say) p {
       font-size: var(--fs-tagline);
+    }
+  }
+  /* A computer: the title and the Mozo's board grow as Home's do, and the menu is two by two, the name over what
+     is behind it. */
+  @media (min-width: 1100px) and (min-height: 640px) {
+    .opt__title {
+      font-size: var(--fs-title);
+      line-height: var(--lh-title);
+    }
+    :global(.opt__say) p {
+      font-size: var(--fs-tagline);
+    }
+    .opt__menu {
+      max-width: 54rem;
+    }
+    .opt__list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--s-16);
+    }
+    .opt__list :global(.btn) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-content: center;
+      row-gap: var(--s-4);
+      min-height: 80px;
+      padding-inline: var(--s-32) var(--s-24);
+      font-size: var(--fs-h1);
+    }
+    .opt__list :global(.btn svg) {
+      grid-area: 1 / 2 / 3 / 3;
+    }
+    .opt__desc {
+      grid-row: 2;
+      text-align: start;
+      font-size: var(--fs-lead);
+    }
+  }
+  @media (min-width: 1100px) and (min-height: 640px) and (max-height: 719px) {
+    .opt__list {
+      gap: var(--s-12);
+    }
+    .opt__list :global(.btn) {
+      min-height: 68px;
+      row-gap: 0;
     }
   }
 </style>

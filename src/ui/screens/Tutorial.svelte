@@ -120,8 +120,14 @@
   .tut__sign--end span {
     display: inline;
   }
-  /* Big screens: the offer's sign has the wall to itself, so it takes the size of the house's title. */
-  @media (min-width: 900px) and (min-height: 880px) {
+  /* The offer's sign takes the size of Options' title, on the same scene. */
+  @media (min-height: 700px) {
+    .tut__sign:not(.tut__sign--end) {
+      font-size: var(--fs-display);
+      line-height: var(--lh-display);
+    }
+  }
+  @media (min-width: 1100px) and (min-height: 640px), (min-width: 900px) and (min-height: 880px) {
     .tut__sign:not(.tut__sign--end) {
       font-size: var(--fs-title);
       line-height: var(--lh-title);

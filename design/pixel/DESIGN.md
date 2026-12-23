@@ -18,6 +18,8 @@ the whole width, phone first, and on desktop the content grows to a maximum widt
 - `(min-width: 768px)`: wide layout.
 - `(orientation: landscape) and (max-height: 560px)`: short landscape, two columns.
 - `(min-width: 900px) and (min-height: 880px)`: big screen, art at 2x.
+- Laptops are shorter than that (1920x1080 at 125% leaves about 1536x729): the bar scene raises `--art` to 2 on its own root
+  from 1100x640, the table and the catalogue from 900x640. Always check 1536x729 and 474x642.
 
 Add a breakpoint only when the content needs it. Check every screen on a small phone, a large phone and a desktop, in
 Spanish and English.

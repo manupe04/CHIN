@@ -87,7 +87,7 @@
 </script>
 
 <Shell background="bar" label={t.title}>
-  <BarScene>
+  <BarScene flank>
     {#snippet head()}
       {#if logo}
         <h1 class="home__logo"><img src={logo} alt={t.title} /></h1>
@@ -246,6 +246,47 @@
     }
   }
 
+  /* On a tall phone there is height for the cards at 2x, numbers and all. Three of them fit the width at that size,
+     so the two ends of the fan stay away. */
+  @media (max-width: 767px) and (min-height: 780px) and (orientation: portrait) {
+    .home__table {
+      --art: 2;
+      --card-w: calc(72px * var(--art));
+      --card-h: calc(100px * var(--art));
+      --th: 122;
+    }
+    .home__fan {
+      padding-top: calc(6px * var(--art));
+    }
+    .home__fan .stand {
+      top: calc(var(--y) * 1px);
+    }
+    .home__fan .stand + .stand {
+      margin-left: calc(-20px * var(--art));
+    }
+    .home__fan .stand:first-child,
+    .home__fan .stand:last-child {
+      display: none;
+    }
+    .home__fan .stand:nth-child(2) {
+      margin-left: 0;
+    }
+  }
+  /* A phone: bigger labels. */
+  @media (max-width: 767px) and (orientation: portrait) {
+    .home__actions {
+      max-width: 26rem;
+    }
+    .home__actions :global(.btn) {
+      min-height: var(--h-ctl-lg);
+      font-size: 2rem;
+    }
+    .home__actions :global(.btn--lg) {
+      min-height: 64px;
+      font-size: var(--fs-h1);
+    }
+  }
+
   /* The deal: the cards leave one spot above the middle of the counter, spread while they fall, go a little past
      their place and settle. Each starts before the one before it has landed. */
   @media (prefers-reduced-motion: no-preference) {
@@ -284,6 +325,90 @@
     }
     .home__actions :global(.btn) {
       min-height: var(--h-ctl-lg);
+    }
+  }
+
+  /* A computer: bigger buttons and labels. */
+  @media (min-width: 1100px) and (min-height: 640px) {
+    .home__actions {
+      max-width: 52rem;
+      gap: var(--s-16);
+    }
+    .home__actions :global(.btn) {
+      min-height: 72px;
+      font-size: var(--fs-h1);
+    }
+    .home__actions :global(.btn--lg) {
+      font-size: var(--fs-display);
+      line-height: var(--lh-display);
+    }
+    .home__tag {
+      padding: var(--s-4) var(--s-16);
+    }
+  }
+  /* A laptop (BarScene `flank`): Play at one side of the table, the other two stacked at the other one. The middle
+     column is the table's width, and it stays empty. */
+  @media (min-width: 1100px) and (min-height: 640px) and (max-height: 879px) {
+    /* The table takes what the wall leaves. In a short window the cards run past the bottom edge, as if held
+       close: the fan is clipped there only, with room above for the deal. */
+    .home__table {
+      width: calc(360px * var(--art));
+      height: clamp(160px, 100dvh - 480px, 232px);
+      margin-inline: auto;
+    }
+    .home__fan {
+      height: calc(100% + 200px);
+      margin-top: -200px;
+      padding-top: calc(200px + 4px * var(--art));
+      box-sizing: border-box;
+      align-self: flex-start;
+      overflow: visible clip;
+    }
+    /* a shallower arc, so the table shows under the cards */
+    .home__fan .stand {
+      top: calc(var(--y) * 1px);
+    }
+    .home__actions {
+      grid-template-columns: minmax(0, 1fr) calc(360px * var(--art)) minmax(0, 1fr);
+      grid-template-rows: 1fr 1fr;
+      max-width: 82rem;
+      height: 100%;
+      gap: var(--s-12) var(--s-24);
+      box-sizing: border-box;
+      padding-block: var(--s-16) var(--s-12);
+    }
+    .home__actions :global(.btn) {
+      grid-column: 3;
+      justify-self: start;
+      width: min(100%, 16rem);
+      margin: 0;
+      min-height: 0;
+    }
+    .home__actions :global(.btn--lg) {
+      grid-column: 1;
+      grid-row: 1 / -1;
+      justify-self: end;
+      width: min(100%, 18rem);
+    }
+  }
+
+  /* the narrowest laptops: the cards overlap more, so the buttons keep their room at both sides */
+  @media (min-width: 1100px) and (max-width: 1279px) and (min-height: 640px) and (max-height: 879px) {
+    .home__table {
+      width: calc(280px * var(--art));
+    }
+    .home__fan .stand + .stand {
+      margin-left: calc(-28px * var(--art));
+    }
+    .home__actions {
+      grid-template-columns: minmax(0, 1fr) calc(280px * var(--art)) minmax(0, 1fr);
+    }
+    .home__actions :global(.btn) {
+      padding-inline: var(--s-4);
+      font-size: var(--fs-h2);
+    }
+    .home__actions :global(.btn--lg) {
+      font-size: var(--fs-h1);
     }
   }
 
