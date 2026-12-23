@@ -28,11 +28,11 @@ Cause of the empty screens: the owner's screen is 1920x1080 with Windows at 125%
 ## Tasks
 
 - [x] **T1** (S1) Lit rule in `table/chin.ts`, wired in `Table.svelte`. Route: inline. RED: 2 failed. GREEN: `chin.test.ts` and full suite.
-- [ ] **T2** (S7, S8, S9, S10) Table. Route: delegated, Sonnet 5.6 medium.
-- [ ] **T3** (S6) Wrong Chin animation. Route: delegated, Opus 5.6 medium.
+- [x] **T2** (S7, S8, S9, S10) Table. Route: delegated, Sonnet 5.6 medium; countdown centred by the parent. RED: 20 layout tests failed. GREEN: 87 passed in table and tutor. Cost of S10: hand cards on 390 px phones went from 94 to 84 px wide, on 360 px from 87 to 77.
+- [x] **T3** (S6) Wrong Chin animation, `chin-spill.png` and `chin-spill-wine.png` from Pixelorama. Route: delegated, Opus 5.6 medium. RED seen for the new beats. GREEN: `chin.test.ts` 14 passed. The `bad` sound plays at 0 ms, the wine hits at 240 ms.
 - [ ] **T4** (S2, S3) Home and Options. Route: delegated, Sonnet 5.6 medium.
 - [x] **T5** (S4) Preparation. Route: delegated, Opus 5.6 medium. Visual proof by screenshots at the listed sizes; `npm run check` 0 errors. Open: a three line power up text scrolls 11 px at 360x640.
-- [ ] **T6** (S5) Catalogue. Route: delegated, Sonnet 5.6 medium.
+- [x] **T6** (S5) Catalogue. Route: delegated, Sonnet 5.6 medium. RED: 5 of 8 search tests failed. GREEN: 56 passed in screens and lib. On an upright phone the list shows alone and a choice opens the board full size. Open: two boards scroll at 360x640, all of them at 844x390.
 - [ ] **T7** Seam check: full suite, build, screenshots of every screen, docs.
 
 Writer reason for T2-T6: independent units launched together, and the owner asked for subagents (S11).
