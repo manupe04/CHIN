@@ -31,7 +31,7 @@
 </script>
 
 {#if confirm}
-  <div class="at panel tb-menu" role="alertdialog" aria-modal="true" aria-label={t.quitConfirm} use:focusFirst>
+  <div class="panel tb-menu" role="alertdialog" aria-modal="true" aria-label={t.quitConfirm} use:focusFirst>
     <h2 class="tb-menu__ask">{t.quitConfirm}</h2>
     <div class="stack">
       <Btn variant="primary" block onclick={() => (confirm = false)}>{t.no}</Btn>
@@ -39,7 +39,7 @@
     </div>
   </div>
 {:else}
-  <div class="at panel tb-menu" role="dialog" aria-modal="true" aria-label={t.pause} use:focusFirst>
+  <div class="panel tb-menu" role="dialog" aria-modal="true" aria-label={t.pause} use:focusFirst>
     <h2>{t.pause}</h2>
     <div class="stack">
       <Btn variant="primary" block onclick={onresume}>{t.resume}</Btn>
@@ -58,12 +58,18 @@
 {/if}
 
 <style>
-  /* Phone canvas: the panel sits over the middle of the table. */
+  /* In the middle of the table; on a short screen it scrolls inside itself. */
   .tb-menu {
-    --x: 45;
-    --y: 252;
+    position: absolute;
     z-index: 10;
-    width: calc(var(--px) * 300);
+    inset: 0;
+    margin: auto;
+    box-sizing: border-box;
+    width: min(332px, 100% - 24px);
+    height: fit-content;
+    max-height: calc(100% - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
   .tb-menu h2 {
     margin: 0 0 var(--s-12);

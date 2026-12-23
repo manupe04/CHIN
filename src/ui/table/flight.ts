@@ -1,46 +1,37 @@
 /**
- * Card flights on the table, and the pixel maths they share with dragging and with the lesson guide.
+ * Card flights on the table, and the maths they share with dragging and with the lesson guide.
  *
- * Two coordinate systems meet here. `getBoundingClientRect` and pointer events speak viewport pixels; everything
- * drawn inside the scene frame is laid out in frame pixels, where one art pixel is `n` CSS px, and the frame as a
- * whole may be shrunk by the fit rule (`transform: scale(fit)`, see src/ui/scene/fit.ts). So a distance measured
- * on screen has to be divided by the fit scale before it is written into a `translate` inside the frame, and then
- * snapped to whole art pixels so the art never lands between two cells.
- *
- * The art rules forbid scaling or rotating a card, so a flight is a `translate` only, drawn in a few held frames:
- * the card takes four steps from where it was to where it goes and rises on the way (14, 20, 14 art pixels), as
- * the motion notes of design/pixel/table-states.html describe. Every card on the table has the same size, which
- * is what lets a flight between two zones get by without the scale the old crossfade needed.
+ * The table is fluid: nothing is scaled as a whole, so what `getBoundingClientRect` and pointer events say is what
+ * gets written into a `translate`. Cards lie on the table in perspective (table/layout.ts), so the same card has a
+ * different size on each row: a flight goes from centre to centre and grows or shrinks on the way. It is drawn in
+ * a few held frames: the card takes four steps and rises on the way.
  */
 import type { TransitionConfig } from 'svelte/transition';
-import { currentFit } from '../scene/fit';
 
-/** A distance in viewport pixels, as a distance inside the scene frame. */
-export const toFrame = (viewport: number) => viewport / currentFit.scale;
+/** A distance on screen, rounded to whole pixels. */
+export const snap = (px: number) => Math.round(px);
 
-/** A distance inside the scene frame, rounded to whole art pixels. */
-export const snap = (frame: number) => Math.round(frame / currentFit.n) * currentFit.n;
+/** A length of `count` art pixels of the table, in CSS px. */
+export const ap = (count: number) => count;
 
-/** One art pixel, in frame pixels. */
-export const ap = (count: number) => count * currentFit.n;
-
-/** How far `from` is from `to` (top-left to top-left), in frame pixels. */
-export function offset(from: Element, to: Element): { dx: number; dy: number } {
-  const a = from.getBoundingClientRect();
-  const b = to.getBoundingClientRect();
-  return { dx: toFrame(a.left - b.left), dy: toFrame(a.top - b.top) };
+/** How far `from` is from `to` (centre to centre), and how big it is next to it. */
+export function offset(from: Element, to: Element): { dx: number; dy: number; scale: number } {
+  return between(from.getBoundingClientRect(), to.getBoundingClientRect());
 }
 
-/** The centre of `el` measured from the top-left of `origin`, and its size, all in frame pixels. */
+function between(a: DOMRect, b: DOMRect) {
+  return {
+    dx: a.left + a.width / 2 - (b.left + b.width / 2),
+    dy: a.top + a.height / 2 - (b.top + b.height / 2),
+    scale: b.width ? a.width / b.width : 1,
+  };
+}
+
+/** The centre of `el` measured from the top-left of `origin`, and its size. */
 export function place(el: Element, origin: Element): { x: number; y: number; w: number; h: number } {
   const r = el.getBoundingClientRect();
   const o = origin.getBoundingClientRect();
-  return {
-    x: toFrame(r.left + r.width / 2 - o.left),
-    y: toFrame(r.top + r.height / 2 - o.top),
-    w: toFrame(r.width),
-    h: toFrame(r.height),
-  };
+  return { x: r.left + r.width / 2 - o.left, y: r.top + r.height / 2 - o.top, w: r.width, h: r.height };
 }
 
 /** Drawn frames of a flight, and how high the card is on each of them, in art pixels. */
@@ -51,12 +42,17 @@ const ARC = [0, 14, 20, 14, 0];
 export const FLIGHT_MS = 200;
 
 /**
- * A card travelling between where it is laid out and a point `dx`, `dy` away from there.
+ * A card travelling between where it is laid out and a point `dx`, `dy` away from there, where it is `scale` times
+ * the size.
  * As an intro it starts at that point and lands in place; as an outro it leaves its place and ends at that point.
  * `arc: false` keeps it on the table (cards swept into a Mazo).
  */
-export function fly(dx: number, dy: number, opts: { delay?: number; duration?: number; arc?: boolean } = {}): TransitionConfig {
-  const { delay = 0, duration = FLIGHT_MS, arc = true } = opts;
+export function fly(
+  dx: number,
+  dy: number,
+  opts: { delay?: number; duration?: number; arc?: boolean; scale?: number } = {},
+): TransitionConfig {
+  const { delay = 0, duration = FLIGHT_MS, arc = true, scale = 1 } = opts;
   return {
     delay,
     duration,
@@ -65,7 +61,7 @@ export function fly(dx: number, dy: number, opts: { delay?: number; duration?: n
       const frame = Math.min(FRAMES, Math.floor(t * FRAMES + 0.001));
       const away = 1 - frame / FRAMES;
       const lift = arc ? ap(ARC[frame]) : 0;
-      return `translate: ${snap(away * dx)}px ${snap(away * dy) - lift}px; z-index: 30;`;
+      return `translate: ${snap(away * dx)}px ${snap(away * dy) - lift}px; scale: ${1 + away * (scale - 1)}; z-index: 30;`;
     },
   };
 }
@@ -98,7 +94,8 @@ export function carry(fallback: Fallback) {
       others.delete(params.key);
       if (!intro) return VANISH;
       const here = own.get(params.key) ?? node.getBoundingClientRect();
-      return fly(toFrame(other.left - here.left), toFrame(other.top - here.top), { delay: params.delay });
+      const { dx, dy, scale } = between(other, here);
+      return fly(dx, dy, { scale, delay: params.delay });
     };
   };
   return [side(leaving, arriving, false), side(arriving, leaving, true)] as const;
