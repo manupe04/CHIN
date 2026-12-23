@@ -267,8 +267,7 @@
    *   .sign          screen heading (--fs-h1), what rivals / prep / result use
    *   .sign--xl      display size (what options, customize, settings, rules and tutorial call plain .sign)
    *   .sign--title   the game title on Home
-   * Tone: .sign--gold (gold letters), .sign--cold (a defeat: bone-200 on a blue extrusion). --ex overrides the extrusion colour.
-   * Sign.svelte renders it. */
+   * Tone: .sign--gold (gold letters), .sign--cold (a defeat: bone-200 on a blue extrusion). --ex overrides the extrusion colour. */
   .sign { margin-block: 0; z-index: 3; white-space: nowrap; text-align: center; font: 400 var(--fs-h1) / var(--lh-h1) var(--font-display); color: var(--bone-100);
     text-shadow:
       calc(var(--px) * -2) 0 0 var(--ink-0), calc(var(--px) * 2) 0 0 var(--ink-0), 0 calc(var(--px) * -2) 0 var(--ink-0), 0 calc(var(--px) * 2) 0 var(--ink-0),
