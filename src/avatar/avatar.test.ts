@@ -10,6 +10,7 @@ import {
   BODIES,
   CLOTHS,
   EXTRAS,
+  FACES,
   HAIRS,
   HAIR_COLORS,
   HATS,
@@ -61,7 +62,7 @@ describe('avatars', () => {
   });
 
   it('a random avatar never carries clothes: those belong to the Rivals and the Mozo', () => {
-    expect(Object.keys(randomAvatar('x')).sort()).toEqual(['bg', 'extra', 'hair', 'hairColor', 'hat', 'skin']);
+    expect(Object.keys(randomAvatar('x')).sort()).toEqual(['bg', 'extra', 'face', 'hair', 'hairColor', 'hat', 'skin']);
   });
 
   it('a broken or incomplete recipe is completed with valid pieces', () => {
@@ -171,6 +172,48 @@ describe('avatars', () => {
 
   it('without clothes of its own the shirt takes the colour that goes with the backdrop', () => {
     expect(avatarSvg({ ...PARROQUIANO, cloth: undefined, bg: 2 })).toBe(avatarSvg({ ...PARROQUIANO, cloth: 2, bg: 2 }));
+  });
+
+  describe('Rostro', () => {
+    /** A recipe saved before the face piece existed. */
+    const saved = { skin: 4, hair: 'rodete', hairColor: 5, hat: 'paja', extra: 'aros', bg: 3 } as const;
+
+    it('offers the current face and a feminine one', () => {
+      expect(FACES).toEqual(['clasico', 'femenino']);
+    });
+
+    it('a saved recipe without a face loads as the current face, every other piece unchanged', () => {
+      expect(cleanAvatar(migrateAvatar(saved), 'x')).toEqual(saved);
+      expect(avatarSvg(saved)).toBe(avatarSvg({ ...saved, face: 'clasico' }));
+      expect(avatarSvg(saved)).not.toBe(avatarSvg({ ...saved, face: 'femenino' }));
+    });
+
+    it('keeps a chosen face', () => {
+      expect(cleanAvatar({ ...saved, face: 'femenino' }, 'x')).toEqual({ ...saved, face: 'femenino' });
+    });
+
+    it('an unknown face is replaced from the seed, like any other unknown piece', () => {
+      const r = cleanAvatar({ ...saved, face: 'marciano' as never }, 'x');
+      expect(r).toEqual({ ...saved, face: randomAvatar('x').face });
+    });
+
+    it('a random avatar reaches both faces', () => {
+      const seen = new Set(Array.from({ length: 100 }, (_, i) => randomAvatar(`semilla-${i}`).face));
+      expect([...seen].sort()).toEqual([...FACES].sort());
+    });
+
+    it('a seed still gives the pieces it gave before the face existed', () => {
+      expect(randomAvatar('mine')).toMatchObject({ skin: 0, hair: 'calvo', hairColor: 1, hat: 'paja', extra: 'ninguno', bg: 5 });
+      expect(randomAvatar('parroquiano')).toMatchObject({ skin: 4, hair: 'rodete', hairColor: 5, hat: 'vincha', extra: 'anteojos', bg: 4 });
+    });
+
+    it('the feminine face takes the skin tone and layers under every hair', () => {
+      for (const hair of HAIRS) {
+        const drawn = SKINS.map((_, skin) => avatarSvg({ ...saved, skin, hair, face: 'femenino' }));
+        expect(new Set(drawn).size).toBe(SKINS.length);
+        for (const svg of drawn) expect(svg).not.toMatch(/NaN|undefined|var\(/);
+      }
+    });
   });
 
   it('a title is escaped before it reaches the markup', () => {

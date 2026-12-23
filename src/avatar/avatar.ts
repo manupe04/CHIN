@@ -1,6 +1,6 @@
 /**
  * Pixel art avatars built from pieces. A recipe says which piece goes where and `avatarSvg` draws it as an
- * SVG on a 32 x 32 grid, stacking six layers in a fixed order: backdrop, body, head, hair, hat, extra.
+ * SVG on a 32 x 32 grid, stacking six layers in a fixed order: backdrop, body, head, hair, hat, extra. The head is the Rostro piece.
  * The art comes from `pieces.svg` (one symbol per piece, colours as CSS variables) and is resolved to plain
  * colours here, so the result does not depend on the browser or on any style sheet: it works the same on
  * screen and in the tests.
@@ -8,12 +8,15 @@
 import PIECES_SHEET from '../assets/pixel/avatars/pieces.svg?raw';
 
 export const HAIRS = ['calvo', 'engominado', 'bob', 'ondas', 'rodete', 'largo'] as const;
+/** Rostro. A recipe without one wears the first: that is the face every avatar had before the piece existed. */
+export const FACES = ['clasico', 'femenino'] as const;
 export const HATS = ['ninguno', 'boina', 'gorra', 'gorro', 'vincha', 'paja'] as const;
 export const EXTRAS = ['ninguno', 'anteojos', 'bigote', 'panuelo', 'aros', 'escarbadientes'] as const;
 /** Clothes are not offered in the builder: they belong to the Rivals and the Mozo. */
 export const BODIES = ['camisa', 'buzo', 'cardigan', 'chaleco', 'delantal', 'mozo'] as const;
 
 export type Hair = (typeof HAIRS)[number];
+export type Face = (typeof FACES)[number];
 export type Hat = (typeof HATS)[number];
 export type Extra = (typeof EXTRAS)[number];
 export type Body = (typeof BODIES)[number];
@@ -71,6 +74,8 @@ export const BACKDROPS: [string, string][] = [
 
 /** What the builder lets the player choose. */
 export interface AvatarRecipe {
+  /** Absent in recipes saved before the piece existed and in the fixed portraits: it means the classic face. */
+  face?: Face;
   skin: number;
   hair: Hair;
   hairColor: number;
@@ -117,6 +122,8 @@ export function randomAvatar(seed: string): AvatarRecipe {
     hat: pick(HATS),
     extra: pick(EXTRAS),
     bg: index(BACKDROPS),
+    // Last on purpose: a seed keeps giving the pieces it gave before there were faces.
+    face: pick(FACES),
   };
 }
 
@@ -160,6 +167,9 @@ export function cleanAvatar(r: Partial<Portrait> | null | undefined, seed = 'chi
     extra: oneOf(r?.extra, EXTRAS, base.extra),
     bg: inRange(r?.bg, BACKDROPS, base.bg),
   };
+  // A missing face stays missing (the classic one); only an unknown value is replaced, like any other piece.
+  const face = r ? r.face && oneOf(r.face, FACES, base.face!) : base.face;
+  if (face !== undefined) out.face = face;
   const body = r?.body;
   const cloth = r?.cloth;
   if (body !== undefined && BODIES.includes(body)) out.body = body;
@@ -169,6 +179,7 @@ export function cleanAvatar(r: Partial<Portrait> | null | undefined, seed = 'chi
 
 /** The symbol of `pieces.svg` that draws each piece. */
 const HAIR_ART: Record<Hair, string> = { calvo: 'bald', engominado: 'slicked', bob: 'bob', ondas: 'waves', rodete: 'bun', largo: 'long' };
+const FACE_ART: Record<Face, string> = { clasico: 'head', femenino: 'soft' };
 const HAT_ART: Record<Hat, string> = { ninguno: 'none', boina: 'beret', gorra: 'cap', gorro: 'beanie', vincha: 'headband', paja: 'straw' };
 const EXTRA_ART: Record<Extra, string> = {
   ninguno: 'none',
@@ -216,7 +227,7 @@ export function avatarSvg(recipe: Portrait, title = ''): string {
   const layers =
     layer(`bg-${r.bg}`) +
     layer(`body-${BODY_ART[r.body ?? 'camisa']}`) +
-    layer('head-head') +
+    layer(`head-${FACE_ART[r.face ?? 'clasico']}`) +
     layer(`hair-${HAIR_ART[r.hair]}`) +
     layer(`hat-${HAT_ART[r.hat]}`) +
     layer(`extra-${EXTRA_ART[r.extra]}`);

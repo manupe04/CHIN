@@ -18,6 +18,7 @@
   import {
     BACKDROPS,
     EXTRAS,
+    FACES,
     HAIRS,
     HAIR_COLORS,
     HATS,
@@ -122,6 +123,7 @@
   }
   /** What each row shows of the 32 x 32 portrait: a 24 x 24 window, drawn at 2 art pixels per pixel. */
   const CROP: Record<Part, string> = {
+    face: '4 6 24 24',
     skin: '4 2 24 24',
     hair: '4 0 24 24',
     hairColor: '4 2 24 24',
@@ -141,11 +143,12 @@
         const art = value === 'ninguno' ? null : avatarSvg(recipe).replace('viewBox="0 0 32 32"', `viewBox="${CROP[part]}"`);
         return { value, name: names[i], art };
       });
-      const at = Math.max(0, values.indexOf(avatar[part]));
+      const at = Math.max(0, values.indexOf(avatar[part] ?? values[0]));
       return { part, tiles, at };
     };
     const count = (list: readonly unknown[]) => list.map((_, i) => i);
     return [
+      row('face', FACES, FACES.map((f) => t.custom.faces[f])),
       row('skin', count(SKINS), SKINS.map((_, i) => extra.tone(i + 1))),
       row('hair', HAIRS, HAIRS.map((h) => t.hairs[h])),
       row('hairColor', count(HAIR_COLORS), extra.hairColors),
@@ -283,7 +286,7 @@
     {#if mode === 'build'}
       <Panel class="cats" label={extra.pieces}>
         {#each rows as row (row.part)}
-          {@const label = t.avatarParts[row.part]}
+          {@const label = row.part === 'face' ? t.custom.face : t.avatarParts[row.part]}
           <Group {label} id="{id}-{row.part}" value={row.tiles[row.at].name}>
             <!-- svelte-ignore a11y_interactive_supports_focus -->
             <div

@@ -47,6 +47,10 @@ const es = {
     aros: 'Aros',
     escarbadientes: 'Escarbadientes',
   },
+  custom: {
+    face: 'Rostro',
+    faces: { clasico: 'Clásico', femenino: 'Femenino' },
+  },
   prev: 'Anterior',
   next: 'Siguiente',
   noColor: 'No depender del color',
@@ -215,6 +219,10 @@ const en: Dict = {
     panuelo: 'Neckerchief',
     aros: 'Hoop earrings',
     escarbadientes: 'Toothpick',
+  },
+  custom: {
+    face: 'Face',
+    faces: { clasico: 'Classic', femenino: 'Feminine' },
   },
   prev: 'Previous',
   next: 'Next',
