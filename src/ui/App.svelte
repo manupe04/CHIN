@@ -54,7 +54,10 @@
     app.settings.tutorialSeen = true;
     app.save();
   }
+  /** Where leaving the tutorial's offer goes back to: Home the first time, Options when opened from there. */
+  let tutFrom: Screen = 'home';
   function openTutorial() {
+    tutFrom = 'options';
     tutEnd = false;
     go('tutorial');
   }
@@ -74,7 +77,7 @@
   }
   function skipTutorial() {
     seen();
-    go('home');
+    go(tutFrom);
   }
   $effect(() => {
     if (session.result && screen === 'table') {
