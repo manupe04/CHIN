@@ -202,8 +202,6 @@
   const glow = $derived(chinLit(view, now));
 
   /* --- the Chin in course: what the cinematic says and where the Montones go --- */
-  /* Plates beyond the hands on a phone; over them on a wide screen or under the lesson guide, which has that room. */
-  const plateBeside = $derived(!lay.wide && !reserve);
   const call = $derived(view.phase === 'chin' ? session.chin : null);
   const scene = $derived(call && chinScene(call));
   const nameOf = (who: 0 | 1) => (who === 0 ? app.name : session.rival.name);
@@ -337,6 +335,8 @@
     return (root && Number(getComputedStyle(root).getPropertyValue('--art'))) || 1;
   });
   const lay = $derived(tableLayout({ w: safeW || 390, h: safeH || 844, art, reserve }));
+  /* Plates beyond the hands on a phone; over them on a wide screen or under the lesson guide, which has that room. */
+  const plateBeside = $derived(!lay.wide && !reserve);
   const inset = $derived.by(() => {
     void safeW;
     void safeH;
