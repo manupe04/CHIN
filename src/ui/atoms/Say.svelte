@@ -6,7 +6,8 @@
 
   Props
     who       name on the gold tag ("El Mozo"). Screen readers hear it before the line. Optional.
-    tail      true = draw the tail on the left edge, pointing at a portrait standing to the left. Default false.
+    tail      true = draw the tail on the left edge, pointing at a portrait standing to the left.
+              'up' = on the top edge, centred, pointing at whoever stands above. Default false.
     live      true = announce new text politely (a coach bubble whose line changes). Default false.
     class     extra classes: the placement (`at`) and your own class for --x / --y / width.
     children  what is said: one or more <p>.
@@ -20,10 +21,10 @@
     live = false,
     class: cls = '',
     children,
-  }: { who?: string; tail?: boolean; live?: boolean; class?: string; children: Snippet } = $props();
+  }: { who?: string; tail?: boolean | 'up'; live?: boolean; class?: string; children: Snippet } = $props();
 </script>
 
-<div class="say panel panel--chalk {cls}" class:say--tail={tail} aria-live={live ? 'polite' : undefined}>
+<div class="say panel panel--chalk {cls}" class:say--tail={tail === true} class:say--up={tail === 'up'} aria-live={live ? 'polite' : undefined}>
   {#if who}<span class="tag tag--gold say__who">{who}<span class="sr-only">:</span></span>{/if}
   {@render children()}
 </div>
@@ -92,5 +93,23 @@
       calc(var(--px) * 4) calc(var(--px) * 4),
       calc(var(--px) * 7) calc(var(--px) * 2),
       calc(var(--px) * 10) 0;
+  }
+  /* Tail pointing up: the same stepped triangle, on the top edge and centred, outlined with hard shadows. */
+  .say--up::before {
+    content: '';
+    position: absolute;
+    left: calc(50% - var(--px) * 9);
+    top: calc(var(--px) * -13);
+    width: calc(var(--px) * 18);
+    height: calc(var(--px) * 10);
+    background: var(--wood-500);
+    clip-path: polygon(
+      0 100%, 0 80%, 16.6% 80%, 16.6% 60%, 33.3% 60%, 33.3% 20%, 44.4% 20%, 44.4% 0, 55.6% 0, 55.6% 20%,
+      66.7% 20%, 66.7% 60%, 83.4% 60%, 83.4% 80%, 100% 80%, 100% 100%
+    );
+    pointer-events: none;
+  }
+  .say--up .say__who {
+    left: calc(var(--px) * 8);
   }
 </style>

@@ -1,21 +1,27 @@
 <!--
-  RulesExample: one worked example of the rules sheet (design/pixel/rules.html, `.ex`): a wood tray with real
+  RulesExample: one worked example of the rules: a wood tray with real
   cards standing on it and a caption. The cards are the game's own pixel deck (Card.svelte), never scaled, and the
   Comodín is the real card instead of the mockup's stand-in.
 
   Props
     id    which example: 'play' | 'wheel' | 'stack' | 'stall' | 'joker' | 'chin' | 'wrong'.
-    lang  language of the labels ('es' | 'en').
 -->
 <script lang="ts">
   import type { Card as CardT, Suit } from '../../../engine/types';
+  import { i18n } from '../../../lib/i18n.svelte';
   import Card from '../../Card.svelte';
   import Icon from '../../atoms/Icon.svelte';
-  import { ARROWS, MISSING, type ExampleId } from './missing';
+  import type { ExampleId } from './sections';
 
-  let { id, lang }: { id: ExampleId; lang: 'es' | 'en' } = $props();
+  let { id }: { id: ExampleId } = $props();
 
-  const x = $derived(MISSING[lang].rules);
+  const x = $derived(i18n.t.rulesScreen);
+
+  /** Arrow glyphs the Icon atom does not carry (16 x 16, 1 art pixel per cell, text colour). */
+  const ARROWS = {
+    both: 'M4 4h2v1h-2zM3 5h2v1h-2zM2 6h2v1h-2zM1 7h14v2h-14zM2 9h2v1h-2zM3 10h2v1h-2zM4 11h2v1h-2zM10 4h2v1h-2zM11 5h2v1h-2zM12 6h2v1h-2zM12 9h2v1h-2zM11 10h2v1h-2zM10 11h2v1h-2z',
+    right: 'M8 4h2v1h-2zM9 5h2v1h-2zM10 6h2v1h-2zM2 7h11v2h-11zM10 9h2v1h-2zM9 10h2v1h-2zM8 11h2v1h-2z',
+  } as const;
 
   /** A card of the examples. Ids only have to differ inside this file. */
   const c = (v: number, s: Suit): CardT => ({ id: v * 10 + s.length, v, s });
@@ -93,14 +99,14 @@
     </div>
     <div class="rx__row">{@render verdict(true, x.goodCall)}</div>
   {:else}
-    <div class="rx__row">
+    <div class="rx__row rx__row--two">
       <div class="rx__item">
-        <div class="rx__pair">{@render stand(c(11, 'oro'))}{@render stand(c(12, 'basto'))}</div>
+        <div class="rx__pair rx__pair--held">{@render stand(c(11, 'oro'))}{@render stand(c(12, 'basto'))}</div>
         {@render verdict(false, x.badCall)}
         <p class="rx__lbl">{x.noMatch}</p>
       </div>
       <div class="rx__item">
-        <div class="rx__pair">{@render stand(c(12, 'copa'))}{@render stand(c(12, 'basto'))}</div>
+        <div class="rx__pair rx__pair--held">{@render stand(c(12, 'copa'))}{@render stand(c(12, 'basto'))}</div>
         {@render verdict(false, x.badCall)}
         <p class="rx__lbl">{x.onlyTwo}</p>
       </div>
@@ -112,7 +118,8 @@
 <style>
   /* Example mat: a wood tray, real cards standing on it. */
   .rx {
-    margin: var(--s-12) 0 var(--s-8);
+    box-sizing: border-box;
+    margin: var(--s-12) var(--s-2) var(--s-4) 0;
     padding: var(--s-12);
     background-color: var(--wood-800);
     color: var(--bone-100);
@@ -121,7 +128,7 @@
       var(--pix-outline),
       inset 0 var(--px) 0 0 var(--wood-700),
       inset 0 calc(var(--px) * -2) 0 0 var(--wood-900),
-      calc(var(--px) * 3) calc(var(--px) * 3) 0 0 rgba(26, 16, 12, 0.35);
+      calc(var(--px) * 3) calc(var(--px) * 3) 0 0 var(--c-shadow);
   }
   .rx__row {
     display: flex;
@@ -139,6 +146,15 @@
     align-items: center;
     gap: var(--s-8);
   }
+  /* Two answers side by side, their words wrapping under each pair of cards. */
+  .rx__row--two {
+    align-items: flex-start;
+  }
+  .rx__row--two .rx__item {
+    flex: 1 1 0;
+    min-width: 0;
+    text-align: center;
+  }
   .rx__pair {
     display: flex;
     align-items: flex-end;
@@ -149,19 +165,23 @@
   }
   .rx figcaption {
     margin: var(--s-12) 0 0;
-    padding-top: var(--s-8);
     text-align: center;
     font: 400 var(--fs-body) / var(--lh-body) var(--font-text);
     color: var(--bone-100);
-    /* dotted rule: 2 ap dashes every 4 ap, hard stops */
-    background: linear-gradient(90deg, var(--wood-600) 0 var(--s-2), transparent 0 var(--s-4)) top left / var(--s-4)
-      var(--s-2) repeat-x;
+    text-wrap: pretty;
   }
   .rx__lbl {
     margin: 0;
     font: 400 var(--fs-body) / var(--lh-h2) var(--font-text);
     color: var(--bone-100);
     text-align: center;
+  }
+  /* Two cards held together, the second over the first, so both calls stand side by side on a narrow phone. */
+  .rx__pair--held {
+    gap: 0;
+  }
+  .rx__pair--held > :global(.stand + .stand) {
+    margin-left: calc(var(--px) * -24);
   }
   .rx__link {
     color: var(--gold-500);
