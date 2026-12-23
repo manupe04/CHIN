@@ -37,7 +37,7 @@
   } = $props();
 </script>
 
-<main class="px shell shell--{background} shell--{width}" aria-label={label}>
+<main class="px shell shell--{background} shell--{width}" class:shell--back={onback} aria-label={label}>
   {#if onback}
     <header class="shell__top"><BackButton onclick={onback} /></header>
   {/if}
@@ -82,6 +82,20 @@
     flex: none;
     display: flex;
     padding: calc(var(--safe-top) + var(--s-12)) var(--gutter) var(--s-8) calc(var(--safe-left) + var(--gutter));
+  }
+  /* On a scene the button has no band of its own: it lies on the wall, which reaches the top edge and keeps
+     --shell-top free for it (BarScene). A band in the flat colour left a seam against the dimmed wall. */
+  .shell--bar .shell__top {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 3;
+  }
+  .shell--bar.shell--back {
+    --shell-top: calc(var(--safe-top) + var(--s-12) + var(--h-ctl) + var(--s-4) + var(--s-8));
+  }
+  .shell--bar .shell__body {
+    scroll-padding-top: var(--shell-top, 0px);
   }
   .shell__body {
     flex: 1 1 auto;
