@@ -25,7 +25,6 @@
   const t = $derived(i18n.t);
   const p = $derived(t.prefs);
 
-  const look = $derived(app.settings.look);
   const percent = $derived(`${Math.round(app.settings.volume * 100)} %`);
   let cleared = $state(false);
 
@@ -33,10 +32,6 @@
 
   function setLang(lang: 'es' | 'en') {
     app.settings.lang = lang;
-    app.save();
-  }
-  function toggleNoColor() {
-    app.settings.look.noColor = !look.noColor;
     app.save();
   }
   function clearHistory() {
@@ -70,24 +65,6 @@
           value={app.settings.lang}
           onchange={setLang}
         />
-      </div>
-      <div class="prefs__row">
-        <div class="prefs__text">
-          <span class="prefs__label" id="{id}-col">{t.noColor}</span>
-          <p class="prefs__hint" id="{id}-col-hint">{t.noColorHint}</p>
-        </div>
-        <button
-          class="switch"
-          type="button"
-          role="switch"
-          aria-checked={look.noColor}
-          aria-labelledby="{id}-col"
-          aria-describedby="{id}-col-hint"
-          onclick={toggleNoColor}
-        >
-          <span class="switch__track" aria-hidden="true"><span class="switch__thumb"></span></span>
-          <span class="switch__text" aria-hidden="true">{look.noColor ? t.on : t.off}</span>
-        </button>
       </div>
     </Panel>
 
@@ -133,18 +110,11 @@
     font: 400 var(--fs-h2) / var(--lh-h2) var(--font-display);
     color: var(--c-text-strong);
   }
-  .prefs__text {
-    flex: 1 1 10rem;
-    min-width: 0;
-  }
   .prefs__hint {
     margin: 0;
     font: 400 var(--fs-small) / var(--lh-small) var(--font-text);
     color: var(--c-text);
     text-wrap: pretty;
-  }
-  .prefs__text .prefs__hint {
-    margin-top: var(--s-4);
   }
   .prefs__volume {
     display: flex;
@@ -173,56 +143,6 @@
     text-align: center;
     font: 400 var(--fs-small) / var(--lh-small) var(--font-text);
     color: var(--c-text-muted);
-  }
-
-  /* Switch: the thumb moves and the word changes (Sí / No), so the state is never the colour alone. */
-  .switch {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: var(--s-8);
-    min-height: var(--h-ctl);
-    font: 400 var(--fs-h2) / var(--lh-h2) var(--font-display);
-    color: var(--bone-100);
-  }
-  .switch:focus-visible {
-    outline: calc(var(--px) * 2) solid var(--c-focus);
-    outline-offset: calc(var(--px) * 4);
-  }
-  .switch__track {
-    --ol-c: var(--wood-300);
-    position: relative;
-    flex: none;
-    width: calc(var(--px) * 44);
-    height: calc(var(--px) * 24);
-    background: var(--ink-0);
-    box-shadow:
-      var(--pix-outline),
-      inset 0 calc(var(--px) * 3) 0 0 var(--c-shadow);
-  }
-  .switch__thumb {
-    position: absolute;
-    top: calc(var(--px) * 3);
-    left: calc(var(--px) * 3);
-    width: calc(var(--px) * 16);
-    height: calc(var(--px) * 18);
-    background: var(--wood-300);
-    box-shadow:
-      0 0 0 var(--px) var(--ink-0),
-      inset 0 var(--px) 0 0 var(--wood-100),
-      inset 0 calc(var(--px) * -3) 0 0 var(--wood-500);
-  }
-  .switch[aria-checked='true'] .switch__track {
-    --ol-c: var(--green-500);
-    background: var(--green-700);
-  }
-  .switch[aria-checked='true'] .switch__thumb {
-    left: calc(var(--px) * 25);
-    background: var(--bone-100);
-  }
-  .switch__text {
-    min-width: 1.5rem;
-    text-align: start;
   }
 
   /* With height to spare the form sits in the middle of the screen. */
