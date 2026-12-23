@@ -1,29 +1,26 @@
 <!--
-  Rivals (design/pixel/rivals.html): pick who to play against. The question is painted on the wall, with a chalk
-  plaque under it in portrait; each Rival is a wood plank with the portrait, the name, the nickname, the level in
-  stars and in words, a line about how they play, the record against them and Desafiar.
-
-  Portrait: the planks are a column that scrolls inside the body of the long scene, and Volver comes after them.
-  Landscape: the three planks stand side by side over the wall and Volver sits on the table, bottom left.
+  Rivals: pick who to play against. The three Rivals fit one phone screen; each one is a single button (portrait,
+  name, level and your record against them), so choosing is one tap. Where there is width they stand side by side.
+  The line about how each one plays shows when there is height for it.
 
   Props
-    onchallenge   called with the Rival that was challenged.
+    onchallenge   called with the Rival that was chosen.
     onback        back to Home.
 -->
 <script lang="ts">
   import { RIVALS, type RivalProfile } from '../../bot/bot';
   import { app } from '../../game/session.svelte';
   import { i18n } from '../../lib/i18n.svelte';
-  import Btn from '../Btn.svelte';
+  import Icon from '../atoms/Icon.svelte';
   import Portrait from '../atoms/Portrait.svelte';
   import Stars from '../atoms/Stars.svelte';
-  import LongScene from '../scene/LongScene.svelte';
-  import { matchCopy } from './match/copy';
+  import { sfx } from '../../lib/sound';
+  import Shell from '../scene/Shell.svelte';
 
   let { onchallenge, onback }: { onchallenge: (rival: RivalProfile) => void; onback: () => void } = $props();
 
   const t = $derived(i18n.t);
-  const copy = $derived(matchCopy());
+  const copy = $derived(i18n.t.match);
   const uid = $props.id();
 
   const MAX_STARS = 5;
@@ -34,62 +31,77 @@
   const toughest = RIVALS.reduce((a, b) => (b.stars > a.stars ? b : a));
 </script>
 
-<LongScene label={t.rivals} bodyLabel={t.rivals} topWide={110}>
-  {#snippet wall()}
-    <h1 class="sign rv-sign at at--c" id="{uid}-title">{copy.rivalsTitle}</h1>
-    <p class="rv-plaque panel panel--chalk at at--c">{copy.rivalsOrder}</p>
-  {/snippet}
+<Shell label={t.rivals} width="wide" {onback}>
+  <div class="rv">
+    <header class="rv__head">
+      <h1 class="sign rv__title" id="{uid}-title">{copy.rivalsTitle}</h1>
+      <p class="rv__order">{copy.rivalsOrder}</p>
+    </header>
 
-  <ul class="rivals" aria-labelledby="{uid}-title">
-    {#each RIVALS as r (r.id)}
-      {@const rec = record(r.id)}
-      <li class="rv panel">
-        <Portrait recipe={r.avatar} size="lg" />
-        <div class="rv__who">
-          <h2 class="t-h2 rv__name">{r.name}</h2>
-          <p class="rv__meta">
-            <span class="rival__nick">“{r.nick}”</span>
-            <Stars value={r.stars} max={MAX_STARS} label="{copy.levelWord} {level(r.stars)}">
-              <span class="rv__lvl">{copy.levelWord}</span> {level(r.stars)}
-            </Stars>
-          </p>
-          <p class="rv__desc">{t.rivalBlurbs[r.id]}</p>
-        </div>
-        <div class="rv__foot">
-          <p class="rv__rec">
-            {#if rec.w + rec.l > 0}
-              <span class="sr-only">{copy.recordWith(r.name)}</span>
-              <span class="tag tag--green">{copy.won(rec.w)}</span>
-              <span class="tag tag--red">{copy.lost(rec.l)}</span>
-            {:else}
-              <span class="tag tag--plain">{copy.noMatches}</span>
-              {#if r === toughest}<span class="rv__recmsg">{copy.toughest}</span>{/if}
-            {/if}
-          </p>
-          <Btn variant="primary" label={copy.challengeWho(r.name)} onclick={() => onchallenge(r)}>{t.challenge}</Btn>
-        </div>
-      </li>
-    {/each}
-  </ul>
-  <div class="rv-back"><Btn onclick={onback}>{copy.backHome}</Btn></div>
-</LongScene>
+    <ul class="rv__list" aria-labelledby="{uid}-title">
+      {#each RIVALS as r (r.id)}
+        {@const rec = record(r.id)}
+        <li>
+          <button
+            type="button"
+            class="card"
+            aria-label={copy.challengeWho(r.name)}
+            aria-describedby="{uid}-{r.id}-level {uid}-{r.id}-record {uid}-{r.id}-blurb"
+            onclick={() => {
+              sfx('click');
+              onchallenge(r);
+            }}
+          >
+            <span class="card__face"><Portrait recipe={r.avatar} size="lg" /></span>
+            <span class="card__who">
+              <span class="card__name">{r.name}</span>
+              <span class="card__nick">“{r.nick}”</span>
+              <span class="card__level" id="{uid}-{r.id}-level">
+                <span class="sr-only">{copy.levelWord} {level(r.stars)}</span>
+                <span aria-hidden="true" class="card__stars"><Stars value={r.stars} max={MAX_STARS} /></span>
+                <span aria-hidden="true">{level(r.stars)}</span>
+              </span>
+              <span class="card__record" id="{uid}-{r.id}-record">
+                {#if rec.w + rec.l > 0}
+                  <span class="card__won">{copy.won(rec.w)}</span>
+                  <span class="card__lost">{copy.lost(rec.l)}</span>
+                {:else}
+                  <span>{copy.noMatches}</span>
+                  {#if r === toughest}<span class="card__lost">{copy.toughest}</span>{/if}
+                {/if}
+              </span>
+            </span>
+            <span class="card__go" aria-hidden="true"><Icon name="i-chevron" /></span>
+            <span class="card__blurb" id="{uid}-{r.id}-blurb">{t.rivalBlurbs[r.id]}</span>
+            <span class="card__cta" aria-hidden="true">{t.challenge}</span>
+          </button>
+        </li>
+      {/each}
+    </ul>
+  </div>
+</Shell>
 
 <style>
-  /* Wall positions are art pixels in the scene frame: portrait canvas 390 x 844, landscape 720 x 450. */
-  .rv-sign {
-    --y: 120;
+  .rv {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-16);
+    width: 100%;
+    max-width: var(--content-narrow);
+    margin-inline: auto;
   }
-  .rv-plaque {
-    --y: 188;
-    margin-block: 0;
-    padding: var(--s-6) var(--s-16);
+  .rv__head {
     text-align: center;
-    font: 400 var(--fs-h2) / var(--lh-h2) var(--font-display);
-    color: var(--chalk);
-    background-image: none;
   }
-
-  .rivals {
+  .rv__title {
+    margin: 0;
+    white-space: normal;
+    text-wrap: balance;
+  }
+  .rv__order {
+    margin: var(--s-4) 0 0;
+  }
+  .rv__list {
     list-style: none;
     margin: 0;
     padding: 0;
@@ -97,141 +109,165 @@
     flex-direction: column;
     gap: var(--s-12);
   }
-  .rv {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    column-gap: var(--s-8);
-    row-gap: var(--s-6);
-    padding: var(--s-8);
-    align-items: start;
-    flex: none;
-  }
-  .rv__who {
-    min-width: 0;
-  }
-  .rv__who > * {
-    margin: 0;
-  }
-  .rv__name {
-    color: var(--c-text-strong);
-  }
-  .rv__meta {
+  .rv__list li {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    column-gap: var(--s-8);
-  }
-  .rv :global(.rival__stars) {
-    flex-wrap: wrap;
-    height: auto;
-    margin: 0;
-    row-gap: 0;
-    min-height: calc(var(--px) * 24);
-  }
-  .rv :global(.rival__score) {
-    margin-left: var(--s-4);
-  }
-  .rv__desc {
-    color: var(--c-text);
-  }
-  .rv__foot {
-    grid-column: 1 / -1;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--s-8);
-  }
-  .rv__rec {
-    margin: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s-6);
-    align-items: center;
-    min-width: 0;
-  }
-  .rv__recmsg {
-    color: var(--c-text);
-  }
-  .rv :global(.btn) {
-    margin: 0;
-    flex: none;
-    min-width: calc(var(--px) * 120);
-    padding: 0 var(--s-12);
-  }
-  .rv-back {
-    flex: none;
-    align-self: flex-start;
-    margin-top: var(--s-4);
   }
 
-  @media (orientation: landscape) {
-    .rv-sign {
-      --y: 54;
+  /* One Rival, one button: a flat darker patch of wall, no frame around it. */
+  .card {
+    box-sizing: border-box;
+    width: 100%;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--s-12);
+    padding: var(--s-12);
+    text-align: start;
+    background-color: var(--wall-900);
+  }
+  @media (hover: hover) {
+    .card:hover {
+      background-color: var(--wall-700);
     }
-    .rv-plaque {
+    .card:hover .card__cta {
+      background-color: var(--red-600);
+    }
+  }
+  .card:active {
+    background-color: var(--wall-700);
+  }
+  .card__face {
+    display: block;
+  }
+  .card__who {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .card__name {
+    font: 400 var(--fs-h2) / var(--lh-h2) var(--font-display);
+    color: var(--c-text-strong);
+  }
+  .card__nick {
+    color: var(--gold-100);
+    line-height: var(--lh-h2);
+  }
+  .card__level {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--s-8);
+  }
+  .card__stars :global(.rival__stars) {
+    height: auto;
+    margin: 0;
+  }
+  .card__record {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--s-12);
+    font-size: var(--fs-small);
+    line-height: var(--lh-small);
+  }
+  .card__won {
+    color: var(--green-100);
+  }
+  .card__lost {
+    color: var(--red-100);
+  }
+  .card__go {
+    display: flex;
+    color: var(--gold-500);
+  }
+  .card__blurb,
+  .card__cta {
+    display: none;
+    grid-column: 1 / -1;
+  }
+
+  /* The blurb needs height; without it, screen readers still get it as the description. */
+  @media (min-height: 800px) {
+    .card__blurb {
+      display: block;
+      margin-top: var(--s-8);
+      font-size: var(--fs-small);
+      line-height: var(--lh-small);
+      text-wrap: pretty;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .rv {
+      max-width: none;
+      margin-block: auto;
+      gap: var(--s-24);
+    }
+    .rv__list {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--s-16);
+    }
+    .card {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto auto 1fr auto;
+      justify-items: center;
+      row-gap: var(--s-12);
+      padding: var(--s-16);
+      text-align: center;
+    }
+    .card__who {
+      align-items: center;
+    }
+    .card__level,
+    .card__record {
+      justify-content: center;
+    }
+    .card__go {
       display: none;
     }
-    /* "Nivel" is only heard here: the stars and "1,5 de 5" are all that fits beside the portrait. */
-    .rv__lvl {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      margin: -1px;
-      overflow: hidden;
-      clip: rect(0 0 0 0);
-      white-space: nowrap;
-    }
-    .rv__meta {
+    .card__blurb {
       display: block;
-    }
-    .rv :global(.rival__stars) {
-      flex-wrap: nowrap;
-    }
-    /* Three planks in a row, 16 ap from the frame edges (the body already pads 12). */
-    .rivals {
-      flex-direction: row;
-      align-items: stretch;
-      margin-inline: var(--s-4);
-    }
-    .rv {
-      flex: 1 1 0;
-      min-width: 0;
-      grid-template-rows: auto 1fr auto;
-    }
-    .rv__who {
-      display: contents;
-    }
-    .rv__name,
-    .rv__meta {
-      grid-column: 2;
-      grid-row: 1;
-    }
-    .rv__name {
+      grid-column: auto;
       align-self: start;
-    }
-    .rv__meta {
-      margin-top: calc(var(--px) * 24);
-    }
-    .rv__desc {
-      grid-column: 1 / -1;
-      grid-row: 2;
-    }
-    .rv__foot {
-      grid-row: 3;
-      flex-direction: column;
-      align-items: stretch;
-    }
-    .rv :global(.btn) {
-      min-width: 0;
-      width: 100%;
-    }
-    /* Volver sits on the table at frame (16, 372), outside the body's flow: it is placed from the panel that holds
-       the body, which starts 110 ap down the frame, so nothing clips it and the body never has to scroll for it. */
-    .rv-back {
-      position: absolute;
-      left: calc(var(--px) * 16);
-      top: calc(var(--px) * (372 - 110));
       margin: 0;
+      font-size: var(--fs-body);
+      line-height: var(--lh-body);
+      text-wrap: pretty;
+    }
+    .card__cta {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      grid-column: auto;
+      justify-self: stretch;
+      min-height: var(--h-ctl);
+      font: 400 var(--fs-h2) / var(--lh-h2) var(--font-display);
+      background-color: var(--red-700);
+      box-shadow: var(--pix-outline);
+    }
+  }
+  @media (min-width: 900px) and (min-height: 700px) {
+    .card {
+      padding: var(--s-24) var(--s-16) var(--s-16);
+    }
+    .card__face :global(.avatar-frame) {
+      --av: 128;
+    }
+  }
+  @media (orientation: landscape) and (max-height: 560px) {
+    .rv {
+      gap: var(--s-6);
+    }
+    .rv__order,
+    .card__blurb {
+      display: none;
+    }
+    .card {
+      row-gap: var(--s-4);
+      padding: var(--s-8);
+    }
+    .card__cta {
+      min-height: 44px;
     }
   }
 </style>

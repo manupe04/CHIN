@@ -8,6 +8,7 @@
     rival   `{ name, recipe }` the Rival (right).
     word    the joining word, already translated ("contra").
     size    portrait size, see Portrait.svelte. Default 'md', as in the mockup.
+    bare    true = no board: it stands on whatever is behind it, with smaller names.
     class   extra classes: the placement (`at`) and your own class for --x / --y / width.
 -->
 <script lang="ts">
@@ -20,16 +21,18 @@
     word,
     size = 'md',
     class: cls = '',
+    bare = false,
   }: {
     you: { name: string; recipe: AvatarRecipe; photo?: string | null };
     rival: { name: string; recipe: AvatarRecipe };
     word: string;
     size?: 'sm' | 'md' | 'lg' | 'xl';
     class?: string;
+    bare?: boolean;
   } = $props();
 </script>
 
-<div class="versus panel panel--chalk {cls}" role="group" aria-label="{you.name} {word} {rival.name}">
+<div class="versus {cls}" class:panel={!bare} class:panel--chalk={!bare} class:versus--bare={bare} role="group" aria-label="{you.name} {word} {rival.name}">
   <div class="vs__side">
     <Portrait recipe={you.recipe} photo={you.photo ?? null} {size} />
     <p class="vs__name t-h2">{you.name}</p>
@@ -83,5 +86,12 @@
     .vs__side--rv {
       flex-direction: row-reverse;
     }
+  }
+  .versus--bare {
+    padding: 0;
+  }
+  .versus--bare .vs__name,
+  .versus--bare .vs__mid {
+    font-size: var(--fs-body);
   }
 </style>

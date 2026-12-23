@@ -1,3 +1,4 @@
+import type { RivalProfile } from '../bot/bot';
 import type { PowerId } from '../engine/types';
 
 const es = {
@@ -165,6 +166,46 @@ const es = {
       ],
     ],
   ] as [string, string[]][],
+  /** The way into and out of a Partida: Rivals, Preparation and Result. */
+  match: {
+    rivalsTitle: '¿Contra quién jugás?',
+    rivalsOrder: 'De menos a más difícil.',
+    levelWord: 'Nivel',
+    outOf: (value: string, max: number) => `${value} de ${max}`,
+    won: (n: number) => `Ganaste ${n}`,
+    lost: (n: number) => `Perdiste ${n}`,
+    noMatches: 'Sin partidas',
+    toughest: 'El más duro.',
+    challengeWho: (name: string) => `Desafiar a ${name}`,
+    settings: 'Ajustes de la Partida',
+    nameHint: (max: number) => `Como te llama el Rival. Hasta ${max} letras.`,
+    nameEmpty: 'Falta el nombre. Escribí al menos una letra.',
+    nameLong: (max: number, over: number) => `Nombre muy largo. Son ${max} letras como máximo: ${over === 1 ? 'sobra' : 'sobran'} ${over}.`,
+    withPowerUps: 'Con power ups',
+    classicMatch: 'Partida clásica',
+    powerUpsOn: 'Cada uno recibe 3 power ups para usar en la mesa.',
+    powerUpsOff: 'Solo cartas y reflejos, sin power ups.',
+    /** One line on a phone. */
+    refillManual: 'Tocá tu mazo: una carta por toque.',
+    yourPowers: 'Tus power ups',
+    says: (name: string) => `${name} dice`,
+    bill: 'La cuenta de la Partida',
+    chinsOk: 'Chines bien cantados',
+    chinsBad: 'Chines mal cantados',
+    historyWith: (name: string) => `Tu historial con ${name}`,
+    plusWin: '+1 victoria',
+    plusLoss: '+1 derrota',
+    changeRival: 'Cambiar de Rival',
+    /** How each Rival is called in a short title ("Beba dice"). Names are not translated. */
+    short: { valentin: 'Cami', roxy: 'Beba', alistair: 'Don Rufino' } as Record<RivalProfile['id'], string>,
+    /** What a Rival says on the result screen (`you` is the person). A Rival without lines says nothing. */
+    lines: {
+      roxy: {
+        won: (you: string) => `¡Ay, qué manos tenés, ${you}! Dame la revancha, que así no me quedo.`,
+        lost: (you: string) => `Casi, ${you}, casi. Una más y se arma el empate.`,
+      },
+    } as Partial<Record<RivalProfile['id'], { won: (you: string) => string; lost: (you: string) => string }>>,
+  },
 };
 
 type Dict = typeof es;
@@ -331,6 +372,42 @@ const en: Dict = {
         'Deceptive ones, like the Mirage, are not announced when the rival uses them: you have to catch them by watching the table.',
       ]],
   ],
+  match: {
+    rivalsTitle: 'Who will you play?',
+    rivalsOrder: 'From easiest to hardest.',
+    levelWord: 'Level',
+    outOf: (value, max) => `${value} of ${max}`,
+    won: (n) => `Won ${n}`,
+    lost: (n) => `Lost ${n}`,
+    noMatches: 'No matches yet',
+    toughest: 'The toughest.',
+    challengeWho: (name) => `Challenge ${name}`,
+    settings: 'Match settings',
+    nameHint: (max) => `What the Rival calls you. Up to ${max} letters.`,
+    nameEmpty: 'Enter at least one letter.',
+    nameLong: (max, over) => `Use ${max} letters at most. Remove ${over}.`,
+    withPowerUps: 'With power ups',
+    classicMatch: 'Classic match',
+    powerUpsOn: 'Each player gets 3 power ups to use at the table.',
+    powerUpsOff: 'Just cards and reflexes, no power ups.',
+    refillManual: 'Tap your deck: one card per tap.',
+    yourPowers: 'Your power ups',
+    says: (name) => `${name} says`,
+    bill: 'The bill',
+    chinsOk: 'Good Chin calls',
+    chinsBad: 'Wrong Chin calls',
+    historyWith: (name) => `Your record against ${name}`,
+    plusWin: '+1 win',
+    plusLoss: '+1 loss',
+    changeRival: 'Change Rival',
+    short: { valentin: 'Cami', roxy: 'Beba', alistair: 'Don Rufino' },
+    lines: {
+      roxy: {
+        won: (you) => `Oh, what hands you have, ${you}! Give me a rematch, I am not leaving it like this.`,
+        lost: (you) => `Close, ${you}, close. One more and we are even.`,
+      },
+    },
+  },
 };
 
 interface PowerText {

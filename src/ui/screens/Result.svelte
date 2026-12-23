@@ -1,11 +1,6 @@
 <!--
-  Result (design/pixel/result.html): who won, painted on the wall (gold for a victory, cold for a defeat), the
-  Rival's portrait reacting to it (sweating after losing, smug after winning) with what they say on a chalkboard,
-  "la cuenta de la Partida" (the numbers of the match), the record against that Rival and what to do next.
-
-  Portrait: the bill and the record sit on the table and the buttons stay under them; the room is cut under the
-  bottle shelf (318 ap instead of 392) so that all of it fits the canvas without scrolling.
-  Landscape: the mockup's fixed 720 x 450 frame. Bill left, record and buttons right, placed in art pixels.
+  Result: the outcome first (Victoria or Derrota and the Rival reacting to it), then the numbers of the Partida and
+  the record against that Rival, then what to do next. The back button goes Home.
 
   Props
     rival      the Rival of the Partida that ended.
@@ -19,8 +14,7 @@
   import { i18n } from '../../lib/i18n.svelte';
   import Btn from '../Btn.svelte';
   import Portrait from '../atoms/Portrait.svelte';
-  import LongScene from '../scene/LongScene.svelte';
-  import { matchCopy, RIVAL_SHORT, rivalLine } from './match/copy';
+  import Shell from '../scene/Shell.svelte';
 
   let {
     rival,
@@ -30,13 +24,8 @@
   }: { rival: RivalProfile; onhome: () => void; onrematch: () => void; onrivals?: () => void } = $props();
 
   const t = $derived(i18n.t);
-  const copy = $derived(matchCopy());
+  const copy = $derived(i18n.t.match);
   const uid = $props.id();
-
-  /** Where the body starts in each layout, in art pixels from the top of the frame. */
-  const ROOM = 318;
-  const TOP = 338;
-  const TOP_WIDE = 230;
 
   /** Minutes and seconds, both with two digits: "03:42". */
   const clock = (ms: number) => {
@@ -45,100 +34,180 @@
   };
 
   const result = $derived(session.result);
-  const short = $derived(RIVAL_SHORT[rival.id]);
-  const line = $derived(result ? rivalLine(rival.id, result.won, app.name) : undefined);
+  const short = $derived(copy.short[rival.id]);
+  const lines = $derived(copy.lines[rival.id]);
+  const line = $derived(result && lines ? (result.won ? lines.won : lines.lost)(app.name) : undefined);
   /** The record against this Rival; the Partida that just ended is already counted in it. */
   const record = $derived(app.history.rivals[rival.id] ?? { w: 0, l: 0 });
   const title = $derived(result ? (result.won ? t.victory : t.defeat) : t.title);
 </script>
 
-<LongScene label={title} bodyLabel={copy.bill} room={ROOM} top={TOP} topWide={TOP_WIDE}>
-  {#snippet wall()}
-    {#if result}
-      <h1 class="sign sign--xl rs-sign at at--c" class:sign--gold={result.won} class:sign--cold={!result.won}>{title}</h1>
-      <div class="rs-portrait at">
-        <Portrait recipe={rival.avatar} size="xl" />
-        <!-- A few pixels drawn over the 32 x 32 portrait, on its own grid: the Rival sweats after losing. -->
-        <span class="rs-react" class:rs-react--sweat={result.won} class:rs-react--smug={!result.won} aria-hidden="true"></span>
-      </div>
-      {#if line}
-        <div class="rs-say panel panel--chalk at">
-          <h2 class="panel__title">{copy.says(short)}</h2>
-          <p>{line}</p>
-        </div>
-      {/if}
-    {/if}
-  {/snippet}
-
+<Shell label={title} width="wide" onback={onhome}>
   {#if result}
-    <section class="panel panel--chalk rs-bill" aria-labelledby="{uid}-bill">
-      <h2 class="panel__title" id="{uid}-bill">{copy.bill}</h2>
-      <dl>
-        <div class="rs-row"><dt>{t.time}</dt><span class="rs-dots" aria-hidden="true"></span><dd>{clock(result.ms)}</dd></div>
-        <div class="rs-row"><dt>{copy.chinsOk}</dt><span class="rs-dots" aria-hidden="true"></span><dd>{result.chinOk}</dd></div>
-        <div class="rs-row"><dt>{copy.chinsBad}</dt><span class="rs-dots" aria-hidden="true"></span><dd>{result.chinBad}</dd></div>
-        {#if session.view?.options.powerUps}
-          <div class="rs-row"><dt>{t.powersUsed}</dt><span class="rs-dots" aria-hidden="true"></span><dd>{result.powers}</dd></div>
-        {/if}
-        <div class="rs-row"><dt>{t.cardsPlayed}</dt><span class="rs-dots" aria-hidden="true"></span><dd>{result.cards}</dd></div>
-      </dl>
-    </section>
-    <section class="panel rs-hist" aria-labelledby="{uid}-hist">
-      <h2 class="panel__title" id="{uid}-hist">{copy.historyWith(short)}</h2>
-      <p class="tag-row">
-        <span class="tag tag--green">{copy.won(record.w)}</span>
-        <span class="tag tag--red">{copy.lost(record.l)}</span>
-        {#if result.won}
-          <span class="tag tag--gold">{copy.plusWin}</span>
-        {:else}
-          <span class="tag tag--plain">{copy.plusLoss}</span>
-        {/if}
-      </p>
-    </section>
+    <div class="rs">
+      <div class="rs__outcome">
+        <h1 class="sign sign--xl rs__title" class:sign--gold={result.won} class:sign--cold={!result.won}>{title}</h1>
+        <div class="rs__rival" class:rs__rival--quiet={!line}>
+          <div class="rs__portrait">
+            <Portrait recipe={rival.avatar} size="xl" title={line ? '' : rival.name} />
+            <!-- A few pixels drawn over the 32 x 32 portrait, on its own grid: the Rival sweats after losing. -->
+            <span class="rs-react" class:rs-react--sweat={result.won} class:rs-react--smug={!result.won} aria-hidden="true"></span>
+          </div>
+          {#if line}
+            <figure class="rs__say">
+              <figcaption>{copy.says(short)}</figcaption>
+              <blockquote>{line}</blockquote>
+            </figure>
+          {/if}
+        </div>
+      </div>
+
+      <div class="rs__numbers">
+        <section aria-labelledby="{uid}-bill">
+          <h2 class="rs__head" id="{uid}-bill">{copy.bill}</h2>
+          <dl>
+            <div class="rs__row"><dt>{t.time}</dt><dd>{clock(result.ms)}</dd></div>
+            <div class="rs__row"><dt>{copy.chinsOk}</dt><dd>{result.chinOk}</dd></div>
+            <div class="rs__row"><dt>{copy.chinsBad}</dt><dd>{result.chinBad}</dd></div>
+            {#if session.view?.options.powerUps}
+              <div class="rs__row"><dt>{t.powersUsed}</dt><dd>{result.powers}</dd></div>
+            {/if}
+            <div class="rs__row"><dt>{t.cardsPlayed}</dt><dd>{result.cards}</dd></div>
+          </dl>
+        </section>
+        <section aria-labelledby="{uid}-hist">
+          <h2 class="rs__head" id="{uid}-hist">{copy.historyWith(short)}</h2>
+          <p class="rs__record">
+            <span class="rs__won">{copy.won(record.w)}</span>
+            <span class="rs__lost">{copy.lost(record.l)}</span>
+            <span class="rs__plus">{result.won ? copy.plusWin : copy.plusLoss}</span>
+          </p>
+        </section>
+      </div>
+    </div>
   {/if}
 
   {#snippet foot()}
     {#if result}
-      <div class="rs-actions">
-        <Btn variant="primary" size="lg" onclick={onrematch}>{t.rematch}</Btn>
-        <div class="rs-actions__row" class:rs-actions__row--one={!onrivals}>
-          {#if onrivals}<Btn onclick={onrivals}>{copy.changeRival}</Btn>{/if}
-          <Btn onclick={onhome}>{t.home}</Btn>
-        </div>
+      <div class="rs__actions">
+        <Btn variant="primary" size="lg" block onclick={onrematch}>{t.rematch}</Btn>
+        {#if onrivals}<Btn block onclick={onrivals}>{copy.changeRival}</Btn>{/if}
       </div>
     {/if}
   {/snippet}
-</LongScene>
+</Shell>
 
 <style>
-  /* Wall positions are art pixels in the scene frame: portrait canvas 390 x 844, landscape 720 x 450. */
-  .rs-sign {
-    --y: 86;
+  .rs {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-16);
+    width: 100%;
+    max-width: var(--content-narrow);
+    margin: auto;
   }
-  .rs-portrait {
-    --x: 14;
-    --y: 152;
-    z-index: 3;
+  .rs__outcome {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-16);
+  }
+  .rs__title {
     margin: 0;
   }
-  .rs-say {
-    --x: 132;
-    --y: 160;
-    width: calc(var(--px) * 244);
-    box-sizing: border-box;
-    margin: 0;
-    padding: var(--s-6) var(--s-8) var(--s-8);
+  .rs__rival {
+    display: flex;
+    align-items: center;
+    gap: var(--s-16);
   }
-  .rs-say .panel__title {
+  .rs__rival--quiet {
+    justify-content: center;
+  }
+  .rs__portrait {
+    position: relative;
+    flex: none;
+  }
+  .rs__say {
+    margin: 0;
+    min-width: 0;
+  }
+  .rs__say figcaption {
+    font: 400 var(--fs-h2) / var(--lh-h2) var(--font-display);
+    color: var(--gold-500);
+  }
+  .rs__say blockquote {
+    margin: var(--s-4) 0 0;
+    font-size: var(--fs-small);
+    line-height: var(--lh-small);
+    text-wrap: pretty;
+  }
+  .rs__numbers {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-12);
+  }
+  .rs__head {
+    margin: 0 0 var(--s-4);
+    font: 400 var(--fs-h2) / var(--lh-h2) var(--font-display);
+    color: var(--gold-500);
+  }
+  .rs__numbers dl {
     margin: 0;
   }
-  .rs-say p {
+  .rs__row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--s-12);
+    line-height: var(--lh-small);
+  }
+  .rs__row dd {
     margin: 0;
-    color: var(--chalk);
+    font: 400 var(--fs-h2) / var(--lh-h2) var(--font-display);
+    font-variant-numeric: tabular-nums;
+    color: var(--c-text-strong);
+  }
+  .rs__record {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--s-16);
+    margin: 0;
+  }
+  .rs__won {
+    color: var(--green-100);
+  }
+  .rs__lost {
+    color: var(--red-100);
+  }
+  .rs__plus {
+    color: var(--gold-100);
+    margin-inline-start: auto;
+  }
+  .rs__actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-8);
+    width: min(100%, 22rem);
   }
 
-  /* Reactions: single pixels of the portrait's own 32 x 32 grid (--q = one of them, 3 ap at this size), drawn as
-     hard shadows of a 1 x 1 box that starts at the top-left of the picture (4 ap inside the frame). */
+  /* A short phone: tighter, and the two actions share one row so that everything is in view. */
+  @media (max-height: 700px) {
+    .rs,
+    .rs__outcome {
+      gap: var(--s-12);
+    }
+    .rs__actions {
+      flex-direction: row;
+      width: 100%;
+    }
+    .rs__actions :global(.btn) {
+      flex: 1 1 auto;
+      width: auto;
+      padding-inline: var(--s-8);
+    }
+  }
+
+  /* Reactions: single pixels of the portrait's own 32 x 32 grid (--q = one of them, 3px at this size), drawn as
+     hard shadows of a 1 x 1 box that starts at the top-left of the picture (4px inside the frame). */
   .rs-react {
     --q: calc(var(--px) * 3);
     position: absolute;
@@ -150,8 +219,8 @@
   }
   .rs-react--smug {
     box-shadow:
-      calc(var(--q) * 13) calc(var(--q) * 17) 0 0 #63121f,
-      calc(var(--q) * 18) calc(var(--q) * 17) 0 0 #63121f,
+      calc(var(--q) * 13) calc(var(--q) * 17) 0 0 var(--red-900),
+      calc(var(--q) * 18) calc(var(--q) * 17) 0 0 var(--red-900),
       calc(var(--q) * 5) calc(var(--q) * 4) 0 0 var(--gold-500),
       calc(var(--q) * 4) calc(var(--q) * 5) 0 0 var(--gold-500),
       calc(var(--q) * 6) calc(var(--q) * 5) 0 0 var(--gold-500),
@@ -160,8 +229,8 @@
   }
   .rs-react--sweat {
     box-shadow:
-      calc(var(--q) * 13) calc(var(--q) * 19) 0 0 #63121f,
-      calc(var(--q) * 18) calc(var(--q) * 19) 0 0 #63121f,
+      calc(var(--q) * 13) calc(var(--q) * 19) 0 0 var(--red-900),
+      calc(var(--q) * 18) calc(var(--q) * 19) 0 0 var(--red-900),
       calc(var(--q) * 26) calc(var(--q) * 14) 0 0 var(--ink-0),
       calc(var(--q) * 28) calc(var(--q) * 13) 0 0 var(--ink-0),
       calc(var(--q) * 27) calc(var(--q) * 14) 0 0 var(--ink-0),
@@ -195,95 +264,50 @@
       calc(var(--q) * 25) calc(var(--q) * 12) 0 0 var(--blue-300);
   }
 
-  /* The bill: one line per number, a dotted leader between the word and the figure. */
-  .rs-bill,
-  .rs-hist {
-    flex: none;
-    margin: 0;
-  }
-  .rs-bill .panel__title,
-  .rs-hist .panel__title {
-    margin: 0 0 var(--s-4);
-  }
-  .rs-bill dl {
-    margin: 0;
-  }
-  .rs-row {
-    display: flex;
-    align-items: baseline;
-    gap: var(--s-6);
-  }
-  .rs-row dt {
-    color: var(--chalk);
-  }
-  .rs-dots {
-    flex: 1 1 auto;
-    min-width: var(--s-8);
-    height: calc(var(--px) * 18);
-    align-self: flex-end;
-    background: linear-gradient(90deg, var(--chalk-dim) 50%, transparent 0) 0 calc(var(--px) * 16) / calc(var(--px) * 4) var(--px) repeat-x;
-  }
-  .rs-row dd {
-    margin: 0;
-    font: 400 var(--fs-h2) / var(--lh-h2) var(--font-display);
-    color: var(--c-text-strong);
-  }
-
-  .rs-actions {
-    flex: 1 1 100%;
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: var(--s-12);
-  }
-  .rs-actions :global(.btn) {
-    margin: 0 0 var(--s-4);
-  }
-  .rs-actions__row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: var(--s-12);
-  }
-  .rs-actions__row--one {
-    grid-template-columns: 1fr;
-  }
-
-  @media (orientation: landscape) {
-    .rs-sign {
-      --y: 40;
-      font-size: var(--fs-title);
-      line-height: var(--lh-title);
+  /* Two columns: the outcome on the left, the numbers on the right, the two actions in one row. */
+  @media (min-width: 768px), (orientation: landscape) and (max-height: 560px) {
+    .rs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: center;
+      gap: var(--s-48);
+      max-width: 52rem;
     }
-    .rs-portrait {
-      --x: 596;
-      --y: 12;
+    .rs__actions {
+      flex-direction: row;
+      width: min(100%, 30rem);
     }
-    .rs-say {
-      --x: 180;
-      --y: 128;
-      width: calc(var(--px) * 360);
+    .rs__actions :global(.btn) {
+      flex: 1 1 0;
+      width: auto;
+      min-width: 0;
+      padding-inline: var(--s-8);
     }
-    /* The mockup's fixed frame: each block is placed in art pixels. They are positioned from the panel that holds
-       the body, which starts 230 ap down the frame (TOP_WIDE), so the frame positions below are minus 230. */
-    .rs-bill,
-    .rs-hist,
-    .rs-actions {
-      position: absolute;
-      box-sizing: border-box;
+  }
+  @media (min-width: 900px) and (min-height: 880px) {
+    .rs__portrait :global(.avatar-frame) {
+      --av: 128;
     }
-    .rs-bill {
-      left: calc(var(--px) * 40);
-      top: 0;
-      width: calc(var(--px) * 316);
+    .rs-react {
+      --q: 4px;
     }
-    .rs-hist {
-      left: calc(var(--px) * 372);
-      top: 0;
-      width: calc(var(--px) * 308);
+  }
+  @media (orientation: landscape) and (max-height: 560px) {
+    .rs__title {
+      font-size: var(--fs-h1);
+      line-height: var(--lh-h1);
     }
-    .rs-actions {
-      left: calc(var(--px) * 372);
-      top: calc(var(--px) * (322 - 230));
-      width: calc(var(--px) * 308);
+    .rs__numbers {
+      gap: var(--s-4);
+    }
+    .rs__row {
+      line-height: var(--lh-h2);
+    }
+    .rs__head {
+      margin: 0;
+    }
+    .rs__row dd {
+      font-size: var(--fs-body);
     }
   }
 </style>
