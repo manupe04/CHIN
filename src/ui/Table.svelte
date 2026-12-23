@@ -199,7 +199,9 @@
     view.piles.map((pile) => (pile.length && isJoker(pile[pile.length - 1]) ? neededValues(pile) : undefined)),
   );
   const eyeOn = $derived(now < me.eyeUntil);
-  const glow = $derived(chinLit(view, now));
+  /** The button turns gold on a match; the Montones themselves only light up under the Ojo del Timbero. */
+  const lit = $derived(chinLit(view, now));
+  const glow = $derived(eyeOn && lit);
 
   /* --- the Chin in course: what the cinematic says and where the Montones go --- */
   const call = $derived(view.phase === 'chin' ? session.chin : null);
@@ -486,10 +488,10 @@
           </button>
         {/each}
       </div>
-      <div class="tb-chin chinbtn" class:glow style={box(lay.chin)}>
-        <ChinButton lit={glow} onclick={() => session.send({ type: 'chin' })} />
-        <!-- Said as well as shown: what the Ojo del Timbero points out. -->
-        <span class="sr-only" role="status">{glow ? extra.chinMatch : ''}</span>
+      <div class="tb-chin chinbtn" class:glow={lit} style={box(lay.chin)}>
+        <ChinButton {lit} onclick={() => session.send({ type: 'chin' })} />
+        <!-- Said as well as shown: the Montones match. -->
+        <span class="sr-only" role="status">{lit ? extra.chinMatch : ''}</span>
       </div>
     </section>
 

@@ -3,7 +3,7 @@
   whose I is the flute of the logo. It fills the box the table gives it, which must be a size container
   (`container-type: size`), so the word grows with the box in whole steps.
 
-  Lit (the Ojo del Timbero points out a match, see chin.ts): the plate turns gold, the flute fizzes, two glints
+  Lit (the Montones match, see chin.ts): the plate turns gold, the flute fizzes, two glints
   flash on the corners and the face bobs. Shape and movement change, not only colour.
 -->
 <script lang="ts">
