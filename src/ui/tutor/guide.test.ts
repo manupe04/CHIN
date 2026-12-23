@@ -123,3 +123,24 @@ describe('where the arrow goes', () => {
     for (const p of ARROW_PATHS) expect(p.d).toMatch(/^(M\d+ \d+h\d+v1h-\d+z)+$/);
   });
 });
+
+describe('arrow label near the edges', () => {
+  const view = { w: 844, h: 276 };
+  const block = { arrow: 51, label: { w: 170, h: 34 } };
+
+  it('keeps a margin from the edge of the table', () => {
+    const spot = placeArrow({ x: 8, y: 150, w: 80, h: 90 }, view, block, []);
+    expect(spot.label.x).toBe(4);
+  });
+
+  it('moves the label out beside the arrow when above it would cover something lit', () => {
+    const target = { x: 300, y: 170, w: 80, h: 90 };
+    const lit = [
+      { x: 300, y: 40, w: 100, h: 90 },
+      { x: 180, y: 130, w: 114, h: 60 },
+      { x: 384, y: 100, w: 300, h: 176 },
+    ];
+    const { label, side } = placeArrow(target, view, block, lit);
+    expect([side, label.y]).toEqual(['left', 198]);
+  });
+});

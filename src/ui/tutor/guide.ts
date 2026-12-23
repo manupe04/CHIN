@@ -82,8 +82,10 @@ export interface Spot {
 
 /** Air between the target and the tip of the arrow, and between the arrow and its label. */
 const GAP = 4;
+/** Air between the arrow or its label and the edge of the view. */
+const EDGE = 4;
 
-const clamp = (v: number, max: number) => Math.min(Math.max(v, 0), Math.max(max, 0));
+const clamp = (v: number, max: number) => Math.min(Math.max(v, EDGE), Math.max(max - EDGE, EDGE));
 const overlap = (a: Rect, b: Rect) =>
   Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 
@@ -115,16 +117,18 @@ export function placeArrow(
       label: box(cx - w / 2, side === 'above' ? y - GAP - h : y + a + GAP, w, h),
     };
   };
-  // Beside the target the label sits on top of the arrow, growing away from the target.
-  const beside = (side: 'left' | 'right'): Spot => {
-    const x = side === 'left' ? target.x - GAP - a : target.x + target.w + GAP;
+  // Beside the target the label sits on top of the arrow or, further out, level with it.
+  const beside = (side: 'left' | 'right', level: boolean): Spot => {
+    const left = side === 'left';
+    const x = left ? target.x - GAP - a : target.x + target.w + GAP;
+    const out = left ? x - GAP - w : x + a + GAP;
     return {
       side,
       arrow: box(x, cy - a / 2, a, a),
-      label: box(side === 'left' ? x + a - w : x, cy - a / 2 - GAP - h, w, h),
+      label: level ? box(out, cy - h / 2, w, h) : box(left ? x + a - w : x, cy - a / 2 - GAP - h, w, h),
     };
   };
-  const spots = [vertical('above'), vertical('below'), beside('left'), beside('right')];
+  const spots = [vertical('above'), vertical('below'), beside('left', false), beside('right', false), beside('left', true), beside('right', true)];
   const cost = (s: Spot) => {
     const parts = [s.arrow, s.label];
     const onTarget = parts.reduce((sum, r) => sum + overlap(r, target), 0);
