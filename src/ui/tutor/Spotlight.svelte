@@ -30,6 +30,8 @@
   let labelW = $state(0);
   let labelH = $state(0);
   let art = $state(1);
+  /** The CHIN button while it is not lit: the arrow and its label keep off it all the same. */
+  let chin = $state<Rect[]>([]);
   let timers: number[] = [];
 
   /** The box of a piece and of everything drawn in it (tags hang below a Montón and a Mazo), in layer pixels. */
@@ -46,6 +48,8 @@
       const bottom = Math.min(o.height - FRAME, Math.round(Math.max(...rects.map((r) => r.bottom)) - o.top + PAD));
       return [{ ...mark, x, y, w: right - x, h: bottom - y }];
     });
+    const button = lit.some((l) => l.sel === '.chinbtn') ? null : document.querySelector('.chinbtn')?.getBoundingClientRect();
+    chin = button?.width ? [{ x: button.left - o.left, y: button.top - o.top, w: button.width, h: button.height }] : [];
   }
   function settle() {
     timers.forEach(clearTimeout);
@@ -73,7 +77,7 @@
           target,
           { w, h },
           { arrow: size, label: { w: labelW, h: labelH } },
-          [...boxes.filter((b) => b !== target), ...boxes.filter((b) => b.order).map(badge)],
+          [...boxes.filter((b) => b !== target), ...boxes.filter((b) => b.order).map(badge), ...chin],
         )
       : null,
   );

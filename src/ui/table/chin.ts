@@ -4,6 +4,7 @@
  */
 import { isChin } from '../../engine/rules';
 import { TIMING, type GameState, type PlayerIndex } from '../../engine/types';
+import { CHIN_CLINK_MS } from '../../lib/sound';
 
 /** The person sits near, the Rival far. */
 export type Side = 'near' | 'far';
@@ -30,7 +31,7 @@ export function chinScene(chin: { p: PlayerIndex; ok: boolean; taker: PlayerInde
 /** Milliseconds from the call. */
 export const CHIN_BEATS = {
   /** The two glasses touch. */
-  clink: 260,
+  clink: CHIN_CLINK_MS,
   /** ¡CHIN! lands. */
   shout: 300,
   /** Who called it and who takes the Montones. */

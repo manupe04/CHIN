@@ -5,7 +5,7 @@ import { TIMING } from '../engine/types';
 import { applyLook } from '../lib/look';
 import { loadHistory, loadPhoto, loadSettings, saveHistory, savePhoto, saveSettings, type History, type Settings } from '../lib/storage';
 import { i18n } from '../lib/i18n.svelte';
-import { powerSfx, setVolume, sfx } from '../lib/sound';
+import { CHIN_CLINK_MS, powerSfx, setVolume, sfx } from '../lib/sound';
 import { tableFrom } from '../engine/setup';
 import { allows, fulfils, lesson, type Lesson, type LessonId, type Order } from './tutorial';
 
@@ -274,7 +274,8 @@ export const session = new (class {
         this.chin = e;
         this.regain = null;
         if (mine) e.ok ? this.#stats.chinOk++ : this.#stats.chinBad++;
-        sfx(e.ok === mine ? 'chin' : 'bad');
+        // A Chin called well is toasted: its sound waits for the glasses to touch.
+        sfx(e.ok === mine ? 'chin' : 'bad', e.ok ? CHIN_CLINK_MS / 1000 : 0);
         break;
       case 'power':
         if (mine) this.#stats.powers++;
