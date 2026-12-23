@@ -56,7 +56,11 @@ function noise(at: number, dur: number, gain = 0.25, freq = 2400) {
 
 export type Sfx = 'card' | 'rival' | 'draw' | 'reject' | 'chin' | 'bad' | 'flip' | 'power' | 'tick' | 'go' | 'win' | 'lose' | 'click';
 
-export function sfx(name: Sfx) {
+/** A Chin is heard when the two glasses touch, this long after it is called. */
+export const CHIN_CLINK_MS = 260;
+
+/** `at`: seconds to wait first; only the two sounds of a Chin take it. */
+export function sfx(name: Sfx, at = 0) {
   switch (name) {
     case 'card':
       noise(0, 0.07, 0.35, 2600);
@@ -76,11 +80,11 @@ export function sfx(name: Sfx) {
       tone(150, 0, 0.14, 'sawtooth', 0.12, -50);
       break;
     case 'chin':
-      [660, 880, 1320].forEach((f, i) => tone(f, i * 0.05, 0.5, 'triangle', 0.2));
+      [660, 880, 1320].forEach((f, i) => tone(f, at + i * 0.05, 0.5, 'triangle', 0.2));
       break;
     case 'bad':
-      tone(300, 0, 0.3, 'sawtooth', 0.14, -140);
-      tone(220, 0.12, 0.4, 'sawtooth', 0.12, -120);
+      tone(300, at, 0.3, 'sawtooth', 0.14, -140);
+      tone(220, at + 0.12, 0.4, 'sawtooth', 0.12, -120);
       break;
     case 'power':
       tone(520, 0, 0.12, 'square', 0.07, 380);

@@ -328,6 +328,20 @@
     }
   }
 
+  /* The shortest phones: every gap gives a little so that Empezar stays on screen. */
+  @media (max-height: 660px) and (orientation: portrait) {
+    .pp,
+    .pp__form {
+      gap: var(--s-4);
+    }
+    .pp__icon {
+      height: 44px;
+    }
+    .pp__note {
+      margin: 0;
+    }
+  }
+
   @media (min-height: 760px) {
     .pp,
     .pp__form {
