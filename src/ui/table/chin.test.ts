@@ -102,6 +102,17 @@ describe('the beats of the cinematic', () => {
     expect(sweep + sweepMs).toBeLessThanOrEqual(total);
   });
 
+  it('spills the glass of a wrong Chin fast: the words land with the wine, and it is over before the Montones leave', () => {
+    const { spillHit, spill, spillFrames, words, sweep, total } = CHIN_BEATS;
+    // A whole number of frames, and the hit falls on one of them.
+    expect(spill % spillFrames).toBe(0);
+    expect(spillHit % (spill / spillFrames)).toBe(0);
+    expect(spillHit).toBeLessThan(words);
+    expect(words).toBeLessThan(spill);
+    expect(spill).toBeLessThan(sweep);
+    expect(sweep).toBeLessThan(total);
+  });
+
   it('keeps the rule: the Montones change hands when the pause ends, not before', () => {
     const state = table(MATCH);
     step(state, { t: 0, type: 'chin', p: 0 });

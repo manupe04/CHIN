@@ -34,14 +34,15 @@
   let chin = $state<Rect[]>([]);
   let timers: number[] = [];
 
-  /** The box of a piece and of everything drawn in it (tags hang below a Montón and a Mazo), in layer pixels. */
+  /** The box of a piece and of everything drawn in it (tags hang below a Montón and a Mazo), in layer pixels.
+      Ornaments that spill over a piece (`data-decor`) do not count. */
   function measure() {
     const o = root.getBoundingClientRect();
     art = Number(getComputedStyle(root).getPropertyValue('--art')) || 1;
     boxes = lit.flatMap(({ sel, ...mark }) => {
       const el = document.querySelector(sel);
       if (!el) return [];
-      const rects = [el, ...el.querySelectorAll('*')].map((n) => n.getBoundingClientRect()).filter((r) => r.width && r.height);
+      const rects = [el, ...el.querySelectorAll(':not([data-decor])')].map((n) => n.getBoundingClientRect()).filter((r) => r.width && r.height);
       const x = Math.max(FRAME, Math.round(Math.min(...rects.map((r) => r.left)) - o.left - PAD));
       const y = Math.max(FRAME, Math.round(Math.min(...rects.map((r) => r.top)) - o.top - PAD));
       const right = Math.min(o.width - FRAME, Math.round(Math.max(...rects.map((r) => r.right)) - o.left + PAD));

@@ -27,8 +27,8 @@
   <span class="cb__base"></span>
   <span class="cb__face"><span class="cb__word"></span></span>
   {#if lit}
-    <span class="cb__glint cb__glint--left"></span>
-    <span class="cb__glint cb__glint--right"></span>
+    <span class="cb__glint cb__glint--left" data-decor></span>
+    <span class="cb__glint cb__glint--right" data-decor></span>
   {/if}
 </button>
 

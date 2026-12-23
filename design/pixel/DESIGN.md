@@ -82,7 +82,7 @@ Component classes (`.sign`, `.panel`, `.panel--chalk`, `.seg`, `.input`, `.tag`,
 | --- | --- | --- |
 | Logo (240 x 84) | `design/pixel/sources/brand/` | `src/assets/pixel/brand/` |
 | Wall pieces | `design/pixel/sources/wall/` | `src/assets/pixel/scenery/wall/` |
-| CHIN button and toast | `design/pixel/sources/table/` | `src/assets/pixel/scenery/table/` |
+| CHIN button, toast and spilled glass of a wrong Chin | `design/pixel/sources/table/` | `src/assets/pixel/scenery/table/` |
 | Cards, suits, figures, card back | code in `src/ui/pixel/` | the same code |
 | Avatars, power up icons, bottles, props, lamp | the SVG itself, edited by hand | `src/assets/pixel/` |
 

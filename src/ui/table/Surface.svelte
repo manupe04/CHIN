@@ -110,4 +110,13 @@
       radial-gradient(55% 40% at 50% 46%, var(--c-glow), transparent),
       radial-gradient(115% 85% at 50% 52%, transparent 48%, var(--c-dim) 108%);
   }
+  /* A wide table has far more wood than game: its sides fall into shadow, so the eye stays on the cards. */
+  @media (min-width: 900px) {
+    .light {
+      background:
+        radial-gradient(55% 40% at 50% 46%, var(--c-glow), transparent),
+        linear-gradient(90deg, var(--c-dim), transparent 26% 74%, var(--c-dim)),
+        radial-gradient(115% 85% at 50% 52%, transparent 48%, var(--c-dim) 108%);
+    }
+  }
 </style>

@@ -130,7 +130,7 @@
   let fresh = $state<number | null>(null);
   let seen = 0;
 
-  /** Where each power up lands: on who suffers it, on who uses it or on the middle of the table. */
+  /** Where each power up lands: on who suffers it, on who uses it or on a Montón. */
   function aim(n: NonNullable<typeof session.notice>): Element | null {
     const victim = n.who === 0 ? 1 : 0;
     // On the portrait of the chip, so the name beside it stays readable.
@@ -146,7 +146,8 @@
       case 'barajar':
         return root!.querySelector(victim === 0 ? '.myhand' : '.foehand');
       default:
-        return root!.querySelector('.center');
+        // A Montón, on the user's side: the middle of the table is the Chin button.
+        return root!.querySelector(`.pile[data-pile="${n.who === 0 ? 1 : 0}"]`);
     }
   }
 
@@ -357,6 +358,9 @@
   const box = (p: Place, origin: { x: number; y: number } = { x: 0, y: 0 }) =>
     `left:${p.x - origin.x}px;top:${p.y - origin.y}px;width:${p.w}px;height:${p.h}px`;
 
+  /** The count under a Mazo: a narrow one only has room for the number, its accessible name says the rest. */
+  const deckTag = (count: number, p: Place) => (p.w < 64 ? count : extra.deck(count));
+
   /** The card art, drawn at a whole multiple of its own size and then laid on the table. */
   function face(p: Lying) {
     const k = Math.max(1, Math.ceil(p.w / 72 - 0.2));
@@ -397,7 +401,7 @@
 
     <section aria-label={extra.rivalSeat(session.rival.name)}>
       <!-- Top strip: who the Rival is and their slots on the left, pause on the right. -->
-      <div class="tb-rival tb-hud">
+      <div class="tb-rival tb-hud" style:max-width={lay.wide ? `${foeArea.x - 16}px` : null}>
         <div class="tb-chip plate foe">
           <Portrait recipe={session.rival.avatar} size="sm" />
           <span class="tb-name">{session.rival.name}</span>
@@ -432,7 +436,7 @@
       </div>
       <div class="deck foedeck" style={box(lay.foeDeck)} role="img" aria-label={extra.rivalDeck(foe.deck.length)}>
         {#if foe.deck.length}<div class="mover"><div class="face face--pack" style={face(lay.foeDeck)}><Card back /></div></div>{/if}
-        <span class="tag tb-tag tb-count-tag">{extra.deck(foe.deck.length)}</span>
+        <span class="tag tb-tag tb-count-tag">{deckTag(foe.deck.length, lay.foeDeck)}</span>
       </div>
       {#if foe.shield || foeLocked || foeFogged}
         <div class="tb-status tb-status--foe" style="top:{foeArea.y}px;left:{foeArea.x + foeArea.w / 2}px">
@@ -509,9 +513,9 @@
         {:else}
           <span class="tb-gap"></span>
         {/if}
-        <span class="tag tb-tag tb-count-tag">{extra.deck(me.deck.length)}</span>
+        <span class="tag tb-tag tb-count-tag">{deckTag(me.deck.length, lay.myDeck)}</span>
       </button>
-      <div class="tb-seat" style:top={lay.wide ? null : `${lay.seat}px`}>
+      <div class="tb-seat" style:top={lay.wide ? null : `${lay.seat}px`} style:max-width={lay.wide ? `${myArea.x - 16}px` : null}>
         <div class="tb-chip plate mine">
           <Portrait recipe={app.settings.avatar} photo={app.photo} size="sm" />
           <span class="tb-name">{app.name}</span>
@@ -615,7 +619,8 @@
         {@const side = noticeSide(toast.who)}
         <div
           class="tb-pop tb-pop--{side}"
-          style="top:{lay.notice.y}px;width:{lay.notice.w}px"
+          class:tb-pop--band={lay.notice.band}
+          style="top:{toast.who === 0 ? lay.notice.near : lay.notice.far}px;{lay.notice.band ? 'max-width' : 'width'}:{lay.notice.w}px"
           aria-hidden="true"
           in:popup={{ side }}
           out:popup={{ side }}
@@ -633,7 +638,7 @@
     {#if view.phase === 'countdown' && session.running}
       {@const left = count(view.phaseUntil)}
       <div class="tb-veil"></div>
-      <div class="panel panel--chalk tb-count tb-over" role="status" aria-label="{extra.startsIn} {left}" style="top:{centre.y}px">
+      <div class="panel panel--chalk tb-count tb-over" role="status" aria-label="{extra.startsIn} {left}" style="top:{centre.y + centre.h / 2}px">
         <p class="t-body t-chalk">{extra.startsIn}</p>
         <p class="tb-bignum">{left}</p>
         <div class="tb-pips" aria-hidden="true">
@@ -656,12 +661,6 @@
         farY={plateBeside ? Math.max(foeArea.y - 10, 92) : foeArea.y + foeArea.h / 2}
         nearY={plateBeside ? Math.min(myArea.y + myArea.h + 12, safeH - 84) : myArea.y + myArea.h / 2}
         outside={plateBeside}
-        stampX={lay.wide || call!.p === 0 ? lay.chin.x + lay.chin.w / 2 : centre.x + centre.w / 2}
-        stampY={lay.wide
-          ? lay.chin.y + lay.chin.h / 2
-          : call!.p === 0
-            ? lay.chin.y + lay.chin.h / 2
-            : (foeArea.y + foeArea.h + centre.y) / 2}
         title={extra.chinBad}
         who={{ near: { recipe: app.settings.avatar, photo: app.photo }, far: { recipe: session.rival.avatar } }}
       />
@@ -691,6 +690,28 @@
     flex: 1 1 0;
     min-height: 0;
     overflow: hidden;
+  }
+  /* A laptop has the height for twice the art; the shell only goes there on a taller screen. */
+  @media (min-width: 900px) and (min-height: 640px) {
+    .tb {
+      --art: 2;
+    }
+    .tb-chip,
+    .tb-rpu {
+      --px: calc(1px * var(--art));
+    }
+    .tb-name {
+      padding-right: var(--s-6);
+      font-size: var(--fs-h2);
+    }
+    .tb-cap {
+      min-width: 32px;
+      height: 32px;
+    }
+    .tb-st,
+    .tb-cap {
+      font-size: var(--fs-lead);
+    }
   }
   .tb-safe {
     position: absolute;
@@ -727,14 +748,14 @@
     filter: brightness(0.8) drop-shadow(6px 8px 0 var(--c-shadow));
   }
   .tb-prop--left {
-    left: 4%;
+    left: 2%;
     top: 40%;
     width: calc(20px * 6);
     height: calc(20px * 6);
   }
   .tb-prop--right {
-    right: 4%;
-    top: 7%;
+    right: 2%;
+    top: 16%;
     width: calc(28px * 5);
     height: calc(24px * 5);
   }
@@ -747,6 +768,12 @@
       var(--pix-outline),
       inset 0 var(--px) 0 0 rgba(255, 255, 255, 0.14),
       var(--s-3) var(--s-3) 0 0 var(--c-shadow);
+  }
+
+  .tb:not(.tb--wide) .tb-tag {
+    min-height: 20px;
+    padding: 0 var(--s-4);
+    font-size: 1rem;
   }
 
   /* --- who is who: a small chip, out of the play area --- */
@@ -787,7 +814,6 @@
   .tb--wide .tb-rival {
     flex-direction: column;
     align-items: flex-start;
-    max-width: calc(50% - 160px);
   }
   .tb-rpu {
     flex: none;
@@ -934,7 +960,7 @@
   .tb-pile::after {
     content: '';
     position: absolute;
-    inset: -10px;
+    inset: -8px;
   }
   .tb-pile.armed {
     cursor: pointer;
@@ -998,7 +1024,6 @@
     bottom: var(--s-8);
     flex-direction: column;
     flex-wrap: nowrap;
-    max-width: calc(50% - 170px);
   }
   .tb-seat > * {
     pointer-events: auto;
@@ -1141,6 +1166,20 @@
       inset 0 3px 0 0 var(--c-warn),
       inset 0 -3px 0 0 var(--c-warn);
   }
+  /* On a phone there is no room beside the Montones: a low strip in the band between two rows. */
+  .tb-pop--band {
+    flex-direction: row;
+    gap: var(--s-8);
+    padding: var(--s-4) var(--s-12);
+    text-align: start;
+  }
+  .tb-pop--band b {
+    font-size: var(--fs-body);
+    text-wrap: nowrap;
+  }
+  .tb-pop--band .tb-pop__blocked {
+    display: block;
+  }
   .tb-pop__text {
     display: flex;
     flex-direction: column;
@@ -1184,7 +1223,7 @@
   }
   .tb-count {
     width: 224px;
-    translate: -50% -30px;
+    translate: -50% -50%;
     text-align: center;
     padding: var(--s-8) var(--s-16) var(--s-12);
   }
