@@ -1,47 +1,40 @@
 <!--
-  Customization (design/pixel/customize.html): the wall with the title and the back bar, and on the counter the
-  avatar builder (src/ui/Customize.svelte) with the way back under it. The builder is longer than the canvas, so
-  it scrolls inside the scene's body (LongScene); the page never does.
+  Customization: the name and the portrait of the person playing (src/ui/Customize.svelte) on the plain background.
+  Everything fits a phone without scrolling; the title gives up its line on short phones.
 
   Props
     onback  go back to Options.
 -->
 <script lang="ts">
   import { i18n } from '../../lib/i18n.svelte';
-  import Btn from '../Btn.svelte';
   import Customize from '../Customize.svelte';
-  import LongScene from '../scene/LongScene.svelte';
-  import Wall, { WALL } from './options/Wall.svelte';
+  import Shell from '../scene/Shell.svelte';
 
   let { onback }: { onback: () => void } = $props();
 
   const t = $derived(i18n.t);
 </script>
 
-<LongScene room={WALL.room} roomWide={WALL.roomWide} label={t.customize}>
-  {#snippet wall()}
-    <Wall title={t.customize} />
-  {/snippet}
-
+<Shell label={t.customize} {onback} width="wide">
+  <h1 class="custom__title">{t.customize}</h1>
   <Customize />
-  <div class="custom__back">
-    <Btn onclick={onback}>{t.back}</Btn>
-  </div>
-</LongScene>
+</Shell>
 
 <style>
-  .custom__back {
-    flex: none;
-    display: flex;
-    justify-content: center;
-    padding-bottom: var(--s-8);
+  .custom__title {
+    margin: 0;
+    text-align: center;
+    font: 400 var(--fs-h1) / var(--lh-h1) var(--font-display);
+    color: var(--c-text-strong);
   }
-  .custom__back :global(.btn) {
-    padding-inline: var(--s-16);
-  }
-  @media (orientation: landscape) {
-    .custom__back {
-      justify-content: flex-start;
+  @media (max-height: 759px) {
+    .custom__title {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
   }
 </style>
