@@ -97,8 +97,6 @@
 
   const NAME_MAX = 16;
   const id = $props.id();
-  /** With the text size Grande the preview stops following the scroll: it would cover most of the body. */
-  const grande = $derived(app.settings.look.text > 0);
 
   // ---- name: typed into a draft, saved on leaving the field ----
   let draft = $state(app.settings.name);
@@ -225,7 +223,7 @@
   }
 </script>
 
-<div class="cz" class:cz--grande={grande}>
+<div class="cz">
   <aside class="cz__side" aria-label={extra.preview}>
     <div class="preview">
       <Portrait recipe={app.settings.avatar} photo={app.photo} title={app.name} size="hero" />
@@ -305,7 +303,7 @@
                   onclick={() => choose(row.part, tile.value)}
                 >
                   <span class="tile__art">
-                    {#if tile.art}{@html tile.art}{:else}<span class="tile__none ts-keep">{tile.name}</span>{/if}
+                    {#if tile.art}{@html tile.art}{:else}<span class="tile__none">{tile.name}</span>{/if}
                   </span>
                   <Icon name="i-ok" class="tile__ok" />
                 </button>
@@ -360,9 +358,6 @@
     top: 0;
     z-index: 5;
     margin-inline: calc(var(--px) * -12);
-  }
-  .cz--grande .cz__side {
-    position: static;
   }
   .preview {
     box-sizing: border-box;

@@ -1,4 +1,6 @@
 /**
+ * LEGACY: only the screens still on Frame.svelte use this; new screens use the fluid Shell.svelte (docs/adr/0005).
+ *
  * THE FIT RULE: how the fixed art canvas meets any viewport. Every screen uses it through `Frame.svelte`;
  * nothing else in the app decides a size from the viewport.
  *

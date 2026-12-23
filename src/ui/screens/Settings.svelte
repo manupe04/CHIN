@@ -1,5 +1,5 @@
 <!--
-  Settings (design/pixel/settings.html): volume, language, text size, not relying on colour (with a before and
+  Settings (design/pixel/settings.html): volume, language, not relying on colour (with a before and
   after) and clearing the history, on one wood panel over the counter. Every change applies and is saved at once.
   The form is longer than the canvas, so it scrolls inside the scene's body (LongScene).
 
@@ -34,8 +34,6 @@
   const MISSING = {
     es: {
       volume: 'Volumen',
-      textSize: 'Tamaño del texto',
-      textSizeHint: 'Grande agranda los textos y los botones. Las cartas no cambian de tamaño.',
       demoIntro: 'Así se ve:',
       demoNow: 'Ahora',
       demoOn: 'Con la opción',
@@ -48,8 +46,6 @@
     },
     en: {
       volume: 'Volume',
-      textSize: 'Text size',
-      textSizeHint: 'Large makes the text and the buttons bigger. The cards keep their size.',
       demoIntro: 'This is how it looks:',
       demoNow: 'Now',
       demoOn: 'With the option',
@@ -64,8 +60,6 @@
   const extra = $derived(MISSING[i18n.lang]);
 
   const look = $derived(app.settings.look);
-  /** The saved size has three steps; the screen offers Normal and Grande, and anything above Normal is Grande. */
-  const grande = $derived(look.text > 0);
   let cleared = $state(false);
 
   const id = $props.id();
@@ -74,10 +68,6 @@
 
   function setLang(lang: 'es' | 'en') {
     app.settings.lang = lang;
-    app.save();
-  }
-  function setGrande(on: boolean) {
-    app.settings.look.text = on ? 1 : 0;
     app.save();
   }
   function toggleNoColor() {
@@ -123,18 +113,6 @@
           onchange={setLang}
         />
       </Group>
-      <Group label={extra.textSize} id="{id}-size" hint={extra.textSizeHint}>
-        <Seg
-          full
-          labelledby="{id}-size"
-          options={[
-            { value: false, label: t.sizes[0] },
-            { value: true, label: t.sizes[1] },
-          ]}
-          value={grande}
-          onchange={setGrande}
-        />
-      </Group>
     </div>
     <div class="sets__col">
       <Group label={t.noColor} id="{id}-col">
@@ -151,7 +129,7 @@
           <span class="switch__text">{look.noColor ? t.on : t.off}</span>
         </button>
         <p class="sets__hint" id="{id}-col-hint">{t.noColorHint} {extra.demoIntro}</p>
-        <div class="demo ts-keep">
+        <div class="demo">
           <figure class="demo__cell">
             <figcaption>{extra.demoNow}</figcaption>
             <div class="demo__row">
@@ -351,8 +329,7 @@
     min-width: calc(var(--px) * 24);
   }
 
-  /* Before and after: a playable card and an attack power up, as they are and with the option on. The cells
-     keep the Normal text size: two of them share the width of a phone. */
+  /* Before and after: a playable card and an attack power up, as they are and with the option on. */
   .demo {
     display: grid;
     grid-template-columns: 1fr 1fr;

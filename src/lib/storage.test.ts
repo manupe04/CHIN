@@ -62,23 +62,32 @@ describe('saved settings', () => {
     expect(loadSettings().options).toEqual({ powerUps: true, refill: 'auto', decks: 1 });
   });
 
-  it('without a saved look, text is normal and colour is relied on', () => {
+  it('without a saved look, colour is relied on', () => {
     stored({ name: 'Ana' });
-    expect(loadSettings().look).toEqual({ text: 0, noColor: false });
+    expect(loadSettings().look).toEqual({ noColor: false });
   });
 
-  it('a broken look is fixed field by field and keeps what is valid', () => {
-    stored({ look: { text: 9, num: 2, noColor: true } });
-    expect(loadSettings().look).toEqual({ text: 0, noColor: true });
-    stored({ look: { text: 1, noColor: 'sí' } });
-    expect(loadSettings().look).toEqual({ text: 1, noColor: false });
+  it('a broken look is fixed field by field', () => {
+    stored({ look: { num: 2, noColor: 'sí' } });
+    expect(loadSettings().look).toEqual({ noColor: false });
+  });
+
+  it('a saved text size is ignored without error, and is gone the next time it is saved', () => {
+    for (const text of [0, 1, 2, 9, 'large']) {
+      const { data } = stored({ name: 'Ana', look: { text, noColor: true } });
+      const s = loadSettings();
+      expect(s.look, String(text)).toEqual({ noColor: true });
+      expect(s.name).toBe('Ana');
+      saveSettings(s);
+      expect(JSON.parse(data.get('chin-grand-hotel:settings')!).look).toEqual({ noColor: true });
+    }
   });
 
   it('a saved theme and felt are ignored without error, and the rest of the look survives', () => {
     stored(OLD_SAVE);
-    expect(loadSettings().look).toEqual({ text: 2, noColor: true });
+    expect(loadSettings().look).toEqual({ noColor: true });
     stored({ look: { theme: 'fucsia', felt: 42 } });
-    expect(loadSettings().look).toEqual({ text: 0, noColor: false });
+    expect(loadSettings().look).toEqual({ noColor: false });
   });
 
   it('a saved avatar from the art deco version is migrated by meaning, not replaced by a random one', () => {
@@ -118,7 +127,7 @@ describe('saved settings', () => {
     const s = loadSettings();
     expect(s.avatar).toEqual(PARROQUIANO);
     expect(s.name).toBe('');
-    expect(s.look).toEqual({ text: 0, noColor: false });
+    expect(s.look).toEqual({ noColor: false });
     expect(s.volume).toBe(0.7);
     expect(s.tutorialSeen).toBe(false);
   });

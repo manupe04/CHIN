@@ -1,5 +1,8 @@
 <!--
-  Frame: the root of every pixel screen, and the only place where the art canvas meets the viewport.
+  LEGACY: the fixed scaled canvas, kept for the screens not yet on Shell.svelte (docs/adr/0005). Nothing new may
+  use it. It goes away, with fit.ts, Scene.svelte and LongScene.svelte, when the last screen moves.
+
+  Frame: the root of every legacy pixel screen, and the only place where the art canvas meets the viewport.
 
   THE FIT RULE (one rule, every screen; the arithmetic and its tests are in fit.ts):
     1. The art lives on a fixed canvas in art pixels (ap): 390 x 844 in portrait, 720 x 450 in landscape.

@@ -3,7 +3,7 @@
  * Nothing new may use it. Delete this file, and its import in app.css, when the last screen is on the pixel look.
  *
  * What is legacy: the viewport unit --u, the 160 x 90 grid --sw / --sh, --gold, --gold-dim, --cream, --green,
- * --red, --display, --num, --text, --spring, --bg1..3, --on-bg*, --title-*, --line, --weave, --ts, --edge, and
+ * --red, --display, --num, --text, --spring, --bg1..3, --on-bg*, --title-*, --line, --weave, --edge, and
  * the classes .display, .silver, .goldtext, .creamtext, .panel (old skin), kbd / .keycap.
  *
  * How it stays out of the way: every rule that names a class the pixel look also has (.panel) is limited to
@@ -37,7 +37,6 @@
   --title-b: #9c9c9c;
   --line: #aa9762;
   --weave: rgba(255, 255, 255, 0.018);
-  --ts: 1;
   /* Table margin: what floats over it (pause, Mozo, notices) rests here, inside the rounded corners. */
   --edge: calc(var(--u) * 5);
 }
@@ -58,7 +57,7 @@
 body {
   color: var(--on-bg);
   font-family: var(--text);
-  font-size: calc(var(--u) * 2.4 * var(--ts));
+  font-size: calc(var(--u) * 2.4);
 }
 button {
   font: inherit;

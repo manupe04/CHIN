@@ -3,7 +3,7 @@ import { mount } from 'svelte';
 import App from './ui/App.svelte';
 import { installFit } from './ui/scene/fit';
 
-// The fit rule sets the art pixel density before the first paint (see src/ui/scene/fit.ts).
+// Legacy screens only: the fit rule sets the art pixel density before the first paint (see src/ui/scene/fit.ts).
 installFit();
 
 const target = document.getElementById('app')!;

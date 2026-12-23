@@ -5,7 +5,8 @@
  *
  * DENSITY RULE: the screen is one canvas of art pixels. One art pixel (ap) = --px = --n CSS px, and --n is the
  * same integer for chrome, text and cards. Write every size as calc(var(--px) * k) or with --s-*.
- * --n and --fit are set on <html> by src/ui/scene/fit.ts (the fit rule); the values below are the fallback.
+ * --n and --fit are set on <html> by src/ui/scene/fit.ts for the LEGACY canvas screens; the fluid screens
+ * (section 4b) do not use them.
  *
  * Differences from the mockup file, all forced by the fit rule or by the old look still being around:
  *   - --n comes from the fit rule, not from a 900 px breakpoint. Wide layout = @media (orientation: landscape).
@@ -29,10 +30,16 @@
   font-display: block;
 }
 
-/* 2. Density and spacing. */
+/* The legacy fit rule (ui/scene/fit.ts) overrides these two on <html>. */
 :root {
-  --n: 1; /* CSS px per art pixel. Integers only; set by the fit rule. */
-  --fit: 1; /* uniform scale of the scene frame, 1 or less; set by the fit rule. */
+  --n: 1; /* CSS px per art pixel of the legacy canvas. Integers only. */
+  --fit: 1; /* uniform scale of the legacy frame, 1 or less. */
+}
+
+/* 2. Density and spacing. `.shell` (the fluid screen, ui/scene/Shell.svelte) declares them again so that they
+ *    are computed from its own --n, not from the one the legacy fit rule leaves on <html>. */
+:root,
+.shell {
   --px: calc(1px * var(--n)); /* one art pixel */
   --s-1: calc(var(--px) * 1);
   --s-2: calc(var(--px) * 2);
@@ -85,8 +92,8 @@
   --slate-900: #15221c;
   --slate-800: #1d2e26;
   --slate-700: #284036;
-  --chalk: #e8e4d2;
-  --chalk-dim: #b7c2b0;
+  --chalk: #f6f3e6;
+  --chalk-dim: #d5ddce;
   /* functional hues, same hexes as the card palette */
   --red-100: #ff9d8a;
   --red-500: #e23b34;
@@ -117,9 +124,9 @@
   --c-line: var(--ink-0); /* outlines */
   --c-shadow: var(--ink-0); /* hard drop shadows */
   /* text */
-  --c-text: var(--bone-200); /* 13.4:1 on wall-800 */
+  --c-text: var(--bone-100); /* 15.5:1 on wall-800, 8.4:1 on wood-700 */
   --c-text-strong: var(--bone-100);
-  --c-text-muted: var(--bone-400); /* 8.1:1 on wall-800, 4.4:1 on wood: use only on wall or sunk */
+  --c-text-muted: var(--bone-200); /* 13.4:1 on wall-800, 7.2:1 on wood-700 */
   --c-text-on-light: var(--ink);
   --c-chalk: var(--chalk);
   /* accents by function */
@@ -150,6 +157,51 @@
   --skin-ebony: #5a301a;
   --skin-ebony-lo: #3a1d0e;
   --hair-ginger: #c4551f;
+}
+
+/* 4b. The fluid screen. Nothing is scaled: --n stays 1, so 1 --px is 1 CSS px and the pixel.css classes keep real
+ *     sizes. Type is in rem. Only art grows, by the whole factor --art. */
+.shell {
+  --n: 1;
+  --fit: 1;
+  --art: 1; /* integer factor for images: width = native width * --art */
+  --card-w: calc(72px * var(--art));
+  --card-h: calc(100px * var(--art));
+  --h-ctl: 48px; /* never under 44 */
+  --h-ctl-lg: 56px;
+
+  --fs-small: 1.125rem; /* captions, hints */
+  --fs-body: 1.25rem; /* paragraphs */
+  --fs-lead: 1.5rem;
+  --fs-h2: 1.5rem; /* buttons, labels, panel titles */
+  --fs-h1: 2.3333rem; /* screen heading: Jersey 10 at 2U */
+  --fs-display: 3.5rem; /* 3U */
+  --fs-title: 3.5rem; /* game title sign */
+  --fs-btn-lg: 2rem; /* the label of a size="lg" button */
+  --lh-small: 1.35;
+  --lh-body: 1.4;
+  --lh-lead: 1.3;
+  --lh-h2: 1.1;
+  --lh-h1: 1.05;
+  --lh-display: 1;
+  --lh-title: 1;
+
+  --content-narrow: 30rem; /* one column: forms, menus, text */
+  --content-wide: 64rem; /* grids and side by side layouts */
+  --gutter: 1rem;
+
+  /* backgrounds */
+  --c-plain-bg: var(--wall-800);
+  --c-plain-dot: var(--wall-700);
+  --c-dim: rgba(12, 6, 4, 0.78); /* the edges of a background, away from the content */
+  --c-glow: rgba(255, 196, 112, 0.16); /* lamp light */
+}
+@media (min-width: 900px) and (min-height: 880px) {
+  .shell {
+    --art: 2;
+    --fs-title: 4.6667rem; /* 4U */
+    --gutter: 1.5rem;
+  }
 }
 
 /* 4. Type. Allowed sizes only: display = Jersey 10 at 1U..4U (U = 18.667 px x N, its native pixel grid),

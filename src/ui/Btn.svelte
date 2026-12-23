@@ -166,7 +166,7 @@
   }
   .btn--lg {
     min-height: var(--h-ctl-lg);
-    font-size: var(--fs-h1);
+    font-size: var(--fs-btn-lg, var(--fs-h1));
     line-height: var(--lh-h1);
     padding: 0 var(--s-32);
   }

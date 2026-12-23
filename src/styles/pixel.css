@@ -6,6 +6,8 @@
  *     mean the old thing out there);
  *   - specificity stays what the mockups have (one class), so a screen's own scoped class always wins.
  *
+ * `.px` is put on the root by both screen shells: ui/scene/Shell.svelte (fluid) and Frame.svelte (legacy).
+ *
  * Inside `.px` the box model is the browser default (content-box), like the mockup pages, so sizes copied from a
  * mockup measure the same. Add `box-sizing: border-box` where the mockup does.
  *
@@ -129,11 +131,10 @@
       inset 0 calc(var(--px) * 7) 0 0 var(--wood-900);
   }
 
-  /* 8. Panels. .panel = wood plank. .panel--chalk = chalkboard in a wood frame. .panel__title = gold plaque title. */
+  /* 8. Panels. .panel = plain wood (no lines behind text). .panel--chalk = chalkboard in a wood frame. .panel__title = gold plaque title. */
   .panel {
     position: relative; box-sizing: border-box; padding: var(--s-16); color: var(--c-text);
     background-color: var(--wood-700);
-    background-image: repeating-linear-gradient(0deg, transparent 0 calc(var(--px) * 11), rgba(26, 16, 12, 0.28) 0 calc(var(--px) * 12));
     --ol-c: var(--c-line);
     box-shadow: var(--pix-outline),
       inset 0 var(--px) 0 0 var(--wood-500), inset var(--px) 0 0 0 var(--wood-500),
@@ -141,7 +142,7 @@
       calc(var(--px) * 4) calc(var(--px) * 4) 0 0 var(--c-shadow);
   }
   .panel--chalk {
-    color: var(--chalk); background-color: var(--slate-800); background-image: none;
+    color: var(--chalk); background-color: var(--slate-800);
     border: calc(var(--px) * 3) solid var(--wood-500);
     box-shadow: var(--pix-outline),
       inset 0 0 0 var(--px) var(--ink-0), inset 0 calc(var(--px) * 4) 0 0 rgba(0, 0, 0, 0.25),

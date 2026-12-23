@@ -5,13 +5,9 @@
   Props
     go          navigate to another screen.
     ontutorial  open the tutorial (the router resets its end state first).
-
-  With the text size Grande the names on the board, what the Mozo says and Volver grow; the lines under each
-  name keep their size, because the board has no room for them on the fixed canvas.
 -->
 <script lang="ts">
   import mozoLarge from '../../assets/pixel/avatars/mozo-large.svg';
-  import { app } from '../../game/session.svelte';
   import { i18n } from '../../lib/i18n.svelte';
   import { sfx } from '../../lib/sound';
   import Btn from '../Btn.svelte';
@@ -28,7 +24,7 @@
   const MISSING = {
     es: {
       customizeDesc: 'Nombre y Avatar',
-      settingsDesc: 'Sonido y texto',
+      settingsDesc: 'Sonido e idioma',
       rulesDesc: 'Cómo se juega',
       tutorialDesc: 'Con el Mozo',
       mozoAlt: 'El Mozo, con delantal y bandeja',
@@ -38,7 +34,7 @@
     },
     en: {
       customizeDesc: 'Name and Avatar',
-      settingsDesc: 'Sound and text',
+      settingsDesc: 'Sound and language',
       rulesDesc: 'How to play',
       tutorialDesc: 'With the Mozo',
       mozoAlt: 'The Mozo, with his apron and tray',
@@ -57,12 +53,11 @@
     { name: t.tutorial, desc: extra.tutorialDesc, open: ontutorial },
   ]);
 
-  const grande = $derived(app.settings.look.text > 0);
   const id = $props.id();
 </script>
 
 <Scene label={t.options}>
-  <nav class="opt__board panel panel--chalk at" class:opt--grande={grande} aria-labelledby="{id}-title">
+  <nav class="opt__board panel panel--chalk at" aria-labelledby="{id}-title">
     <h1 class="opt__title t-h1" id="{id}-title">{t.options}</h1>
     <hr class="opt__rule filete" />
     <ul class="opt__list">
@@ -77,7 +72,7 @@
             }}
           >
             <span class="opt__name">{row.name}</span>
-            <span class="opt__desc ts-keep">{row.desc}</span>
+            <span class="opt__desc">{row.desc}</span>
             <Icon name="i-chevron" class="opt__go" />
           </button>
         </li>
@@ -85,16 +80,16 @@
     </ul>
   </nav>
 
-  <div class="opt__mozo at" class:opt--grande={grande}>
+  <div class="opt__mozo at">
     <span class="avatar-frame avatar-frame--xl">
       <span class="avatar-frame__art"><img src={mozoLarge} alt={extra.mozoAlt} /></span>
     </span>
   </div>
-  <Say class="opt__say at {grande ? 'opt--grande' : ''}">
-    <p><span class="sr-only">{extra.mozoSays} </span>{extra.mozoAsk}<span class="opt__hint ts-keep">{extra.mozoHint}</span></p>
+  <Say class="opt__say at">
+    <p><span class="sr-only">{extra.mozoSays} </span>{extra.mozoAsk}<span class="opt__hint">{extra.mozoHint}</span></p>
   </Say>
 
-  <div class="opt__back at" class:opt--grande={grande}>
+  <div class="opt__back at">
     <Btn block onclick={() => go('home')}>{t.back}</Btn>
   </div>
 </Scene>
@@ -243,8 +238,6 @@
   .opt__back :global(.btn) {
     margin: 0;
   }
-  /* Grande, portrait: nothing moves. The rows are 16 ap taller each, so the board ends at 472 and still clears
-     the Mozo at 500; what he says wraps inside its board and Volver is 72 ap tall, above the front edge at 800. */
 
   @media (orientation: landscape) {
     /* Landscape canvas 720 x 450: the board is a two-column menu over the bar, the Mozo at the far table edge. */
@@ -281,26 +274,6 @@
       --x: 270;
       --y: 360;
       width: calc(var(--px) * 180);
-    }
-    /* Grande, landscape: the names are twice as wide, so the board widens to keep its two columns. It is also
-       taller (it ends at 264) and pushes the Mozo down 22 ap, which leaves no row for Volver under him: Volver
-       moves to his right, next to what he says, and that line keeps its size. */
-    .opt__board.opt--grande {
-      --x: 100;
-      width: calc(var(--px) * 520);
-    }
-    .opt__mozo.opt--grande {
-      --y: 270;
-    }
-    :global(.opt__say.opt--grande) {
-      --y: 290;
-      --fs-h2: var(--type-u);
-      --lh-h2: calc(var(--px) * 24);
-    }
-    .opt__back.opt--grande {
-      --x: 476;
-      --y: 300;
-      width: calc(var(--px) * 140);
     }
   }
 </style>
