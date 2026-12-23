@@ -147,6 +147,20 @@ describe('saved settings', () => {
     expect(loadSettings().avatar.skin).toBeLessThan(6);
   });
 
+  it('an avatar saved before the face piece loads as it was, and loading writes nothing', () => {
+    const before = { skin: 1, hair: 'largo', hairColor: 3, hat: 'gorro', extra: 'anteojos', bg: 2 };
+    const { writes } = stored({ avatar: before });
+    expect(loadSettings().avatar).toEqual(before);
+    expect(writes).toEqual([]);
+  });
+
+  it('a chosen face survives saving and loading', () => {
+    store();
+    const s = loadSettings();
+    saveSettings({ ...s, avatar: { ...s.avatar, face: 'femenino' } });
+    expect(loadSettings().avatar.face).toBe('femenino');
+  });
+
   it('a saved avatar that is already in the new shape is not touched', () => {
     const mine = randomAvatar('mine');
     stored({ avatar: mine });

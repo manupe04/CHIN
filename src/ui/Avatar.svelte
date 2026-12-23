@@ -1,11 +1,12 @@
 <script lang="ts">
   import { avatarSvg, type Portrait } from '../avatar/avatar';
-  import { PORTRAIT_SIDE } from '../lib/photo';
+  import { PHOTO_ART_SIDE, PHOTO_SIDE, photoGrid, pixelatePhoto } from '../lib/photo';
 
   /**
-   * The 32 x 32 pixel portrait, without a frame. With `photo` that picture is shown instead, reduced to the
-   * same 32 x 32 grid. Without `scale` it fills the width of its container, which should then be a whole
-   * multiple of 32 art pixels; with `scale` it sizes itself to that many screen pixels per art pixel.
+   * The pixel portrait, without a frame. A built Avatar is a 32 x 32 drawing. With `photo` that picture is shown
+   * instead, pixelated to 64 x 64 (32 x 32 in a box that cannot hold 64 a whole number of times). Without `scale`
+   * it fills the width of its container, which should then be a whole multiple of 32 art pixels; with `scale` it
+   * sizes itself to that many screen pixels per art pixel of the 32 grid.
    */
   let {
     recipe,
@@ -15,20 +16,28 @@
   }: { recipe: Portrait; title?: string; photo?: string | null; scale?: 1 | 2 | 3 | 4 } = $props();
 
   let canvas: HTMLCanvasElement | undefined = $state();
+  let box = $state(0);
+  const grid = $derived(photoGrid(box));
 
-  // The stored picture keeps its full size; only what is drawn here is reduced, so nothing is lost.
+  // The stored picture keeps its full size; only what is drawn here is pixelated, so nothing is lost.
   $effect(() => {
     const target = canvas;
     const source = photo;
+    const n = grid;
     if (!target || !source) return;
     let current = true;
     const img = new Image();
     img.onload = () => {
-      const ctx = target.getContext('2d');
       const side = Math.min(img.naturalWidth, img.naturalHeight);
-      if (!current || !ctx || !side) return;
-      ctx.clearRect(0, 0, PORTRAIT_SIDE, PORTRAIT_SIDE);
-      ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, PORTRAIT_SIDE, PORTRAIT_SIDE);
+      const full = Math.min(side, PHOTO_SIDE);
+      const work = document.createElement('canvas');
+      work.width = work.height = full;
+      const read = work.getContext('2d', { willReadFrequently: true });
+      if (!current || !read || !full) return;
+      read.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, full, full);
+      const pixels = pixelatePhoto(read.getImageData(0, 0, full, full), n);
+      target.width = target.height = n;
+      target.getContext('2d')?.putImageData(new ImageData(pixels, n, n), 0, 0);
     };
     img.src = source;
     return () => {
@@ -44,11 +53,12 @@
     class:fixed={scale !== undefined}
     style:--scale={scale}
     style:background-image="url({photo})"
-    width={PORTRAIT_SIDE}
-    height={PORTRAIT_SIDE}
+    width={PHOTO_ART_SIDE}
+    height={PHOTO_ART_SIDE}
     role={title ? 'img' : undefined}
     aria-label={title || undefined}
     aria-hidden={title ? undefined : 'true'}
+    bind:clientWidth={box}
     bind:this={canvas}
   ></canvas>
 {:else}
