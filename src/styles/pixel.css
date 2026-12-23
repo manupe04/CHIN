@@ -1,18 +1,13 @@
 /*
  * CHIN CHIN pixel components: the class vocabulary of the mockups (design/pixel/tokens.css sections 4-19, plus
- * the page-local blocks DESIGN.md lists as shared), usable ONLY inside a scene. `Frame.svelte` puts `.px` on its
- * root, and every rule here is nested in `:where(.px)`, so:
- *   - a screen that is still on the old look is never touched by these classes (.panel, .seg, .toast, .stack and friends
- *     mean the old thing out there);
- *   - specificity stays what the mockups have (one class), so a screen's own scoped class always wins.
- *
- * `.px` is put on the root by both screen shells: ui/scene/Shell.svelte (fluid) and Frame.svelte (legacy).
+ * the page-local blocks DESIGN.md lists as shared), usable only inside a shell. ui/scene/Shell.svelte puts `.px`
+ * on its root, and every rule here is nested in `:where(.px)`, so specificity stays at one class and a screen's
+ * own scoped class always wins.
  *
  * Inside `.px` the box model is the browser default (content-box), like the mockup pages, so sizes copied from a
  * mockup measure the same. Add `box-sizing: border-box` where the mockup does.
  *
- * Not here on purpose: the button (Btn.svelte, it also has to work on old screens), the scene itself
- * (Frame.svelte, Scene.svelte, LongScene.svelte) and anything a single screen owns.
+ * Not here on purpose: the button (Btn.svelte) and anything a single screen owns.
  */
 
 @media (prefers-reduced-motion: reduce) {
@@ -21,12 +16,6 @@
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
-  }
-}
-@keyframes px-toast-in {
-  from {
-    transform: translateY(calc(var(--px) * 24));
-    opacity: 0;
   }
 }
 
@@ -117,6 +106,23 @@
   /* Small inline icon (identical in customize, options and settings). */
   .ico { display: block; shape-rendering: crispEdges; flex: none; width: calc(var(--px) * 16); height: calc(var(--px) * 12); }
   .ico--sq { height: calc(var(--px) * 16); }
+
+  /* Keycap of a key hint (Table and PauseMenu add the rest). --cap-u is the unit these sizes were drawn in. */
+  kbd {
+    --cap-u: min(100vw / 160, 100dvh / 90);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border: calc(var(--cap-u) * 0.15) solid #aa9762;
+    padding: calc(var(--cap-u) * 0.5) calc(var(--cap-u) * 0.8) calc(var(--cap-u) * 0.45) calc(var(--cap-u) * 0.9);
+    min-width: calc(var(--cap-u) * 3);
+    text-align: center;
+    white-space: nowrap;
+  }
+  @media (orientation: portrait) {
+    kbd {
+      --cap-u: min(100vw / 90, 100dvh / 150);
+    }
+  }
 
   /* 6. Table top: a flat wood surface with plank seams (hard-stop stripes only). */
   .tabletop {
@@ -232,7 +238,7 @@
   /* 13 + 17. Power up frame: not here. PowerIcon.svelte draws the whole thing (frame, kind mark, badge, states). */
 
   /* 14. Toast: .toast + --ok | --warn | --error | --info. Icon + a word in the copy + a side bar.
-   *     .toast--float pins it to the bottom of the scene frame (absolute: `fixed` would ignore the frame's scale). */
+   */
   .toast {
     --tc: var(--c-info); display: flex; align-items: center; gap: var(--s-12); box-sizing: border-box; padding: var(--s-8) var(--s-12) var(--s-8) var(--s-8);
     min-height: calc(var(--px) * 40); background: var(--wall-900); color: var(--c-text-strong); font: 400 var(--fs-body) / var(--lh-body) var(--font-text);
@@ -242,11 +248,6 @@
   .toast--ok { --tc: var(--c-ok); } .toast--warn { --tc: var(--c-warn); } .toast--error { --tc: var(--c-danger); } .toast--info { --tc: var(--c-info); }
   .toast__icon { color: var(--tc); }
   .toast__title { font: 400 var(--fs-h2) / var(--lh-h2) var(--font-display); color: var(--tc); margin: 0 var(--s-4) 0 0; }
-  .toast--float { position: absolute; left: 0; right: 0; bottom: var(--s-24); margin-inline: auto; width: max-content; z-index: 20; max-width: calc(var(--px) * (var(--sw) - 32)); }
-  @media (prefers-reduced-motion: no-preference) {
-    .toast--float { animation: px-toast-in 240ms steps(4) both; }
-  }
-
   /* 15. Misc. .filete = painted-sign divider (red + gold lines, ink between). .stack/.cluster = layout helpers. */
   .filete { height: calc(var(--px) * 8); border: 0; margin: 0;
     background:
@@ -267,7 +268,7 @@
    *   .sign--xl      display size (what options, customize, settings, rules and tutorial call plain .sign)
    *   .sign--title   the game title on Home
    * Tone: .sign--gold (gold letters), .sign--cold (a defeat: bone-200 on a blue extrusion). --ex overrides the extrusion colour.
-   * Place it like anything else on the wall: class="sign at at--c" with --y. Sign.svelte renders it. */
+   * Sign.svelte renders it. */
   .sign { margin-block: 0; z-index: 3; white-space: nowrap; text-align: center; font: 400 var(--fs-h1) / var(--lh-h1) var(--font-display); color: var(--bone-100);
     text-shadow:
       calc(var(--px) * -2) 0 0 var(--ink-0), calc(var(--px) * 2) 0 0 var(--ink-0), 0 calc(var(--px) * -2) 0 var(--ink-0), 0 calc(var(--px) * 2) 0 var(--ink-0),
@@ -279,10 +280,6 @@
   .sign--gold { color: var(--gold-500); }
   .sign--cold { --ex: var(--blue-900); color: var(--bone-200); }
 
-  /* 16. Placing things in the scene frame. Positions are art pixels from the frame's top-left: set --x and --y in your
-   *     own class, and override them under @media (orientation: landscape) for the wide canvas. Never position art with %. */
-  .at { position: absolute; z-index: 2; left: calc(var(--px) * var(--x, 0)); top: calc(var(--px) * var(--y, 0)); }
-  .at--c { left: 0; right: 0; margin-inline: auto; width: max-content; } /* centred in the frame (no transform, stays on the grid) */
   /* Upright card: frontal 72 x 100 art, hard ground shadow stepped on the grid, cast away from the lamp (right). */
   .stand { position: relative; display: block; flex: none; isolation: isolate; width: var(--card-w); height: var(--card-h); }
   .stand > img, .stand > svg { position: relative; display: block; width: 100%; height: 100%; image-rendering: pixelated; }
@@ -293,25 +290,6 @@
   .stand--peek { height: calc(var(--px) * 52); overflow: hidden; } /* far hand: top 52 ap of the card, as if held behind the table edge */
   .stand--peek::after { display: none; }
   .stand--peek > img, .stand--peek > svg { height: var(--card-h); }
-
-  /* Stage layout (gameplay, inside <Scene stage>). --yf, --hud-y, --mid-y and --near-y come from Scene.svelte.
-   *   .stage__hud   top strip: power up slots left, pause right (lamp stays visible between)
-   *   .stage__far   row sitting on the far table edge: Rival avatar, their hand (peeking), their Mazo
-   *   .stage__mid   the two Montones and the CHIN call button (below them in portrait, to the right in landscape)
-   *   .stage__near  your hand (fan of 4, 16 ap overlap) and your Mazo, resting near the front edge */
-  .stage__hud { position: absolute; z-index: 2; left: var(--s-8); right: var(--s-8); top: calc(var(--px) * var(--hud-y)); display: flex; align-items: flex-start; justify-content: space-between; }
-  .stage__far { position: absolute; z-index: 2; left: 0; right: 0; top: calc(var(--px) * (var(--yf) - 56)); height: calc(var(--px) * 56); display: flex; align-items: flex-end; justify-content: center; gap: var(--s-8); }
-  .stage__mid { position: absolute; z-index: 2; left: 0; right: 0; top: calc(var(--px) * var(--mid-y)); display: grid; justify-items: center; row-gap: calc(var(--px) * 40); }
-  .stage__piles { display: flex; gap: var(--s-16); }
-  .stage__near { position: absolute; z-index: 2; left: 0; right: 0; top: calc(var(--px) * var(--near-y)); display: flex; align-items: flex-start; justify-content: center; gap: var(--s-12); }
-  .stage__hand { display: flex; }
-  .stage__hand > * + * { margin-left: calc(var(--px) * -16); }
-  .stage__far .stage__hand > * + * { margin-left: calc(var(--px) * -48); }
-  @media (orientation: landscape) {
-    .stage__mid { grid-template-columns: 1fr auto 1fr; row-gap: 0; align-items: center; }
-    .stage__mid .stage__piles { grid-column: 2; }
-    .stage__mid .stage__call { grid-column: 3; justify-self: start; margin-left: var(--s-24); }
-  }
 
   /* 18. Avatar palette hooks for the 32 x 32 portraits: skin .sk0-.sk5, hair .hc0-.hc5, cloth .cl0-.cl5, backdrop
    *     .bg0-.bg5 set --skin / --hair / --cloth / --bg (+ -hi / -lo) and the art reads them. */

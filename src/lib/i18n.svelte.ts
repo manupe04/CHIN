@@ -7,12 +7,9 @@ const es = {
   play: 'Jugar',
   mainMenu: 'Menú principal',
   powerUps: 'Power ups',
-  searchPower: 'Buscar power up',
-  allKinds: 'Todos',
   kindLabel: 'Tipo de power up',
   kinds: { ataque: 'Ataque', defensa: 'Defensa', ventaja: 'Ventaja' },
   kindHelp: { ataque: 'Perjudica al Rival', defensa: 'Te protege', ventaja: 'Te ayuda a vos' },
-  noPowers: 'Ningún power up coincide. Probá con otra palabra o con otro tipo.',
   /* Power up catalogue (ui/screens/Powers.svelte). */
   catalog: {
     position: (n: number, total: number) => `${n} de ${total}`,
@@ -77,7 +74,6 @@ const es = {
       },
     } as Record<PowerId, { what: string; when: string; blocks: string; lasts: string; notCovers?: string }>,
   },
-  toList: 'Ver la lista',
   options: 'Opciones',
   settings: 'Ajustes',
   tutorial: 'Tutorial',
@@ -410,12 +406,9 @@ const en: Dict = {
   play: 'Play',
   mainMenu: 'Main menu',
   powerUps: 'Power ups',
-  searchPower: 'Search power ups',
-  allKinds: 'All',
   kindLabel: 'Power up type',
   kinds: { ataque: 'Attack', defensa: 'Defence', ventaja: 'Boost' },
   kindHelp: { ataque: 'Hurts the rival', defensa: 'Protects you', ventaja: 'Helps you' },
-  noPowers: 'No power up matches. Try another word or another type.',
   /* Power up catalogue (ui/screens/Powers.svelte). */
   catalog: {
     position: (n: number, total: number) => `${n} of ${total}`,
@@ -480,7 +473,6 @@ const en: Dict = {
       },
     } as Record<PowerId, { what: string; when: string; blocks: string; lasts: string; notCovers?: string }>,
   },
-  toList: 'See the list',
   options: 'Options',
   settings: 'Settings',
   tutorial: 'Tutorial',

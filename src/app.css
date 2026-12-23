@@ -1,10 +1,7 @@
 /*
  * Global styles, in this order:
  *   1. tokens.css  the pixel tokens (custom properties, fonts) and the page that never scrolls.
- *   2. legacy.css  the old look, for the screens that are not migrated yet. Goes away with the last of them.
- *   3. pixel.css   the pixel component classes, which only exist inside a scene (`.px`). It comes after legacy.css
- *                  so its resets win the ties.
+ *   2. pixel.css   the pixel component classes, which only exist inside a shell (`.px`).
  */
 @import './styles/tokens.css';
-@import './styles/legacy.css';
 @import './styles/pixel.css';
