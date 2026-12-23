@@ -281,6 +281,18 @@ const es = {
     repeat: 'Repetir el tutorial',
     afterNav: 'Después del tutorial',
   },
+  // The guide of a lesson (ui/Tutor.svelte).
+  tutor: {
+    exit: 'Salir',
+    move: (n: number, total: number) => `Paso ${n} de ${total}`,
+    done: '¡Listo!',
+    pick: 'Tocá esta carta',
+    placePile: 'Tirala acá',
+    placeStack: 'Juntala acá',
+    deck: 'Tocá tu Mazo',
+    chin: '¡Cantá Chin!',
+    power: (name: string) => `Tocá el ${name}`,
+  },
   rulesScreen: {
     heading: 'Las reglas',
     sectionsLabel: 'Secciones de las reglas',
@@ -667,6 +679,18 @@ const en: Dict = {
     optional: 'optional',
     repeat: 'Repeat the tutorial',
     afterNav: 'After the tutorial',
+  },
+  // The guide of a lesson (ui/Tutor.svelte).
+  tutor: {
+    exit: 'Leave',
+    move: (n: number, total: number) => `Step ${n} of ${total}`,
+    done: 'Done!',
+    pick: 'Tap this card',
+    placePile: 'Play it here',
+    placeStack: 'Stack it here',
+    deck: 'Tap your deck',
+    chin: 'Call Chin!',
+    power: (name: string) => `Tap the ${name}`,
   },
   rulesScreen: {
     heading: 'The rules',
