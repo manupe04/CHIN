@@ -24,7 +24,7 @@
 -->
 <script lang="ts">
   import type { TransitionConfig } from 'svelte/transition';
-  import { canStack, isChin, isJoker, neededValues, visibleTops } from '../engine/rules';
+  import { canStack, isJoker, neededValues, visibleTops } from '../engine/rules';
   import { POWER_KIND, TIMING, type Card as CardT, type PowerId } from '../engine/types';
   import { app, session } from '../game/session.svelte';
   import { i18n } from '../lib/i18n.svelte';
@@ -36,7 +36,10 @@
   import chopp from '../assets/pixel/scenery/props/chopp.svg';
   import ashtray from '../assets/pixel/scenery/props/cenicero.svg';
   import PauseMenu from './table/PauseMenu.svelte';
-  import { GLASS, PAUSE_ICON } from './table/art';
+  import { PAUSE_ICON } from './table/art';
+  import { CHIN_BEATS, chinLit, chinScene } from './table/chin';
+  import ChinButton from './table/ChinButton.svelte';
+  import ChinToast from './table/ChinToast.svelte';
   import { carry, fly, offset, place, snap } from './table/flight';
   import { actionFor, HAND_KEYS, keyLabel, noticeSide, POWER_KEYS } from './table/keys';
   import { faceMatrix, STACK, tableLayout, type Lying, type Place } from './table/layout';
@@ -75,19 +78,24 @@
   const send = (node: Element, params: { key: number }) => (still() ? NONE : carryOut(node, params));
   const receive = (node: Element, params: { key: number; delay?: number }) => (still() ? NONE : carryIn(node, params));
 
-  /** Who takes the Montones of the Chin in course: the cards fly to their Mazo. */
+  /** Who takes the cards of a Montón that leave it for a Mazo. */
   let taker: 0 | 1 | null = null;
+  /** The Montones of a Chin have already gone, with the cinematic: their cards just leave. */
+  let swept = false;
   $effect(() => {
-    const c = session.chin;
-    if (c) taker = c.shielded ? null : c.taker;
+    if (session.chin) swept = true;
   });
   function leave(node: Element): TransitionConfig {
     // An Estocada that just landed: the cards of the Montón fly to the Mazo of whoever gets them.
     const n = session.notice;
     if (n && n.n !== seen && n.power === 'estocada' && !n.blocked) taker = n.who === 0 ? 1 : 0;
     const deck = taker === null ? null : deckOf(taker);
-    setTimeout(() => (taker = null));
-    if (still()) return NONE;
+    const gone = swept;
+    setTimeout(() => {
+      taker = null;
+      swept = false;
+    });
+    if (gone || still()) return NONE;
     if (!deck && node.classList.contains('fake')) {
       // The Espejismo goes out with a blink, so it shows that the card was never there.
       return { duration: 240, css: (t) => `opacity: ${Math.floor(t * 4) % 2 ? 0 : 1}` };
@@ -96,17 +104,6 @@
     const { dx, dy, scale } = offset(deck, node);
     return fly(dx, dy, { scale, duration: 280, arc: false });
   }
-  /** The Chin banner crosses the table in whole steps: five in from the left, three out to the right. */
-  function slide(node: Element, { out = false }: { out?: boolean } = {}): TransitionConfig {
-    if (still()) return NONE;
-    const width = node.getBoundingClientRect().width;
-    const steps = out ? 3 : 5;
-    return {
-      duration: out ? 150 : 250,
-      css: (t) => `translate: ${snap((out ? 1 : -1) * (1 - Math.floor(t * steps + 0.001) / steps) * width)}px 0`,
-    };
-  }
-
   /** A power up pop-up comes in from its side of the table and leaves the same way, in held frames. */
   function popup(node: Element, { side }: { side: 'left' | 'right' }): TransitionConfig {
     if (still()) return NONE;
@@ -131,8 +128,6 @@
   let mixed = $state<0 | 1 | null>(null);
   /** My power up just recovered with a Chin: it shows its mark until the table is cleared. */
   let fresh = $state<number | null>(null);
-  /** The slap of a Chin: the table jumps for a moment. */
-  let slap = $state(false);
   let seen = 0;
 
   /** Where each power up lands: on who suffers it, on who uses it or on the middle of the table. */
@@ -187,12 +182,6 @@
     return () => clearTimeout(id);
   });
   $effect(() => {
-    if (!session.chin) return;
-    slap = true;
-    const id = setTimeout(() => (slap = false), 200);
-    return () => clearTimeout(id);
-  });
-  $effect(() => {
     if (selected !== null && !me.hand[selected]) selected = null;
   });
 
@@ -210,7 +199,25 @@
     view.piles.map((pile) => (pile.length && isJoker(pile[pile.length - 1]) ? neededValues(pile) : undefined)),
   );
   const eyeOn = $derived(now < me.eyeUntil);
-  const glow = $derived(eyeOn && view.phase === 'playing' && isChin(view));
+  const glow = $derived(chinLit(view, now));
+
+  /* --- the Chin in course: what the cinematic says and where the Montones go --- */
+  const call = $derived(view.phase === 'chin' ? session.chin : null);
+  const scene = $derived(call && chinScene(call));
+  const nameOf = (who: 0 | 1) => (who === 0 ? app.name : session.rival.name);
+  const lines = $derived(
+    call && {
+      call: call.ok ? t.chinCalled(nameOf(call.p)) : t.chinWrong(nameOf(call.p)),
+      take: call.shielded ? t.shieldSaved(nameOf(call.taker)) : t.takesPiles(nameOf(call.taker)),
+    },
+  );
+  const recovered = $derived.by(() => {
+    const r = session.regain;
+    if (!call || !r) return null;
+    return r.who === 0
+      ? { text: t.recovers(nameOf(0), powerName(r.power)), power: r.power }
+      : { text: t.recoversOne(nameOf(1)), power: null };
+  });
   const locked = $derived(now < me.lockedUntil);
   const fogged = $derived(now < me.fogUntil);
   const foeFogged = $derived(now < foe.fogUntil);
@@ -328,6 +335,8 @@
     return (root && Number(getComputedStyle(root).getPropertyValue('--art'))) || 1;
   });
   const lay = $derived(tableLayout({ w: safeW || 390, h: safeH || 844, art, reserve }));
+  /* Plates beyond the hands on a phone; over them on a wide screen or under the lesson guide, which has that room. */
+  const plateBeside = $derived(!lay.wide && !reserve);
   const inset = $derived.by(() => {
     void safeW;
     void safeH;
@@ -357,19 +366,12 @@
 <svelte:window onkeydown={key} />
 <svelte:document onvisibilitychange={autoPause} />
 
-{#snippet glass(mirrored: boolean)}
-  <svg class="tb-glass" viewBox="0 0 16 21" shape-rendering="crispEdges" aria-hidden="true">
-    <g transform={mirrored ? 'translate(16 0) scale(-1 1)' : undefined}>
-      {#each GLASS as layer (layer.fill)}<path fill={layer.fill} d={layer.d} />{/each}
-    </g>
-  </svg>
-{/snippet}
-
 <div
   class="tb"
   class:tb--tutor={!!session.tutor}
   class:tb--wide={lay.wide}
-  class:is-slap={slap}
+  class:is-chin={!!scene}
+  class:is-paused={session.paused}
   bind:this={root}
   bind:clientWidth={fullW}
   bind:clientHeight={fullH}
@@ -450,12 +452,17 @@
       <div class="tb-zone center" class:glow class:haze style={box(centre)}>
         {#each [0, 1] as const as i (i)}
           {@const p = lay.piles[i]}
+          {@const to = scene?.to === 'near' ? lay.myDeck : scene?.to === 'far' ? lay.foeDeck : null}
           <button
             class="pile tb-pile"
+            class:sweep={!!scene && !still()}
+            class:sweep--out={!!scene && !to}
             class:over={over === i}
             class:armed={selected !== null || (drag?.moved && !drag.done)}
             data-pile={i}
-            style={box(p, centre)}
+            style="{box(p, centre)};--sweep:{CHIN_BEATS.sweep}ms;--sweep-ms:{CHIN_BEATS.sweepMs}ms{to
+              ? `;--tx:${to.x + to.w / 2 - p.x - p.w / 2}px;--ty:${to.y + to.h / 2 - p.y - p.h / 2}px;--ts:${to.w / p.w}`
+              : ''}"
             onclick={() => tapPile(i)}
             aria-label={extra.pile(i + 1)}
           >
@@ -480,9 +487,9 @@
         {/each}
       </div>
       <div class="tb-chin chinbtn" class:glow style={box(lay.chin)}>
-        <Btn variant="primary" onclick={() => session.send({ type: 'chin' })}>
-          {@render glass(false)}<span>{extra.chin}</span>{@render glass(true)}
-        </Btn>
+        <ChinButton lit={glow} onclick={() => session.send({ type: 'chin' })} />
+        <!-- Said as well as shown: what the Ojo del Timbero points out. -->
+        <span class="sr-only" role="status">{glow ? extra.chinMatch : ''}</span>
       </div>
     </section>
 
@@ -633,29 +640,29 @@
       </div>
     {/if}
 
-    {#if view.phase === 'chin' && session.chin}
-      {@const c = session.chin}
-      {@const caller = c.p === 0 ? app.name : session.rival.name}
-      {@const gets = c.taker === 0 ? app.name : session.rival.name}
-      <div class="tb-call tb-over" style="top:{lay.wide ? centre.y - 16 : lay.chin.y}px">
-        <div class="tb-banner" class:tb-banner--bad={!c.ok} role="status" in:slide out:slide={{ out: true }}>
-          <h2>{c.ok ? extra.chin : extra.chinBad}</h2>
-          <p><Icon name={c.ok ? 'i-ok' : 'i-error'} />{c.ok ? t.chinCalled(caller) : t.chinWrong(caller)}</p>
-        </div>
-        <div class="panel panel--chalk tb-result">
-          <div class="tb-result__row">
-            {#if c.shielded}<PowerIcon id="escudo" size="sm" />{/if}
-            <p class="t-body t-chalk">{c.shielded ? t.shieldSaved(gets) : t.takesPiles(gets)}</p>
-          </div>
-          {#if session.regain}
-            {@const r = session.regain}
-            <div class="tb-result__row">
-              {#if r.who === 0}<PowerIcon id={r.power} size="sm" status="recovered" />{/if}
-              <p class="t-body t-chalk">{r.who === 0 ? t.recovers(caller, powerName(r.power)) : t.recoversOne(caller)}</p>
-            </div>
-          {/if}
-        </div>
-      </div>
+    <!-- Always in place, so a screen reader hears the call. -->
+    <p class="sr-only" role="status">{#if lines}{lines.call}. {lines.take}. {recovered?.text}{/if}</p>
+    {#if scene && lines}
+      <ChinToast
+        {scene}
+        {lines}
+        {recovered}
+        still={still()}
+        k={lay.wide && fullH < 560 ? 2 : art + 2}
+        x={centre.x + centre.w / 2}
+        y={centre.y + centre.h / 2}
+        farY={plateBeside ? Math.max(foeArea.y - 10, 92) : foeArea.y + foeArea.h / 2}
+        nearY={plateBeside ? Math.min(myArea.y + myArea.h + 12, safeH - 84) : myArea.y + myArea.h / 2}
+        outside={plateBeside}
+        stampX={lay.wide || call!.p === 0 ? lay.chin.x + lay.chin.w / 2 : centre.x + centre.w / 2}
+        stampY={lay.wide
+          ? lay.chin.y + lay.chin.h / 2
+          : call!.p === 0
+            ? lay.chin.y + lay.chin.h / 2
+            : (foeArea.y + foeArea.h + centre.y) / 2}
+        title={extra.chinBad}
+        who={{ near: { recipe: app.settings.avatar, photo: app.photo }, far: { recipe: session.rival.avatar } }}
+      />
     {/if}
   </div>
 
@@ -696,6 +703,20 @@
   }
   .tb-over {
     z-index: 7;
+  }
+  /* During a Chin the hands go behind the veil of the cinematic and the Montones stay in front of it. */
+  .tb.is-chin .center {
+    z-index: 6;
+  }
+  .tb.is-chin .myhand {
+    z-index: auto;
+  }
+  .tb.is-chin .tb-needs {
+    visibility: hidden;
+  }
+  /* The button has done its job: it would peek from behind ¡CHIN!. Not hidden, so it keeps the keyboard focus. */
+  .tb.is-chin .tb-chin {
+    opacity: 0;
   }
   .tb-prop {
     position: absolute;
@@ -953,49 +974,9 @@
     translate: -50% 0;
   }
 
-  /* --- Chin button: a tall red plate with a gold line inside, a glass on each side of the word --- */
-  .tb-chin :global(.btn) {
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-    margin: 0;
-    padding: 0;
-    gap: var(--s-12);
-    font: 400 var(--fs-display) / var(--lh-display) var(--font-display);
-    text-shadow: 0 var(--s-3) 0 var(--red-900);
-    box-shadow:
-      var(--pix-outline),
-      inset 0 var(--px) 0 0 var(--btn-hi),
-      inset var(--px) 0 0 0 var(--btn-hi),
-      inset 0 calc(var(--px) * -3) 0 0 var(--btn-lo),
-      inset calc(var(--px) * -1) 0 0 0 var(--btn-lo),
-      inset 0 0 0 calc(var(--px) * 4) var(--red-700),
-      inset 0 0 0 calc(var(--px) * 5) var(--gold-500),
-      inset 0 0 0 calc(var(--px) * 6) var(--red-900),
-      0 calc(var(--px) * var(--drop)) 0 0 var(--c-shadow);
-  }
-  .tb-chin :global(.btn:active) {
-    box-shadow:
-      var(--pix-outline),
-      inset 0 calc(var(--px) * 3) 0 0 var(--btn-lo),
-      inset 0 0 0 calc(var(--px) * 4) var(--red-700),
-      inset 0 0 0 calc(var(--px) * 5) var(--gold-500),
-      0 calc(var(--px) * var(--drop)) 0 0 var(--c-shadow);
-  }
-  /* The plate has no room for the hover arrow of a plain button. */
-  .tb-chin :global(.btn::before) {
-    display: none;
-  }
-  .tb-glass {
-    display: block;
-    flex: none;
-    width: calc(16px * var(--art));
-    height: calc(21px * var(--art));
-  }
-  /* Ojo del Timbero and the Montones really match: the Chin button gets the gold ring too. */
-  .tb-chin.glow :global(.btn) {
-    outline: calc(var(--px) * 2) solid var(--c-focus);
-    outline-offset: calc(var(--px) * 3);
+  /* --- Chin button (table/ChinButton.svelte sizes its word from this box) --- */
+  .tb-chin {
+    container-type: size;
   }
 
   /* --- my side: name and power ups under the hand, or in the bottom left corner of a wide screen --- */
@@ -1230,83 +1211,6 @@
   .tb-pips i.off {
     background: var(--slate-900);
   }
-  .tb-call {
-    position: absolute;
-    left: 0;
-    right: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--s-16);
-  }
-  .tb-banner {
-    align-self: stretch;
-    text-align: center;
-    padding: var(--s-8) var(--s-16) var(--s-16);
-    background: var(--red-700);
-    color: var(--bone-100);
-    box-shadow:
-      0 calc(var(--px) * -4) 0 0 var(--gold-500),
-      0 calc(var(--px) * -8) 0 0 var(--ink-0),
-      0 calc(var(--px) * 4) 0 0 var(--gold-500),
-      0 calc(var(--px) * 8) 0 0 var(--ink-0),
-      0 calc(var(--px) * 16) 0 0 rgba(26, 16, 12, 0.55);
-  }
-  .tb-banner h2 {
-    margin: 0;
-    font: 400 var(--fs-title) / var(--lh-title) var(--font-display);
-    color: var(--bone-100);
-    text-shadow: 0 var(--s-4) 0 var(--red-900);
-  }
-  .tb-banner p {
-    margin: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--s-8);
-    font: 400 var(--fs-h2) / var(--lh-h2) var(--font-display);
-    color: var(--gold-100);
-  }
-  .tb-banner :global(.glyph) {
-    color: var(--green-100);
-  }
-  .tb-banner--bad {
-    background: var(--wall-900);
-    box-shadow:
-      0 calc(var(--px) * -4) 0 0 var(--red-500),
-      0 calc(var(--px) * -8) 0 0 var(--ink-0),
-      0 calc(var(--px) * 4) 0 0 var(--red-500),
-      0 calc(var(--px) * 8) 0 0 var(--ink-0),
-      0 calc(var(--px) * 16) 0 0 rgba(26, 16, 12, 0.55);
-  }
-  .tb-banner--bad h2 {
-    font-size: var(--fs-display);
-    line-height: var(--lh-display);
-    color: var(--red-100);
-    text-wrap: balance;
-    padding-top: var(--s-4);
-  }
-  .tb-banner--bad p {
-    color: var(--bone-100);
-  }
-  .tb-banner--bad :global(.glyph) {
-    color: var(--red-500);
-  }
-  .tb-result {
-    width: min(330px, 100% - 32px);
-    display: grid;
-    gap: var(--s-8);
-    margin-top: var(--s-4);
-    padding: var(--s-12) var(--s-16);
-  }
-  .tb-result__row {
-    display: flex;
-    align-items: center;
-    gap: var(--s-12);
-  }
-  .tb-result p {
-    margin: 0;
-  }
   .tb-plaque {
     width: max-content;
     max-width: calc(100% - 16px);
@@ -1413,9 +1317,9 @@
         translate: 0 0;
       }
     }
-    /* Chin slap: everything on the table jumps on whole art pixels. */
-    .tb.is-slap {
-      animation: tb-slap 160ms steps(1, end) both;
+    /* The clink (or the stamp of a wrong call): everything on the table jumps on whole art pixels. */
+    .tb.is-chin {
+      animation: tb-slap 160ms steps(1, end) 260ms;
     }
     @keyframes tb-slap {
       0% {
@@ -1427,6 +1331,43 @@
       75% {
         translate: 0 0;
       }
+    }
+    /* The Montones of a Chin go to the Mazo of whoever takes them, or drop out of the game behind an Escudo. */
+    .tb-pile.sweep {
+      animation: tb-sweep var(--sweep-ms) cubic-bezier(0.45, 0, 0.75, 0.9) var(--sweep) forwards;
+    }
+    @keyframes tb-sweep {
+      85% {
+        opacity: 1;
+      }
+      100% {
+        translate: var(--tx) var(--ty);
+        scale: var(--ts);
+        opacity: 0;
+      }
+    }
+    .tb-pile.sweep.sweep--out {
+      animation: tb-out var(--sweep-ms) steps(1, end) var(--sweep) forwards;
+    }
+    @keyframes tb-out {
+      0%,
+      40%,
+      80% {
+        opacity: 0;
+      }
+      20%,
+      60% {
+        opacity: 1;
+      }
+      100% {
+        opacity: 0;
+      }
+    }
+    /* A pause holds the Chin where it is, like the clock of the engine. */
+    .tb.is-paused :global(.ct *),
+    .tb.is-paused :global(.ct *::after),
+    .tb.is-paused .tb-pile.sweep {
+      animation-play-state: paused;
     }
     /* The fake card of an Espejismo gives itself away with one quick glint. */
     .mover.fake::before {
