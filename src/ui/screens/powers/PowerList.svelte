@@ -1,6 +1,6 @@
 <!--
-  PowerList: the power ups as a listbox. Every row is the same size: icon, name and kind tag. The arrow keys move
-  the choice (in two columns, up and down move by a row); the chosen row has a frame and an arrow, not only colour.
+  PowerList: the power ups as a listbox of chalkboard rows (ChalkRow.svelte). Every row is the same size: icon, name
+  and kind tag. The arrow keys move the choice (in two columns, up and down move by a row).
 
   Props
     ids       the rows, in order.
@@ -12,8 +12,8 @@
   import { POWER_KIND, type PowerId } from '../../../engine/types';
   import { i18n } from '../../../lib/i18n.svelte';
   import { sfx } from '../../../lib/sound';
-  import Icon from '../../atoms/Icon.svelte';
   import PowerIcon from '../../PowerIcon.svelte';
+  import ChalkRow from './ChalkRow.svelte';
   import KindTag from './KindTag.svelte';
 
   let {
@@ -52,9 +52,9 @@
 
 <div class="list" role="listbox" tabindex="-1" aria-label={i18n.t.catalog.list} bind:this={list} {onkeydown}>
   {#each ids as id (id)}
-    <button
-      class="row"
-      type="button"
+    <ChalkRow
+      chosen={id === chosen}
+      name={i18n.power(id).name}
       role="option"
       aria-selected={id === chosen}
       tabindex={id === chosen ? 0 : -1}
@@ -63,11 +63,9 @@
         onpick(id);
       }}
     >
-      <span class="row__icon"><PowerIcon {id} size="sm" /></span>
-      <span class="row__name">{i18n.power(id).name}</span>
-      <span class="row__kind"><KindTag kind={POWER_KIND[id]} /></span>
-      <span class="row__mark" aria-hidden="true">{#if id === chosen}<Icon name="i-chevron" />{/if}</span>
-    </button>
+      {#snippet lead()}<span class="row__icon"><PowerIcon {id} size="sm" /></span>{/snippet}
+      {#snippet extra()}<KindTag kind={POWER_KIND[id]} />{/snippet}
+    </ChalkRow>
   {/each}
 </div>
 
@@ -79,58 +77,9 @@
     align-content: start;
     gap: var(--row-gap, var(--s-6));
   }
-  .row {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
-    grid-template-areas: 'icon name kind mark';
-    align-items: center;
-    column-gap: var(--s-8);
-    box-sizing: border-box;
-    min-width: 0;
-    padding: 0 var(--s-8);
-    text-align: start;
-    color: var(--bone-100);
-    background: var(--wood-800);
-    border: var(--s-3) solid transparent;
-    cursor: pointer;
-  }
-  .row[aria-selected='true'] {
-    background: var(--wood-700);
-    border-color: var(--bone-100);
-  }
-  .row:focus-visible {
-    outline: var(--s-2) solid var(--c-focus);
-    outline-offset: var(--s-1);
-  }
-  @media (hover: hover) {
-    .row:hover {
-      background: var(--wood-700);
-    }
-  }
   /* room for the corner badge and the shadow of the icon frame */
   .row__icon {
-    grid-area: icon;
     display: block;
     padding: var(--s-2) var(--s-4) 0 0;
-  }
-  .row__name {
-    grid-area: name;
-    font: 400 var(--fs-h2) / var(--lh-h2) var(--font-display);
-  }
-  .row__kind {
-    grid-area: kind;
-    display: flex;
-  }
-  .row__mark {
-    grid-area: mark;
-    display: flex;
-    justify-content: center;
-    width: calc(var(--px) * 12);
-    color: var(--gold-500);
-  }
-  /* the only chevron glyph is 6 x 11: twice, to read as a pointer */
-  .row__mark :global(.glyph) {
-    width: calc(var(--px) * 12);
-    height: calc(var(--px) * 22);
   }
 </style>

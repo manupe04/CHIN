@@ -188,10 +188,6 @@ const es = {
   volume: 'Sonido',
   language: 'Idioma',
   optionsMenu: {
-    customize: 'Nombre y avatar',
-    settings: 'Sonido e idioma',
-    rules: 'Cómo se juega',
-    tutorial: 'Con el Mozo',
     mozoSays: 'El Mozo dice:',
     mozoAsk: '¿Qué se te ofrece?',
   },
@@ -293,10 +289,11 @@ const es = {
   },
   rulesScreen: {
     heading: 'Las reglas',
-    sectionsLabel: 'Secciones de las reglas',
+    listLabel: 'Las reglas, en orden de juego',
+    position: (n: number, total: number) => `${n} de ${total}`,
     recapTitle: 'Para acordarte',
     recap: ['Un número más o menos.', 'El 12 y el 1 se tocan.', 'Mismo número arriba: ¡Chin!', 'El Comodín salta un valor.'],
-    tabs: {
+    titles: {
       table: 'La mesa',
       play: 'La Jugada',
       wheel: 'Regla circular',
@@ -589,10 +586,6 @@ const en: Dict = {
   volume: 'Sound',
   language: 'Language',
   optionsMenu: {
-    customize: 'Name and avatar',
-    settings: 'Sound and language',
-    rules: 'How to play',
-    tutorial: 'With the Mozo',
     mozoSays: 'The Mozo says:',
     mozoAsk: 'What will it be?',
   },
@@ -691,10 +684,11 @@ const en: Dict = {
   },
   rulesScreen: {
     heading: 'The rules',
-    sectionsLabel: 'Rule sections',
+    listLabel: 'The rules, in play order',
+    position: (n: number, total: number) => `${n} of ${total}`,
     recapTitle: 'Remember',
     recap: ['One number up or down.', 'The 12 and the 1 touch.', 'Same number on top: Chin!', 'The joker skips a number.'],
-    tabs: {
+    titles: {
       table: 'The table',
       play: 'The play',
       wheel: 'Circular rule',

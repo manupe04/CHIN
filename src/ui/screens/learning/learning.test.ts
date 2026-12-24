@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BASICS, LESSONS } from '../../../game/tutorial';
 import { i18n } from '../../../lib/i18n.svelte';
 import { lessonCounts } from './lessons';
-import { SECTIONS, linesOf } from './sections';
+import { SECTIONS, linesOf, neighbours } from './sections';
 import { nextTab } from './tabs';
 
 describe('lessonCounts', () => {
@@ -30,6 +30,19 @@ describe('rules sections', () => {
 
   it('gives every section its own id', () => {
     expect(new Set(SECTIONS.map((s) => s.id)).size).toBe(SECTIONS.length);
+  });
+});
+
+describe('neighbours', () => {
+  const ids = ['a', 'b', 'c'];
+  it('gives the first no previous', () => {
+    expect(neighbours(ids, 'a')).toEqual({ at: 0, prev: undefined, next: 'b' });
+  });
+  it('gives the middle both', () => {
+    expect(neighbours(ids, 'b')).toEqual({ at: 1, prev: 'a', next: 'c' });
+  });
+  it('gives the last no next', () => {
+    expect(neighbours(ids, 'c')).toEqual({ at: 2, prev: 'b', next: undefined });
   });
 });
 

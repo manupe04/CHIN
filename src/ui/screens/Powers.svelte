@@ -181,8 +181,9 @@
   /* A short phone: tighter rows, so the eight stay in view. */
   @media (max-width: 767px) and (max-height: 700px) {
     .pw__scroll {
-      --row-h: 54px;
+      --row-h: 56px;
       --row-gap: var(--s-4);
+      --row-frame: var(--s-2);
     }
   }
 
@@ -242,6 +243,7 @@
     .pw__scroll {
       --row-h: 52px;
       --row-gap: var(--s-4);
+      --row-frame: var(--s-2);
     }
     .pw__find :global(.list) {
       grid-template-columns: repeat(2, minmax(0, 1fr));
