@@ -427,13 +427,13 @@
     place-items: center;
     min-width: 0;
     height: calc(var(--tile) + var(--s-8));
-    background: var(--wood-900);
+    background: var(--teal-900);
     box-shadow: inset 0 0 0 var(--px) var(--ink-0);
     -webkit-tap-highlight-color: transparent;
   }
   @media (hover: hover) {
     .tile:hover {
-      background: var(--wood-800);
+      background: var(--teal-800);
     }
   }
   .tile__art {

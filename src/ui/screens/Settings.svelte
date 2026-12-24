@@ -1,6 +1,6 @@
 <!--
   Settings: volume, language, not relying on colour and clearing the history, as compact rows (label at the start,
-  control at the end) on two wood panels, so all of it fits one phone screen (S2, S14). Every change applies and is
+  control at the end) on two panels, so all of it fits one phone screen (S2, S14). Every change applies and is
   saved at once.
 
   Props

@@ -1,5 +1,5 @@
 <!--
-  Range: the pixel slider, a native range input. A sunk track that fills with gold up to the value and a wood thumb.
+  Range: the pixel slider, a native range input. A sunk track that fills with gold up to the value and a brass thumb.
   The root is the input itself, so it takes the width its parent gives it.
 
   Props
@@ -65,7 +65,7 @@
     box-shadow:
       var(--pix-outline),
       inset 0 calc(var(--px) * 3) 0 0 var(--c-shadow);
-    --ol-c: var(--wood-300);
+    --ol-c: var(--c-frame-hi);
   }
   .range::-webkit-slider-thumb {
     -webkit-appearance: none;
@@ -75,18 +75,18 @@
     margin-top: calc(var(--px) * -8);
     border: 0;
     border-radius: 0;
-    background: var(--wood-300);
+    background: var(--c-frame-hi);
     box-shadow:
       0 0 0 var(--px) var(--ink-0),
-      inset 0 var(--px) 0 0 var(--wood-100),
-      inset var(--px) 0 0 0 var(--wood-100),
-      inset 0 calc(var(--px) * -3) 0 0 var(--wood-500),
+      inset 0 var(--px) 0 0 var(--brass-100),
+      inset var(--px) 0 0 0 var(--brass-100),
+      inset 0 calc(var(--px) * -3) 0 0 var(--c-frame),
       0 calc(var(--px) * 3) 0 0 var(--c-shadow);
   }
   .range::-moz-range-track {
     height: calc(var(--px) * 16);
     background: var(--ink-0);
-    box-shadow: 0 0 0 var(--px) var(--wood-300);
+    box-shadow: 0 0 0 var(--px) var(--c-frame-hi);
   }
   .range::-moz-range-progress {
     height: calc(var(--px) * 16);
@@ -98,7 +98,7 @@
     height: calc(var(--px) * 32);
     border: var(--px) solid var(--ink-0);
     border-radius: 0;
-    background: var(--wood-300);
+    background: var(--c-frame-hi);
   }
   .range:focus-visible {
     outline: calc(var(--px) * 2) solid var(--c-focus);

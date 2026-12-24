@@ -544,7 +544,7 @@
       padding: var(--s-16) var(--s-24) var(--s-24);
       color: var(--chalk);
       background-color: var(--slate-800);
-      border: 3px solid var(--wood-500);
+      border: 3px solid var(--c-frame);
       box-shadow:
         var(--pix-outline),
         inset 0 0 0 1px var(--ink-0),

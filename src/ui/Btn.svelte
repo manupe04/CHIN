@@ -1,5 +1,5 @@
 <!--
-  Btn: the pixel button (design/pixel/tokens.css section 7). A wood or red plate with a 1 ap notched outline,
+  Btn: the pixel button (design/pixel/tokens.css section 7). A petrol enamel or red plate with a 1 ap notched outline,
   bevel lines and one hard shadow; a gold arrow marker appears on hover and focus so the state is not colour only.
   It carries its own styles (no global `.btn` rule), so it looks the same inside a scene and on a screen that is
   still on the old look. It plays the click sound itself.
@@ -7,7 +7,7 @@
   Props
     onclick    what the button does.
     children   the label.
-    variant    'secondary' (default, wood) | 'primary' (red: Jugar, Empezar, Desafiar) | 'danger' (dark red: Borrar).
+    variant    'secondary' (default, petrol) | 'primary' (red: Jugar, Empezar, Desafiar) | 'danger' (dark red: Borrar).
     size       'md' (default, --h-ctl) | 'lg' (--h-ctl-lg, heading-size label).
     block      true = fills the width of its container.
     disabled   dimmed with a checker, not clickable.
@@ -59,9 +59,9 @@
 
 <style>
   .btn {
-    --btn-face: var(--wood-700);
-    --btn-hi: var(--wood-500);
-    --btn-lo: var(--wood-900);
+    --btn-face: var(--teal-700);
+    --btn-hi: var(--teal-500);
+    --btn-lo: var(--teal-900);
     --btn-text: var(--bone-100);
     --drop: 4;
     --ol-c: var(--c-line);
@@ -124,7 +124,7 @@
   }
   @media (hover: hover) {
     .btn:hover:not(:disabled) {
-      --btn-face: var(--btn-face-hover, var(--wood-600));
+      --btn-face: var(--btn-face-hover, var(--teal-600));
     }
     .btn:hover:not(:disabled)::before {
       display: block;
@@ -153,8 +153,8 @@
     --btn-lo: var(--red-900);
   }
   .btn--secondary {
-    --btn-face: var(--wood-700);
-    --btn-face-hover: var(--wood-600);
+    --btn-face: var(--teal-700);
+    --btn-face-hover: var(--teal-600);
   }
   .btn--danger {
     --btn-face: var(--red-900);
@@ -175,9 +175,9 @@
     width: 100%;
   }
   .btn:disabled {
-    --btn-face: var(--wood-800);
-    --btn-hi: var(--wood-800);
-    --btn-lo: var(--wood-900);
+    --btn-face: var(--teal-800);
+    --btn-hi: var(--teal-800);
+    --btn-lo: var(--teal-900);
     --btn-text: var(--bone-400);
     --drop: 2;
     --ol-c: var(--c-line);

@@ -146,7 +146,7 @@
   }
   @media (hover: hover) {
     .tabs__tab:hover:not([aria-selected='true']) {
-      background: var(--wood-800);
+      background: var(--teal-800);
     }
   }
   .tabs__tab:focus-visible {

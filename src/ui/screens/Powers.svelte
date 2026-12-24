@@ -143,7 +143,7 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
-    scrollbar-color: var(--wood-500) var(--wood-900);
+    scrollbar-color: var(--c-frame) var(--c-frame-lo);
     margin: 0 calc(var(--s-4) * -1);
     padding: var(--s-4);
   }

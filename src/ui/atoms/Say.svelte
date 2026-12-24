@@ -46,7 +46,7 @@
     margin: 0;
     z-index: 2;
   }
-  /* Tail pointing at the portrait: four stepped columns in wood, one ink outline behind them (a 1 ap larger copy). */
+  /* Tail pointing at the portrait: four stepped columns in brass, one ink outline behind them (a 1 ap larger copy). */
   .say--tail::before,
   .say--tail::after {
     content: '';
@@ -61,8 +61,8 @@
     width: calc(var(--px) * 12);
     height: calc(var(--px) * 16);
     background-image:
-      linear-gradient(var(--wood-500), var(--wood-500)), linear-gradient(var(--wood-500), var(--wood-500)),
-      linear-gradient(var(--wood-500), var(--wood-500)), linear-gradient(var(--wood-500), var(--wood-500));
+      linear-gradient(var(--c-frame), var(--c-frame)), linear-gradient(var(--c-frame), var(--c-frame)),
+      linear-gradient(var(--c-frame), var(--c-frame)), linear-gradient(var(--c-frame), var(--c-frame));
     background-size:
       calc(var(--px) * 3) calc(var(--px) * 4),
       calc(var(--px) * 3) calc(var(--px) * 8),
@@ -102,7 +102,7 @@
     top: calc(var(--px) * -13);
     width: calc(var(--px) * 18);
     height: calc(var(--px) * 10);
-    background: var(--wood-500);
+    background: var(--c-frame);
     clip-path: polygon(
       0 100%, 0 80%, 16.6% 80%, 16.6% 60%, 33.3% 60%, 33.3% 20%, 44.4% 20%, 44.4% 0, 55.6% 0, 55.6% 20%,
       66.7% 20%, 66.7% 60%, 83.4% 60%, 83.4% 80%, 100% 80%, 100% 100%

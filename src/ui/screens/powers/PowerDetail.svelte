@@ -77,7 +77,7 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
-    scrollbar-color: var(--wood-500) var(--slate-900);
+    scrollbar-color: var(--c-frame) var(--slate-900);
     padding: var(--s-12) var(--s-16);
     /* A shadow at the bottom edge while there is more below: the cover scrolls with the text and hides it at the end. */
     background:

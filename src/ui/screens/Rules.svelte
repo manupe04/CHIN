@@ -158,7 +158,7 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
-    scrollbar-color: var(--wood-500) var(--bone-300);
+    scrollbar-color: var(--c-frame) var(--bone-300);
     padding: var(--s-16) var(--s-12) var(--s-12);
     color: var(--ink);
     background-color: var(--bone-200);
@@ -176,7 +176,7 @@
   .rules__sheet--chalk {
     color: var(--chalk);
     background-color: var(--slate-800);
-    border: calc(var(--px) * 3) solid var(--wood-500);
+    border: calc(var(--px) * 3) solid var(--c-frame);
   }
   .rules__sub {
     margin: var(--s-12) 0 var(--s-4);

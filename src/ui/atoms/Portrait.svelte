@@ -1,5 +1,5 @@
 <!--
-  Portrait: an Avatar in its wood frame (the mockups' `.avatar` + `.avatar__art`). The frame is the class
+  Portrait: an Avatar in its brass frame (the mockups' `.avatar` + `.avatar__art`). The frame is the class
   `.avatar-frame` in src/styles/pixel.css; the picture inside is the existing Avatar component, so a built Avatar,
   an own picture and a Rival all go through the same props as before.
 

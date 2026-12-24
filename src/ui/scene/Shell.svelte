@@ -67,16 +67,28 @@
     background-color: var(--c-plain-bg);
     image-rendering: pixelated;
   }
-  /* The plain background: flat plaster with a sparse 2px speckle every 24px (no lines), darker toward the edges. */
+  /* The plain background: flat plaster with a sparse 2px speckle every 24px (no lines), darker toward the edges,
+     under a border of small bone and petrol tiles with a brass line. */
   .shell--plain {
     background-image:
+      linear-gradient(var(--brass-500) 2px, transparent 2px),
+      repeating-linear-gradient(90deg, var(--teal-700) 0 8px, var(--bone-300) 8px 16px),
       radial-gradient(120% 90% at 50% 40%, transparent 40%, var(--c-dim) 120%),
       linear-gradient(90deg, transparent 2px, var(--c-plain-bg) 2px),
       linear-gradient(var(--c-plain-dot) 2px, transparent 2px);
     background-size:
+      100% 2px,
+      100% 8px,
       100% 100%,
       24px 24px,
       24px 24px;
+    background-position:
+      0 8px,
+      0 0,
+      0 0,
+      0 0,
+      0 0;
+    background-repeat: no-repeat, repeat-x, no-repeat, repeat, repeat;
   }
   .shell__top {
     flex: none;
@@ -104,7 +116,7 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
-    scrollbar-color: var(--wood-500) var(--wood-900);
+    scrollbar-color: var(--c-frame) var(--c-frame-lo);
   }
   .shell__column {
     display: flex;
