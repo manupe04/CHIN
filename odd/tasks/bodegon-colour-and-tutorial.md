@@ -26,12 +26,12 @@ Branch: `feature/pixel-art-polish`. Delivery strategy: `exception-ok` (same bran
 
 ## Tasks
 
-- [ ] **T1** (S1) Palette: tokens, buttons, panels, atoms. Route: inline, every other unit is judged on top of it.
-- [ ] **T2** (S1, S2, S4) Home and Options. Route: delegated.
-- [ ] **T3** (S3, S5) Power up list as a chalkboard, rules as a step list with back and next. Route: delegated.
-- [ ] **T4** (S7, S8, S9, S10, and S6 for the size of the power up) Table. Route: delegated.
-- [ ] **T5** (S6) Tutorial boxes, one at a time. Route: delegated.
-- [ ] **T6** Seam check: full suite, check, build, every screen looked at. Route: inline.
+- [x] **T1** (S1) Palette: tokens, buttons, panels, atoms. Route: inline, every other unit is judged on top of it. `6f3d0f2`. 269 tests, check 0 errors; no new test (colour only), judged on screenshots.
+- [x] **T2** (S1, S2, S4) Home and Options. Route: delegated. `e632817`. RED/GREEN in `scene/fan.test.ts`. The wall pictures keep their painted wood frames.
+- [x] **T3** (S3, S5) Power up list as a chalkboard, rules as a step list with back and next. Route: delegated. `fef4a0b`. RED: 3 `neighbours` tests. The recap sits under the list on a phone, beside the sheet from 1100 px.
+- [x] **T4** (S7, S8, S9, S10, and S6 for the size of the power up) Table. Route: delegated. `83d4843`. RED: 34 layout tests. Card sizes unchanged but 1 px of the Montón at 360x640. Equal cards reach 12 with three packs.
+- [x] **T5** (S6) Tutorial boxes, one at a time. Route: delegated. `ec568db`. RED: 7 failed. Badge, flying card and Comodín tag closed by the parent.
+- [x] **T6** Seam check: full suite, check, build, every screen looked at. Route: inline. 324 tests passed, `npm run check` 0 errors, build ok, screens looked at. `atoms/Tabs.svelte` removed (unused).
 
 Writer reason for T2-T5: independent units launched together, and the owner asked for subagents (S11).
 
@@ -43,3 +43,4 @@ Writer reason for T2-T5: independent units launched together, and the owner aske
 
 - **L2** Causes found: (S7) the cards under a Montón always stick out to the left, `left: -3 * depth`, so the right one grows over the button, and a phone leaves 8 px there. (S8) the layout keeps room for one card under each position (`STACK` once), while three packs can put many more. (S10) nothing keeps width for the three power ups beside the Mano: `.tb-seat` has a `max-width` its row overflows.
 - **L3** Palette decision: petrol enamel for buttons and wine plaster for the walls, both usual in a Buenos Aires bodegón. Green of the chalkboard was left out for buttons so a button never looks like a board; blue, because it already means Defensa.
+- **L4** Not verified: a real phone, a screen reader. The unmerged `feature/power-ups-pixel-art` still conflicts in `Table.svelte`.
