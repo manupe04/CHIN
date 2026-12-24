@@ -1,6 +1,7 @@
 <!--
-  Home: the logo and the tagline on the wall, the Mozo behind the counter, five cards dealt on a table in front of
-  the bar and the three ways in. This is the reference screen of the fluid layout:
+  Home: the logo and the tagline on the wall, the Mozo behind the counter, cards dealt on a checkered tablecloth in
+  front of the bar and the three ways in. A card under the mouse or a sliding finger rises over the others. This is
+  the reference screen of the fluid layout:
 
     1. The root is Shell (ui/scene/Shell.svelte). The screen never sizes itself or looks at the canvas.
     2. Content is laid out with flex / grid in real CSS sizes: --fs-* for type, --s-* for space.
@@ -16,7 +17,9 @@
   import Btn from '../Btn.svelte';
   import Card from '../Card.svelte';
   import BarScene from '../scene/BarScene.svelte';
+  import { cardAt, homeTable } from '../scene/fan';
   import Shell from '../scene/Shell.svelte';
+  import { faceMatrix, type Lying } from '../table/layout';
   import type { Screen } from './screen';
 
   let { go }: { go: (screen: Screen) => void } = $props();
@@ -31,59 +34,58 @@
   /** The title in two tones: the first word in bone, the rest in gold. */
   const title = $derived(t.title.split(' '));
 
-  /** The fan on the counter, left to right. `y` is how far each card sits below the middle one, in art px. */
-  const fan: { card: CardT; y: number }[] = [
-    { card: { id: 1, v: 7, s: 'oro' }, y: 10 },
-    { card: { id: 2, v: 3, s: 'basto' }, y: 4 },
-    { card: { id: 3, v: 12, s: 'copa' }, y: 0 },
-    { card: { id: 4, v: 1, s: 'espada' }, y: 4 },
-    { card: { id: 5, v: 11, s: 'oro' }, y: 10 },
+  /** The cards on the table, left to right. Where five do not fit, the two ends stay away. */
+  const fan: CardT[] = [
+    { id: 1, v: 7, s: 'oro' },
+    { id: 2, v: 3, s: 'basto' },
+    { id: 3, v: 12, s: 'copa' },
+    { id: 4, v: 1, s: 'espada' },
+    { id: 5, v: 11, s: 'oro' },
   ];
 
-  /* The table under the cards, seen from the player's seat. It is drawn in art pixels from the size of its box, so
-     it reflows with the width and its slanted sides step by whole art pixels. */
+  /* The table is drawn in art pixels from the size of its box, so it reflows with the width. */
   let boxW = $state(0);
   let boxH = $state(0);
   let hundred = $state(0); // CSS width of 100 art px, that is 100 * --art
-  const tableTop = $derived.by(() => {
+  const table = $derived.by(() => {
     const art = hundred / 100;
     if (!art || !boxW || !boxH) return null;
     const w = Math.min(440, Math.floor(boxW / art));
-    const h = Math.round(boxH / art);
-    const apron = 9;
-    const top = h - apron; // rows of the table top
-    const skew = Math.min(36, Math.round(w * 0.07)); // how much narrower each far corner is
-    const planks = Math.max(5, Math.round(w / 64));
-    const row = (x: number, y: number, width: number, height = 1) => `M${x} ${y}h${width}v${height}h${-width}z`;
-    let light = '';
-    let dark = '';
-    let seam = '';
-    let edge = '';
-    for (let y = 0; y < top; y++) {
-      const inset = Math.round((skew * (top - 1 - y)) / (top - 1));
-      const span = w - inset * 2;
-      for (let k = 0; k < planks; k++) {
-        const x = inset + Math.round((k * span) / planks);
-        const next = inset + Math.round(((k + 1) * span) / planks);
-        if (k % 2) light += row(x, y, next - x);
-        else dark += row(x, y, next - x);
-        if (k) seam += row(x, y, 1);
-      }
-      edge += row(inset, y, 2) + row(w - inset - 2, y, 2);
-    }
-    return {
-      w,
-      h,
-      art,
-      light,
-      dark,
-      seam,
-      edge: edge + row(skew, 0, w - skew * 2, 2) + row(0, h - 2, w, 2) + row(0, top, 2, apron) + row(w - 2, top, 2, apron),
-      far: row(skew + 2, 2, w - skew * 2 - 4),
-      lip: row(2, top - 3, w - 4, 3),
-      face: row(2, top, w - 4, apron - 2),
-    };
+    return { ...homeTable(w, Math.round(boxH / art)), art, left: Math.floor((boxW - w * art) / 2) };
   });
+  const shown = $derived(table?.cards.length === 3 ? fan.slice(1, 4) : fan);
+
+  /* The card that is up. A mouse hovers; a finger picks while it is down, sliding included. */
+  let up = $state(-1);
+  let layer = $state<HTMLElement>();
+  function point(e: PointerEvent) {
+    if (!table || !layer) return;
+    const r = layer.getBoundingClientRect();
+    up = cardAt(table.cards, (e.clientX - r.left) / table.art, (e.clientY - r.top) / table.art);
+  }
+  const leave = () => (up = -1);
+  const lift = (e: PointerEvent) => {
+    if (e.pointerType !== 'mouse') leave();
+  };
+
+  /** A card's box in CSS px, and the art (72 x 100 art px) bent onto the table inside it. */
+  function lie(c: Lying, art: number) {
+    const px: Lying = {
+      x: c.x * art,
+      y: c.y * art,
+      w: c.w * art,
+      h: c.h * art,
+      tl: c.tl * art,
+      tr: c.tr * art,
+      bl: c.bl * art,
+      br: c.br * art,
+    };
+    return {
+      box: `left:${px.x}px;top:${px.y}px;width:${px.w}px;height:${px.h}px`,
+      face: `transform:matrix3d(${faceMatrix(px, 72 * art, 100 * art).join(',')})`,
+      outline: `polygon(${px.tl}px 0, ${px.tr}px 0, ${px.br}px 100%, ${px.bl}px 100%)`,
+    };
+  }
 </script>
 
 <Shell background="bar" label={t.title}>
@@ -100,15 +102,7 @@
     {/snippet}
 
     {#snippet table()}
-      <div class="home__table" aria-hidden="true" bind:clientWidth={boxW} bind:clientHeight={boxH}>
-        <i class="home__ruler" bind:clientWidth={hundred}></i>
-        {@render top()}
-        <div class="home__fan">
-          {#each fan as { card, y }, i (card.id)}
-            <span class="stand" style:--y={y} style:--i={i} style:--from={2 - i}><Card {card} /></span>
-          {/each}
-        </div>
-      </div>
+      {@render cloth()}
     {/snippet}
 
     <nav class="home__actions" aria-label={t.mainMenu}>
@@ -119,24 +113,52 @@
   </BarScene>
 </Shell>
 
-{#snippet top()}
-  {#if tableTop}
-    <svg
-      class="home__wood"
-      viewBox="0 0 {tableTop.w} {tableTop.h}"
-      width={tableTop.w * tableTop.art}
-      height={tableTop.h * tableTop.art}
-      shape-rendering="crispEdges"
-    >
-      <path class="wood--dark" d={tableTop.dark} />
-      <path class="wood--light" d={tableTop.light} />
-      <path class="wood--seam" d={tableTop.seam} />
-      <path class="wood--face" d={tableTop.face} />
-      <path class="wood--far" d={tableTop.far} />
-      <path class="wood--lip" d={tableTop.lip} />
-      <path class="wood--edge" d={tableTop.edge} />
-    </svg>
-  {/if}
+{#snippet cloth()}
+  <!-- decoration: nothing to focus or read; the pointer only plays with the cards -->
+  <div
+    class="home__table"
+    aria-hidden="true"
+    role="presentation"
+    bind:clientWidth={boxW}
+    bind:clientHeight={boxH}
+    onpointerdown={point}
+    onpointermove={point}
+    onpointerup={lift}
+    onpointercancel={leave}
+    onpointerleave={leave}
+  >
+    <i class="home__ruler" bind:clientWidth={hundred}></i>
+    {#if table}
+      <div
+        class="home__top"
+        bind:this={layer}
+        style="left:{table.left}px;width:{table.w * table.art}px;height:{table.h * table.art}px"
+      >
+        <svg
+          viewBox="0 0 {table.w} {table.h}"
+          width={table.w * table.art}
+          height={table.h * table.art}
+          shape-rendering="crispEdges"
+        >
+          {#each table.cloth as d, tone (tone)}<path class="cloth--{tone}" {d} />{/each}
+          {#each table.hang as d, tone (tone)}<path class="cloth--{tone} cloth--hang" {d} />{/each}
+          <path class="cloth--edge" d={table.edge} />
+        </svg>
+        {#each shown as card, i (card.id)}
+          {@const at = lie(table.cards[i], table.art)}
+          <div
+            class={['home__card', up === i && 'is-up']}
+            style="{at.box};--i:{i};--from:{(shown.length - 1) / 2 - i}"
+          >
+            <i class="home__shadow" style:clip-path={at.outline}></i>
+            <div class="home__lift">
+              <div class="home__face" style={at.face}><Card {card} /></div>
+            </div>
+          </div>
+        {/each}
+      </div>
+    {/if}
+  </div>
 {/snippet}
 
 <style>
@@ -164,59 +186,69 @@
     color: var(--chalk);
   }
 
-  /* The table: --th is its height in art px. */
+  /* The table: --th is its height in art px. A finger sliding over it plays with the cards, not with the page. */
   .home__table {
     --th: 130;
     position: relative;
-    display: flex;
-    justify-content: center;
-    align-items: flex-start;
     height: calc(var(--th) * 1px * var(--art));
+    touch-action: none;
   }
   .home__ruler {
     position: absolute;
     width: calc(100px * var(--art));
     height: 0;
   }
-  .home__wood {
+  .home__top {
     position: absolute;
     top: 0;
-    left: 50%;
-    translate: -50% 0;
   }
-  .wood--dark {
-    fill: var(--wood-800);
+  .home__top svg {
+    display: block;
   }
-  .wood--light {
-    fill: var(--wood-700);
+  /* red and bone, both held back so the cards stay the brightest thing on it */
+  .cloth--0 {
+    fill: color-mix(in srgb, var(--bone-400) 76%, var(--wall-800));
   }
-  .wood--seam {
-    fill: var(--wood-900);
+  .cloth--1 {
+    fill: color-mix(in srgb, var(--red-700) 58%, var(--bone-400));
   }
-  .wood--face {
-    fill: var(--wood-900);
+  .cloth--2 {
+    fill: color-mix(in srgb, var(--red-700) 80%, var(--wall-900));
   }
-  .wood--far {
-    fill: var(--wood-500);
+  .cloth--hang {
+    filter: brightness(0.66);
   }
-  .wood--lip {
-    fill: var(--wood-500);
-  }
-  .wood--edge {
+  .cloth--edge {
     fill: var(--ink-0);
   }
 
-  /* Five cards in a shallow arc, each covering 16 art px of the one before. */
-  .home__fan {
-    position: relative;
-    display: flex;
-    padding-top: calc(5px * var(--art));
+  .home__card {
+    position: absolute;
+    z-index: calc(var(--i) + 1);
   }
-  .home__fan .stand {
-    top: calc(var(--y) * 1px * var(--art));
+  .home__card.is-up {
+    z-index: 9;
   }
-  .home__fan .stand + .stand {
-    margin-left: calc(-16px * var(--art));
+  .home__lift,
+  .home__shadow {
+    position: absolute;
+    inset: 0;
+  }
+  /* the shadow stays on the cloth when its card rises */
+  .home__shadow {
+    translate: calc(3px * var(--art)) calc(3px * var(--art));
+    background: color-mix(in srgb, var(--ink-0) 55%, transparent);
+  }
+  .is-up .home__lift {
+    translate: 0 calc(-12px * var(--art));
+  }
+  .home__face {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: calc(72px * var(--art));
+    height: calc(100px * var(--art));
+    transform-origin: 0 0;
   }
 
   .home__actions {
@@ -238,38 +270,16 @@
     .home__table {
       --th: 142;
     }
-    .home__fan {
-      padding-top: calc(12px * var(--art));
-    }
     .home__actions {
       gap: var(--s-12);
     }
   }
 
-  /* On a tall phone there is height for the cards at 2x, numbers and all. Three of them fit the width at that size,
-     so the two ends of the fan stay away. */
+  /* On a tall phone there is height for the cards at 2x, numbers and all. Only three fit the width at that size. */
   @media (max-width: 767px) and (min-height: 780px) and (orientation: portrait) {
     .home__table {
       --art: 2;
-      --card-w: calc(72px * var(--art));
-      --card-h: calc(100px * var(--art));
       --th: 122;
-    }
-    .home__fan {
-      padding-top: calc(6px * var(--art));
-    }
-    .home__fan .stand {
-      top: calc(var(--y) * 1px);
-    }
-    .home__fan .stand + .stand {
-      margin-left: calc(-20px * var(--art));
-    }
-    .home__fan .stand:first-child,
-    .home__fan .stand:last-child {
-      display: none;
-    }
-    .home__fan .stand:nth-child(2) {
-      margin-left: 0;
     }
   }
   /* A phone: bigger labels. */
@@ -290,7 +300,10 @@
   /* The deal: the cards leave one spot above the middle of the counter, spread while they fall, go a little past
      their place and settle. Each starts before the one before it has landed. */
   @media (prefers-reduced-motion: no-preference) {
-    .home__fan .stand {
+    .home__lift {
+      transition: translate 140ms steps(3);
+    }
+    .home__card {
       animation: deal 820ms both;
       animation-delay: calc(180ms + var(--i) * 85ms);
     }
@@ -349,24 +362,11 @@
   /* A laptop (BarScene `flank`): Play at one side of the table, the other two stacked at the other one. The middle
      column is the table's width, and it stays empty. */
   @media (min-width: 1100px) and (min-height: 640px) and (max-height: 879px) {
-    /* The table takes what the wall leaves. In a short window the cards run past the bottom edge, as if held
-       close: the fan is clipped there only, with room above for the deal. */
+    /* The table takes what the wall leaves. */
     .home__table {
       width: calc(360px * var(--art));
       height: clamp(160px, 100dvh - 480px, 232px);
       margin-inline: auto;
-    }
-    .home__fan {
-      height: calc(100% + 200px);
-      margin-top: -200px;
-      padding-top: calc(200px + 4px * var(--art));
-      box-sizing: border-box;
-      align-self: flex-start;
-      overflow: visible clip;
-    }
-    /* a shallower arc, so the table shows under the cards */
-    .home__fan .stand {
-      top: calc(var(--y) * 1px);
     }
     .home__actions {
       grid-template-columns: minmax(0, 1fr) calc(360px * var(--art)) minmax(0, 1fr);
@@ -396,9 +396,6 @@
   @media (min-width: 1100px) and (max-width: 1279px) and (min-height: 640px) and (max-height: 879px) {
     .home__table {
       width: calc(280px * var(--art));
-    }
-    .home__fan .stand + .stand {
-      margin-left: calc(-28px * var(--art));
     }
     .home__actions {
       grid-template-columns: minmax(0, 1fr) calc(280px * var(--art)) minmax(0, 1fr);

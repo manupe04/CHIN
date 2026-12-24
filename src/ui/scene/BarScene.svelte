@@ -3,7 +3,8 @@
   Home and Options use it, inside <Shell background="bar">. From the back to the front:
     the wall     pennants on a string, lamp, menu chalkboard, clock, flag, picture frames, your `head` (the title)
     the back bar a few bottles on short planks with the Mozo between them, behind the counter
-    the counter  your `table` (full width, in front of the bar) and your `children` (buttons), centred
+    the counter  a tin top with a brass rail over a tiled front: your `table` (full width, in front of the bar) and
+                 your `children` (buttons), centred
   A dim layer darkens the edges, over the scenery and under the content.
 
   A phone stacks the wall above and beside the Mozo; a wide screen hangs it on both sides of him; a short landscape
@@ -18,7 +19,8 @@
     table     optional: what stands in front of the bar, as wide as the screen.
     children  what is under it.
     flank     on a wide and not so tall screen, lay `children` over `table` instead of under it, so they can stand
-              at both sides of it (`children` must then leave the middle free).
+              at both sides of it (`children` must then leave the middle free; only its buttons and links take the
+              pointer there, so the table under them does too).
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
@@ -169,6 +171,33 @@
     display: flex;
     flex-direction: column;
     background-color: var(--wall-800);
+    /* the counter: tin mixed from chalk and slate, and small petrol and bone tiles, held back so the buttons on
+       them stay the most visible thing */
+    --zinc-hi: color-mix(in srgb, var(--chalk) 72%, var(--teal-800));
+    --zinc: color-mix(in srgb, var(--chalk-dim) 52%, var(--slate-700));
+    --zinc-lo: color-mix(in srgb, var(--chalk-dim) 30%, var(--slate-800));
+    --tile: calc(12px * var(--art));
+    --top:
+      linear-gradient(
+          var(--ink-0) 0 2px,
+          var(--zinc-hi) 2px 4px,
+          var(--zinc) 4px 10px,
+          var(--zinc-lo) 10px 16px,
+          var(--ink-0) 16px 18px,
+          var(--brass-300) 18px 20px,
+          var(--brass-500) 20px 22px,
+          var(--ink-0) 22px 24px,
+          transparent 24px
+        )
+        top / 100% 100% no-repeat;
+    --tiles:
+      linear-gradient(90deg, var(--ink-0) 0 2px, transparent 2px) 0 24px / var(--tile) var(--tile),
+      linear-gradient(var(--ink-0) 0 2px, transparent 2px) 0 24px / var(--tile) var(--tile),
+      repeating-conic-gradient(
+          color-mix(in srgb, var(--bone-400) 17%, var(--teal-900)) 0 25%,
+          var(--teal-900) 0 50%
+        )
+        0 24px / calc(var(--tile) * 2) calc(var(--tile) * 2);
   }
   /* The dim: everything away from the middle goes toward black. Scenery sits under it, content over it. */
   .bar::after {
@@ -313,10 +342,9 @@
     gap: calc(2px * var(--art));
     height: calc(50px * var(--art));
     padding-inline: calc(2px * var(--art));
-    border-bottom: calc(6px * var(--art)) solid var(--wood-700);
-    box-shadow:
-      inset 0 calc(-2px * var(--art)) 0 var(--wood-900),
-      0 calc(2px * var(--art)) 0 var(--ink-0);
+    border-bottom: calc(4px * var(--art)) solid var(--brass-500);
+    background: linear-gradient(var(--brass-300), var(--brass-300)) bottom / 100% calc(2px * var(--art)) no-repeat;
+    box-shadow: 0 calc(2px * var(--art)) 0 var(--ink-0);
   }
   .bar__shelf:nth-child(2) {
     display: none;
@@ -326,25 +354,15 @@
     width: calc(var(--w) * 1px * var(--art));
   }
 
-  /* The counter top is four flat bands of wood; under it the panelled front of the bar, with upright grooves. */
+  /* The counter: the tin top, the brass rail and the tiles. */
   .bar__counter {
     position: relative;
     flex: none;
     display: flex;
     flex-direction: column;
     justify-content: center;
-    padding-top: 22px;
-    background:
-      linear-gradient(
-          var(--ink-0) 0 2px,
-          var(--wood-300) 2px 4px,
-          var(--wood-500) 4px 8px,
-          var(--wood-700) 8px 16px,
-          var(--ink-0) 16px 18px,
-          transparent 18px
-        )
-        top / 100% 100% no-repeat,
-      repeating-linear-gradient(90deg, var(--ink-0) 0 2px, var(--wood-900) 2px 4px, var(--wall-900) 4px 56px);
+    padding-top: 24px;
+    background: var(--top), var(--tiles);
   }
   .bar__table {
     position: relative;
@@ -615,6 +633,10 @@
       justify-content: center;
       max-width: none;
       padding-block: 0;
+      pointer-events: none;
+    }
+    .bar--flank .bar__front :global(:is(button, a)) {
+      pointer-events: auto;
     }
   }
 
@@ -626,15 +648,19 @@
     /* no counter under the wall here, so the Mozo gets its top edge of his own */
     .bar__wall {
       --hidden: 28;
-      padding-bottom: 16px;
+      padding-bottom: 24px;
       background:
         linear-gradient(
             var(--ink-0) 0 2px,
-            var(--wood-300) 2px 4px,
-            var(--wood-500) 4px 8px,
-            var(--wood-700) 8px 16px
+            var(--zinc-hi) 2px 4px,
+            var(--zinc) 4px 10px,
+            var(--zinc-lo) 10px 16px,
+            var(--ink-0) 16px 18px,
+            var(--brass-300) 18px 20px,
+            var(--brass-500) 20px 22px,
+            var(--ink-0) 22px 24px
           )
-          bottom / 100% 16px no-repeat,
+          bottom / 100% 24px no-repeat,
         radial-gradient(60% 50% at 50% 22%, var(--c-glow), transparent);
     }
     .bar__nook {
@@ -642,7 +668,7 @@
     }
     .bar__counter {
       padding-top: 0;
-      background: repeating-linear-gradient(90deg, var(--ink-0) 0 2px, var(--wood-900) 2px 4px, var(--wall-900) 4px 56px);
+      background: var(--tiles);
     }
   }
 </style>
