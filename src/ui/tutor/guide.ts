@@ -1,6 +1,6 @@
 /**
- * The Tutor's logic without a DOM: what counts as a step, which pieces of the table a step lights, which card the
- * person has chosen and where the big arrow goes.
+ * The Tutor's logic without a DOM: what counts as a step, which piece of the table a step frames, which card the
+ * person has chosen, the outline of the frame and where the big arrow goes.
  *
  * A step ("Paso") is one thing the person does. The lesson data lists the orders it expects; an order that moves a
  * card (a Jugada or an Apilar) is two things, choosing the card and putting it on its destination, and every other
@@ -24,47 +24,87 @@ export function moveAt(steps: Lesson['steps'], step: number, picked: boolean): {
 }
 
 /**
- * How a lit piece is marked: `act` is the thing to act on now (it takes the arrow), `next` is where it goes
- * afterwards, `from` is what was already chosen and `see` is only there to be read.
+ * A piece the step leaves out of the dim: `act` is the one thing to act on now, the only one framed and pointed at;
+ * `see` stays readable without a frame.
  */
 export interface Lit {
   sel: string;
-  role: 'act' | 'next' | 'from' | 'see';
-  /** Place in a source and destination pair. */
-  order?: 1 | 2;
+  role: 'act' | 'see';
 }
 
 type Seat = Parameters<typeof canStack>[0] & { powers: { id: string }[] };
 
 const slot = (n: number) => `.myhand .slot[data-slot="${n}"]`;
 const pile = (n: number) => `.pile[data-pile="${n}"]`;
+const act = (sel: string): Lit => ({ sel, role: 'act' });
+const see = (sel: string): Lit => ({ sel, role: 'see' });
 
 export function litFor(cue: Cue, part: Part, me: Seat): Lit[] {
   if (cue.kind === 'drag') {
     const to = 'pile' in cue.to ? pile(cue.to.pile) : slot(cue.to.slot);
-    const placing = part === 'place';
-    return [
-      { sel: slot(cue.from), role: placing ? 'from' : 'act', order: 1 },
-      { sel: to, role: placing ? 'act' : 'next', order: 2 },
-    ];
+    return part === 'place' ? [act(to), see(slot(cue.from))] : [act(slot(cue.from))];
   }
-  if (cue.on === 'deck') {
-    const gaps = me.hand.flatMap((card, n) => (card ? [] : [n]));
-    return [
-      { sel: '.mydeck', role: 'act', order: 1 },
-      ...gaps.map((n, k): Lit => ({ sel: slot(n), role: 'next', ...(k === 0 && { order: 2 as const }) })),
-    ];
-  }
-  if (cue.on === 'chin') {
-    return [{ sel: '.chinbtn', role: 'act' }, ...[0, 1].map((n): Lit => ({ sel: pile(n), role: 'see' }))];
-  }
-  return [{ sel: `.power[data-id="${me.powers[0]?.id}"]`, role: 'act' }];
+  if (cue.on === 'deck') return [act('.mydeck')];
+  if (cue.on === 'chin') return [act('.chinbtn'), see(pile(0)), see(pile(1))];
+  return [act(`.power[data-id="${me.powers[0]?.id}"]`)];
 }
 
 /** The chosen card after the person taps a position of their Mano: the same rule the table follows. */
 export function nextSelected(selected: number | null, position: number, me: Seat): number | null {
   if (selected !== null && canStack(me, selected, position)) return null;
   return selected === position || !me.hand[position] ? null : position;
+}
+
+/** The chosen card after a drag ends: on a Montón or another card the table lets go of it, elsewhere it stays. */
+export const afterDrop = (selected: number | null, onto: boolean) => (onto ? null : selected);
+
+/** Whether the lesson's card is in the person's hands, chosen or being dragged: the second stage of the move. */
+export const isPicked = (cue: Cue | null, selected: number | null, dragged: number | null) =>
+  cue?.kind === 'drag' && (selected === cue.from || dragged === cue.from);
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+const cross = (o: Point, a: Point, b: Point) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+
+/** The outline around the corners of the cards of a piece: their convex hull, clockwise on screen. */
+export function hull(points: Point[]): Point[] {
+  const sorted = [...points].sort((a, b) => a.x - b.x || a.y - b.y);
+  const chain = (list: Point[]) => {
+    const out: Point[] = [];
+    for (const p of list) {
+      while (out.length > 1 && cross(out[out.length - 2], out[out.length - 1], p) <= 0) out.pop();
+      out.push(p);
+    }
+    return out.slice(0, -1);
+  };
+  return [...chain(sorted), ...chain([...sorted].reverse())];
+}
+
+/** A `hull` moved `d` outward from every side, so it keeps the slant of the card. */
+export function outset(shape: Point[], d: number): Point[] {
+  if (!d) return shape;
+  const sides = shape.map((a, i) => {
+    const b = shape[(i + 1) % shape.length];
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    const [ux, uy] = [(b.x - a.x) / len, (b.y - a.y) / len];
+    return { x: a.x + uy * d, y: a.y - ux * d, ux, uy };
+  });
+  // Each corner is where two moved sides cross.
+  return sides.map((s, i) => {
+    const q = sides[(i + sides.length - 1) % sides.length];
+    const t = ((s.x - q.x) * s.uy - (s.y - q.y) * s.ux) / (q.ux * s.uy - q.uy * s.ux);
+    return { x: Math.round((q.x + q.ux * t) * 100) / 100, y: Math.round((q.y + q.uy * t) * 100) / 100 };
+  });
+}
+
+export function boundsOf(shape: Point[]): Rect {
+  const xs = shape.map((p) => p.x);
+  const ys = shape.map((p) => p.y);
+  const [x, y] = [Math.min(...xs), Math.min(...ys)];
+  return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
 }
 
 export interface Rect {
@@ -90,14 +130,16 @@ const overlap = (a: Rect, b: Rect) =>
   Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 
 /**
- * Where the arrow and its label go around `target` so that both stay inside the view and off the target. Among the
- * sides that manage that, the one that covers least of the other lit pieces (`avoid`); above wins a tie.
+ * Where the arrow and its label go around `target` so that both stay inside the view, off the target and off what
+ * has to stay visible (`keep`). Among the sides that manage that, the one that covers least of the pieces better
+ * left alone (`avoid`); above wins a tie.
  */
 export function placeArrow(
   target: Rect,
   view: { w: number; h: number },
   size: { arrow: number; label: { w: number; h: number } },
   avoid: Rect[],
+  keep: Rect[] = [],
 ): Spot {
   const a = size.arrow;
   const { w, h } = size.label;
@@ -109,31 +151,43 @@ export function placeArrow(
     w: bw,
     h: bh,
   });
-  const vertical = (side: 'above' | 'below'): Spot => {
+  // Above or below the target the label goes past the arrow or, `aside`, level with it.
+  const vertical = (side: 'above' | 'below', aside = 0): Spot => {
     const y = side === 'above' ? target.y - GAP - a : target.y + target.h + GAP;
+    const past = side === 'above' ? y - GAP - h : y + a + GAP;
     return {
       side,
       arrow: box(cx - a / 2, y, a, a),
-      label: box(cx - w / 2, side === 'above' ? y - GAP - h : y + a + GAP, w, h),
+      label: aside
+        ? box(aside < 0 ? cx - a / 2 - GAP - w : cx + a / 2 + GAP, y + (a - h) / 2, w, h)
+        : box(cx - w / 2, past, w, h),
     };
   };
-  // Beside the target the label sits on top of the arrow or, further out, level with it.
-  const beside = (side: 'left' | 'right', level: boolean): Spot => {
+  // Beside the target the label sits on top of the arrow, under it or, further out, level with it.
+  const beside = (side: 'left' | 'right', row: 'over' | 'level' | 'under'): Spot => {
     const left = side === 'left';
     const x = left ? target.x - GAP - a : target.x + target.w + GAP;
     const out = left ? x - GAP - w : x + a + GAP;
+    const over = left ? x + a - w : x;
     return {
       side,
       arrow: box(x, cy - a / 2, a, a),
-      label: level ? box(out, cy - h / 2, w, h) : box(left ? x + a - w : x, cy - a / 2 - GAP - h, w, h),
+      label:
+        row === 'level'
+          ? box(out, cy - h / 2, w, h)
+          : box(over, row === 'over' ? cy - a / 2 - GAP - h : cy + a / 2 + GAP, w, h),
     };
   };
-  const spots = [vertical('above'), vertical('below'), beside('left', false), beside('right', false), beside('left', true), beside('right', true)];
+  const spots = [
+    vertical('above'),
+    vertical('below'),
+    ...(['over', 'level', 'under'] as const).flatMap((row) => [beside('left', row), beside('right', row)]),
+    ...[-1, 1].flatMap((aside) => [vertical('above', aside), vertical('below', aside)]),
+  ];
   const cost = (s: Spot) => {
     const parts = [s.arrow, s.label];
-    const onTarget = parts.reduce((sum, r) => sum + overlap(r, target), 0);
-    const onLit = parts.reduce((sum, r) => sum + avoid.reduce((n, o) => n + overlap(r, o), 0), 0);
-    return onTarget * 1000 + overlap(s.arrow, s.label) * 1000 + onLit;
+    const covered = (list: Rect[]) => parts.reduce((sum, r) => sum + list.reduce((n, o) => n + overlap(r, o), 0), 0);
+    return (covered([target, ...keep]) + overlap(s.arrow, s.label)) * 1000 + covered(avoid);
   };
   return spots.reduce((best, s) => (cost(s) < cost(best) ? s : best));
 }

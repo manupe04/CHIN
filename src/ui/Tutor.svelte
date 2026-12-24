@@ -1,6 +1,6 @@
 <!--
-  Tutor: the Mozo guiding a lesson over the table. At every moment there is one thing to do: the table dims except
-  for it (tutor/Spotlight.svelte), a big arrow points at it, and the Mozo says why in a box that stays at the bottom,
+  Tutor: the Mozo guiding a lesson over the table. At every moment there is one thing to do: the table dims around
+  it (tutor/Spotlight.svelte), one frame and a big arrow mark it, and the Mozo says why in a box that stays at the bottom,
   under the table, so it covers nothing.
 
   It is mounted after Table.svelte in the same column and finds the pieces by the classes of that file's selector
@@ -21,7 +21,7 @@
   import Portrait from './atoms/Portrait.svelte';
   import { MOZO } from './mozo';
   import { actionFor } from './table/keys';
-  import { litFor, moveAt, nextSelected } from './tutor/guide';
+  import { afterDrop, isPicked, litFor, moveAt, nextSelected } from './tutor/guide';
   import Spotlight from './tutor/Spotlight.svelte';
 
   let { index, total, onnext, onexit }: { index: number; total: number; onnext: () => void; onexit: () => void } = $props();
@@ -36,7 +36,7 @@
 
   /** The chosen card of the Mano, and the press in course on one, both as the table sees them. */
   let selected = $state<number | null>(null);
-  let press = $state.raw<{ slot: number; x: number; y: number; moved: boolean } | null>(null);
+  let press = $state.raw<{ slot: number; x: number; y: number; moved: boolean; at?: { x: number; y: number } } | null>(null);
   const stepKey = $derived(`${tu.lesson.id}:${tu.step}`);
   $effect(() => {
     void stepKey;
@@ -54,7 +54,8 @@
     press = { slot: Number(slot), x: e.clientX, y: e.clientY, moved: false };
   }
   function move(e: PointerEvent) {
-    if (press && !press.moved && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) press = { ...press, moved: true };
+    if (!press || (!press.moved && Math.hypot(e.clientX - press.x, e.clientY - press.y) <= 10)) return;
+    press = { ...press, moved: true, at: { x: e.clientX, y: e.clientY } };
   }
   function up(e: PointerEvent) {
     if (!press) return;
@@ -64,12 +65,11 @@
       selected = nextSelected(selected, slot, me);
       return;
     }
-    // Dropped on a Montón or on another card: the table lets go of the chosen one.
     const onto = document.elementsFromPoint(e.clientX, e.clientY).some((el) => {
       const other = slotOf(el);
       return el.closest('.pile') || (other !== undefined && Number(other) !== slot);
     });
-    if (onto) selected = null;
+    selected = afterDrop(selected, onto);
   }
   function click(e: MouseEvent) {
     if ((e.target as Element).closest?.('.pile')) selected = null;
@@ -81,7 +81,9 @@
     else if (action?.type === 'play') selected = null;
   }
 
-  const picked = $derived(cue?.kind === 'drag' && (selected === cue.from || (!!press?.moved && press.slot === cue.from)));
+  /** The slot of the card being dragged. */
+  const dragged = $derived(press?.moved ? press.slot : null);
+  const picked = $derived(isPicked(cue, selected, dragged));
   const now = $derived(moveAt(tu.lesson.steps, tu.step, picked));
   const lit = $derived(cue && !session.paused ? litFor(cue, now.part, me) : []);
   const action = $derived.by(() => {
@@ -127,7 +129,7 @@
 />
 
 <div class="over" style:bottom="{boxHeight}px">
-  <Spotlight {lit} label={action} moved={session.view} soft={!!press?.moved} />
+  <Spotlight {lit} label={action} moved={session.view} drag={press?.moved ? press : null} />
 </div>
 
 <p class="sr-only" role="status">{progress}. {action ? `${action}. ` : ''}{said}</p>

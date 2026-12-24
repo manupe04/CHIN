@@ -1,32 +1,41 @@
 <!--
-  Spotlight: the layer the Tutor lays over the table. Everything dims except the lit pieces; each one gets a pixel
-  marker, the one to act on gets the big arrow with what to do, and a source and its destination are numbered and
-  joined by a trail. The layer is only drawn: it never takes the pointer, so the table under it works as always.
+  Spotlight: the layer the Tutor lays over the table. Everything dims except the lit pieces. One of them, the thing
+  to act on now, gets the only frame and the big arrow with what to do. The layer is only drawn: it never takes the
+  pointer, so the table under it works as always.
 
-  It finds the pieces by the selector contract of Table.svelte and measures their boxes on screen.
+  It finds the pieces by the selector contract of Table.svelte. The outline of a piece is that of its cards as they
+  lie in perspective (or of its box, for the buttons), so the frame does not reach over its neighbours. Tags hanging
+  from a piece stay readable over the frame.
+
+  While it lights something, the table's own marks on the cards (chosen, dragged, refill hint, drop target) are put away, so
+  there is never a second frame.
 
   Props
     lit      what to light (tutor/guide.ts). Empty: nothing is drawn and nothing dims.
     label    the words next to the arrow, a verb.
     moved    changes whenever the pieces may have moved (the view or the step), so they are measured again.
-    soft     a card is being dragged: the dim is lighter, so the card stays readable on its way.
+    drag     where the pointer is while a card is dragged: the pieces are followed and the dim is lighter, so the
+             card stays readable on its way.
 -->
 <script lang="ts">
-  import { ARROW, ARROW_PATHS, placeArrow, type Lit, type Rect, type Side } from './guide';
+  import { ARROW, ARROW_PATHS, boundsOf, hull, outset, placeArrow, type Lit, type Point, type Rect, type Side } from './guide';
 
-  let { lit, label, moved, soft = false }: { lit: Lit[]; label: string; moved: unknown; soft?: boolean } = $props();
+  let { lit, label, moved, drag = null }: { lit: Lit[]; label: string; moved: unknown; drag?: unknown } = $props();
 
-  /** Room between a piece and its marker. */
-  const PAD = 6;
-  /** The width of a marker's frame: a lit box stays this far from the edges, so the frame is whole. */
-  const FRAME = 8;
+  /** From the edge of the piece to the middle of the frame; how far the frame and its dim-free edge reach. */
+  const LINE = 2.5;
+  const REACH = 6;
+  /** Air around a piece that is only there to be read. */
+  const PAD = 1;
   /** After a move the cards travel for a moment; the last of these measures them in place. */
   const SETTLE = [30, 350, 750];
+
+  type Piece = { role: Lit['role']; shape: Point[]; tags: Rect[] };
 
   let root: HTMLElement;
   let w = $state(0);
   let h = $state(0);
-  let boxes = $state.raw<(Rect & Omit<Lit, 'sel'>)[]>([]);
+  let pieces = $state.raw<Piece[]>([]);
   let labelW = $state(0);
   let labelH = $state(0);
   let art = $state(1);
@@ -34,23 +43,39 @@
   let chin = $state<Rect[]>([]);
   let timers: number[] = [];
 
-  /** The box of a piece and of everything drawn in it (tags hang below a Montón and a Mazo), in layer pixels.
-      Ornaments that spill over a piece (`data-decor`) do not count. */
+  /** The four corners of a card face as drawn: its own perspective transform, from the box that holds it. */
+  function corners(face: HTMLElement): Point[] {
+    const at = face.offsetParent!.getBoundingClientRect();
+    const m = new DOMMatrix(getComputedStyle(face).transform);
+    const [fw, fh] = [face.offsetWidth, face.offsetHeight];
+    return [[0, 0], [fw, 0], [fw, fh], [0, fh]].map(([u, v]) => {
+      const p = m.transformPoint(new DOMPoint(u, v));
+      return { x: at.left + p.x / p.w, y: at.top + p.y / p.w };
+    });
+  }
+  const rectCorners = (r: DOMRect): Point[] => [
+    { x: r.left, y: r.top },
+    { x: r.right, y: r.top },
+    { x: r.right, y: r.bottom },
+    { x: r.left, y: r.bottom },
+  ];
+
+  /** Every lit piece, in layer pixels. */
   function measure() {
     const o = root.getBoundingClientRect();
+    const local = (p: Point) => ({ x: p.x - o.left, y: p.y - o.top });
+    const rect = (r: DOMRect): Rect => ({ x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height });
     art = Number(getComputedStyle(root).getPropertyValue('--art')) || 1;
-    boxes = lit.flatMap(({ sel, ...mark }) => {
+    pieces = lit.flatMap(({ sel, role }) => {
       const el = document.querySelector(sel);
       if (!el) return [];
-      const rects = [el, ...el.querySelectorAll(':not([data-decor])')].map((n) => n.getBoundingClientRect()).filter((r) => r.width && r.height);
-      const x = Math.max(FRAME, Math.round(Math.min(...rects.map((r) => r.left)) - o.left - PAD));
-      const y = Math.max(FRAME, Math.round(Math.min(...rects.map((r) => r.top)) - o.top - PAD));
-      const right = Math.min(o.width - FRAME, Math.round(Math.max(...rects.map((r) => r.right)) - o.left + PAD));
-      const bottom = Math.min(o.height - FRAME, Math.round(Math.max(...rects.map((r) => r.bottom)) - o.top + PAD));
-      return [{ ...mark, x, y, w: right - x, h: bottom - y }];
+      const faces = [...el.querySelectorAll<HTMLElement>('.mover > .face, :scope > .face')];
+      const points = faces.length ? faces.flatMap(corners) : rectCorners(el.getBoundingClientRect());
+      const tags = [...el.querySelectorAll('.tag, .tb-cap')].map((t) => rect(t.getBoundingClientRect()));
+      return [{ role, shape: hull(points.map(local)), tags }];
     });
-    const button = lit.some((l) => l.sel === '.chinbtn') ? null : document.querySelector('.chinbtn')?.getBoundingClientRect();
-    chin = button?.width ? [{ x: button.left - o.left, y: button.top - o.top, w: button.width, h: button.height }] : [];
+    const button = lit.some((l) => l.sel === '.chinbtn') ? null : document.querySelector('.chinbtn');
+    chin = button ? [rect(button.getBoundingClientRect())] : [];
   }
   function settle() {
     timers.forEach(clearTimeout);
@@ -63,22 +88,30 @@
     void moved;
     void w;
     void h;
-    boxes = [];
+    pieces = [];
     settle();
     return () => timers.forEach(clearTimeout);
   });
+  /* The table moves the dragged card after this hears the pointer, so it is measured on the next frame. */
+  $effect(() => {
+    if (!drag) return;
+    const frame = requestAnimationFrame(measure);
+    return () => cancelAnimationFrame(frame);
+  });
 
-  const target = $derived(boxes.find((b) => b.role === 'act'));
+  const points = (shape: Point[]) => shape.map((p) => `${p.x},${p.y}`).join(' ');
+  const framed = $derived(pieces.find((p) => p.role === 'act'));
+  const tags = $derived(pieces.flatMap((p) => p.tags));
+  const target = $derived(framed && boundsOf(outset(framed.shape, REACH)));
   const size = $derived(ARROW * (art + 2));
-  /** Where the number of a lit box is drawn. */
-  const badge = (b: Rect): Rect => ({ x: Math.max(0, b.x - 10), y: Math.max(0, b.y - 12), w: 24, h: 24 });
   const spot = $derived(
     target && labelW
       ? placeArrow(
           target,
           { w, h },
           { arrow: size, label: { w: labelW, h: labelH } },
-          [...boxes.filter((b) => b !== target), ...boxes.filter((b) => b.order).map(badge), ...chin],
+          chin,
+          pieces.filter((p) => p !== framed).map((p) => boundsOf(p.shape)),
         )
       : null,
   );
@@ -89,45 +122,33 @@
     left: [-90, 1, 0],
     right: [90, -1, 0],
   };
-
-  /** Squares from the source to the destination, growing on the way. */
-  const trail = $derived.by(() => {
-    const a = boxes.find((b) => b.order === 1);
-    const b = boxes.find((x) => x.order === 2);
-    if (!a || !b) return [];
-    const [ax, ay, bx, by] = [a.x + a.w / 2, a.y + a.h / 2, b.x + b.w / 2, b.y + b.h / 2];
-    const inside = (r: Rect, x: number, y: number) => x > r.x - 8 && x < r.x + r.w + 8 && y > r.y - 8 && y < r.y + r.h + 8;
-    const steps = Math.floor(Math.hypot(bx - ax, by - ay) / 16);
-    const free = Array.from({ length: steps }, (_, k) => {
-      const t = (k + 0.5) / steps;
-      return { x: Math.round(ax + (bx - ax) * t), y: Math.round(ay + (by - ay) * t) };
-    }).filter((p) => !inside(a, p.x, p.y) && !inside(b, p.x, p.y));
-    return free.map((p, k) => ({ ...p, side: 6 + 2 * Math.floor((3 * k) / free.length) }));
-  });
 </script>
 
 <div class="spot" aria-hidden="true" bind:this={root} bind:clientWidth={w} bind:clientHeight={h}>
-  {#if boxes.length}
-    <svg class="dim" class:soft width={w} height={h} shape-rendering="crispEdges">
+  {#if pieces.length}
+    <svg class="dim" class:soft={!!drag} width={w} height={h} shape-rendering="crispEdges">
       <mask id="tutor-holes">
         <rect width={w} height={h} fill="white" />
-        {#each boxes as b, k (k)}<rect x={b.x} y={b.y} width={b.w} height={b.h} fill="black" />{/each}
+        {#each pieces as p, k (k)}<polygon points={points(outset(p.shape, p === framed ? LINE : PAD))} fill="black" />{/each}
+        {#each tags as t, k (k)}<rect x={t.x} y={t.y} width={t.w} height={t.h} fill="black" />{/each}
       </mask>
       <rect class="dim__veil" width={w} height={h} mask="url(#tutor-holes)" />
-      {#each trail as p, k (k)}
-        <rect class="trail" x={p.x - p.side / 2} y={p.y - p.side / 2} width={p.side} height={p.side} />
-      {/each}
     </svg>
-    {#each boxes as b, k (k)}
-      <i class="mark mark--{b.role}" style="left:{b.x}px;top:{b.y}px;width:{b.w}px;height:{b.h}px"></i>
-      {#if b.order}
-        <b class="num" class:num--now={b.role === 'act'} style="left:{badge(b).x}px;top:{badge(b).y}px">
-          {b.order}
-        </b>
-      {/if}
-    {/each}
+    {#if framed}
+      {@const line = points(outset(framed.shape, LINE))}
+      <svg class="frame" width={w} height={h} shape-rendering="crispEdges">
+        <mask id="tutor-tags" maskUnits="userSpaceOnUse" x="0" y="0" width={w} height={h}>
+          <rect width={w} height={h} fill="white" />
+          {#each tags as t, k (k)}<rect x={t.x} y={t.y} width={t.w} height={t.h} fill="black" />{/each}
+        </mask>
+        <g mask="url(#tutor-tags)">
+          <polygon class="frame__ink" points={line} />
+          <polygon class="frame__gold" points={line} />
+        </g>
+      </svg>
+    {/if}
   {/if}
-  {#if target}
+  {#if framed}
     <span
       class="tag tag--gold word"
       class:ready={!!spot}
@@ -154,7 +175,8 @@
     overflow: hidden;
     pointer-events: none;
   }
-  .dim {
+  .dim,
+  .frame {
     position: absolute;
     inset: 0;
     display: block;
@@ -165,52 +187,32 @@
   .dim.soft .dim__veil {
     opacity: 0.5;
   }
-  .trail {
-    fill: var(--gold-500);
+
+  /* A gold line between two ink ones, around the outline of the piece. */
+  .frame polygon {
+    fill: none;
+  }
+  .frame__ink {
     stroke: var(--ink-0);
-    stroke-width: 2px;
-    paint-order: stroke;
+    stroke-width: 7px;
+  }
+  .frame__gold {
+    stroke: var(--gold-500);
+    stroke-width: 3px;
   }
 
-  /* A thick gold frame between two ink lines, drawn outward from the lit box. */
-  .mark {
-    position: absolute;
-    box-sizing: border-box;
-    box-shadow:
-      0 0 0 2px var(--ink-0),
-      0 0 0 6px var(--mark, var(--gold-500)),
-      0 0 0 8px var(--ink-0);
+  /* The table's own marks would read as a second frame or a second arrow. */
+  :global(.tb--tutor:has(~ .over .frame) .slot.selected .mover .face > svg),
+  :global(.tb--tutor:has(~ .over .frame) .slot .mover.dragging .face > svg),
+  :global(.tb--tutor:has(~ .over .frame) .pile.over .mover.top .face > svg),
+  :global(.tb--tutor:has(~ .over .frame) .mydeck.is-hint .face > svg) {
+    filter: drop-shadow(-3px 5px 0 var(--c-shadow));
   }
-  .mark--next,
-  .mark--from {
-    box-shadow:
-      0 0 0 1px var(--ink-0),
-      0 0 0 3px var(--gold-500),
-      0 0 0 5px var(--ink-0);
+  :global(.tb--tutor:has(~ .over .frame) .slot.selected::after),
+  :global(.tb--tutor:has(~ .over .frame) .mydeck.is-hint::after) {
+    display: none;
   }
-  .mark--see {
-    box-shadow:
-      0 0 0 2px var(--bone-200),
-      0 0 0 4px var(--ink-0);
-  }
-  .num {
-    position: absolute;
-    z-index: 1;
-    min-width: 24px;
-    height: 24px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font: 400 var(--fs-h2) / 1 var(--font-display);
-    color: var(--bone-100);
-    background: var(--ink-0);
-    box-shadow: 0 0 0 2px var(--gold-500);
-  }
-  .num--now {
-    color: var(--ink);
-    background: var(--gold-500);
-    box-shadow: 0 0 0 2px var(--ink-0);
-  }
+
   .word {
     position: absolute;
     z-index: 2;
@@ -258,12 +260,12 @@
         translate: calc(var(--bx) * -6px) calc(var(--by) * -6px);
       }
     }
-    .mark--act {
+    .frame__gold {
       animation: blink 900ms steps(1) infinite;
     }
     @keyframes blink {
       50% {
-        --mark: var(--gold-100);
+        stroke: var(--gold-100);
       }
     }
   }
