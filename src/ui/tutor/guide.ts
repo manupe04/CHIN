@@ -6,7 +6,7 @@
  * card (a Jugada or an Apilar) is two things, choosing the card and putting it on its destination, and every other
  * order is one tap.
  */
-import { canStack } from '../../engine/rules';
+import { canStack, isJoker } from '../../engine/rules';
 import type { Cue, Lesson } from '../../game/tutorial';
 
 export type Part = 'pick' | 'place' | 'tap';
@@ -39,10 +39,13 @@ const pile = (n: number) => `.pile[data-pile="${n}"]`;
 const act = (sel: string): Lit => ({ sel, role: 'act' });
 const see = (sel: string): Lit => ({ sel, role: 'see' });
 
-export function litFor(cue: Cue, part: Part, me: Seat): Lit[] {
+export function litFor(cue: Cue, part: Part, me: Seat, piles: Parameters<typeof isJoker>[0][][] = []): Lit[] {
   if (cue.kind === 'drag') {
     const to = 'pile' in cue.to ? pile(cue.to.pile) : slot(cue.to.slot);
-    return part === 'place' ? [act(to), see(slot(cue.from))] : [act(slot(cue.from))];
+    if (part === 'place') return [act(to), see(slot(cue.from))];
+    // A Comodín waiting on the Montón says what it asks for, which is how the card is chosen.
+    const top = 'pile' in cue.to ? piles[cue.to.pile]?.at(-1) : undefined;
+    return [act(slot(cue.from)), ...(top && isJoker(top) ? [see(to)] : [])];
   }
   if (cue.on === 'deck') return [act('.mydeck')];
   if (cue.on === 'chin') return [act('.chinbtn'), see(pile(0)), see(pile(1))];

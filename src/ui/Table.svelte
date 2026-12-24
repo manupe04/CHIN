@@ -42,7 +42,7 @@
   import ChinToast from './table/ChinToast.svelte';
   import { carry, fly, offset, place, snap } from './table/flight';
   import { actionFor, HAND_KEYS, keyLabel, noticeSide, POWER_KEYS } from './table/keys';
-  import { faceMatrix, STACK, tableLayout, type Lying, type Place } from './table/layout';
+  import { faceMatrix, pileFan, stackLift, stackRise, tableLayout, type Lying, type Place } from './table/layout';
   import Surface from './table/Surface.svelte';
   import cloud from './table/humo-cloud.svg';
 
@@ -337,7 +337,9 @@
     void fullH;
     return (root && Number(getComputedStyle(root).getPropertyValue('--art'))) || 1;
   });
-  const lay = $derived(tableLayout({ w: safeW || 390, h: safeH || 844, art, reserve }));
+  const lay = $derived(
+    tableLayout({ w: safeW || 390, h: safeH || 844, art, reserve, powers: me.powers.length, big: !!session.tutor }),
+  );
   /* Plates beyond the hands on a phone; over them on a wide screen or under the lesson guide, which has that room. */
   const plateBeside = $derived(!lay.wide && !reserve);
   const inset = $derived.by(() => {
@@ -361,6 +363,13 @@
   /** The count under a Mazo: a narrow one only has room for the number, its accessible name says the rest. */
   const deckTag = (count: number, p: Place) => (p.w < 64 ? count : extra.deck(count));
 
+  /** The Rival's hand, and how many cards lie on each of its stacks: its picture hides them from a screen reader. */
+  const foeHandLabel = $derived(
+    [extra.rivalHand, ...foe.under.filter((u) => u.length).map((u) => extra.stacked(u.length + 1))].join('. '),
+  );
+  /** A card `k` of a position with `under` cards beneath its top one (which is `k === under`). */
+  const lifted = (k: number, under: number, p: Place) => (k < under ? -snap(stackLift(k, under, p.h)) : 0);
+
   /** The card art, drawn at a whole multiple of its own size and then laid on the table. */
   function face(p: Lying) {
     const k = Math.max(1, Math.ceil(p.w / 72 - 0.2));
@@ -368,6 +377,18 @@
     return `width:${w}px;height:${h}px;transform:matrix3d(${faceMatrix(p, w, h).join(',')})`;
   }
 </script>
+
+<!-- From three cards on a position, the edges are too thin to count: the number is written on the stack. -->
+{#snippet stackCount(under: number, p: Lying)}
+  {#if under > 1}
+    <span
+      class="tag tb-tag tb-stackn"
+      role="img"
+      aria-label={extra.stacked(under + 1)}
+      style="top:{-snap(stackRise(under, p.h))}px;right:{p.w - p.tr + 2}px">x{under + 1}</span
+    >
+  {/if}
+{/snippet}
 
 <svelte:window onkeydown={key} />
 <svelte:document onvisibilitychange={autoPause} />
@@ -400,37 +421,29 @@
     <h1 class="sr-only">{extra.matchVs(session.rival.name)}</h1>
 
     <section aria-label={extra.rivalSeat(session.rival.name)}>
-      <!-- Top strip: who the Rival is and their slots on the left, pause on the right. -->
+      <!-- Top strip: who the Rival is on the left, pause on the right. Their power ups are theirs to know. -->
       <div class="tb-rival tb-hud" style:max-width={lay.wide ? `${foeArea.x - 16}px` : null}>
         <div class="tb-chip plate foe">
           <Portrait recipe={session.rival.avatar} size="sm" />
           <span class="tb-name">{session.rival.name}</span>
         </div>
-        {#if foe.powers.length}
-          <div class="tb-rpu" role="group" aria-label={extra.rivalPowers(session.rival.name)}>
-            {#each foe.powers as pw, index (index)}
-              <span role="img" aria-label="{powerName(pw.id)}: {pw.used ? extra.spent : extra.ready}">
-                <PowerIcon id={pw.id} size="sm" status={pw.used ? 'spent' : 'ready'} />
-              </span>
-            {/each}
-          </div>
-        {/if}
       </div>
 
-      <div class="tb-zone hand foehand" class:mix={mixed === 1} style={box(foeArea)} role="img" aria-label={extra.rivalHand}>
+      <div class="tb-zone hand foehand" class:mix={mixed === 1} style={box(foeArea)} role="img" aria-label={foeHandLabel}>
         {#each foe.hand as card, slot (slot)}
           {@const p = lay.foeHand[slot]}
           <div class="slot" style="{box(p, foeArea)};--i:{slot}">
             {#each card ? [...foe.under[slot], card] : [] as c, k (c.id)}
               <div
                 class="mover"
-                style:top="{-(foe.under[slot].length - k) * STACK * p.h}px"
+                style:top="{lifted(k, foe.under[slot].length, p)}px"
                 in:receive={{ key: c.id, delay: view.phase === 'countdown' ? slot * 70 : 0 }}
                 out:send={{ key: c.id }}
               >
                 <div class="face" style={face(p)}><Card card={c} back={foeFogged} /></div>
               </div>
             {/each}
+            {@render stackCount(foe.under[slot].length, p)}
           </div>
         {/each}
       </div>
@@ -474,12 +487,13 @@
           >
             {#each stacks[i] as card, k (card.id)}
               {@const depth = stacks[i].length - 1 - k}
+              {@const fan = pileFan(i ? 1 : -1, depth, p.w)}
               <div
                 class="mover stacked"
                 class:top={depth === 0}
                 class:fake={card.id < 0}
-                style:left="{(-3 * depth * p.w) / 72}px"
-                style:top="{(-2 * depth * p.w) / 72}px"
+                style:left="{fan.x}px"
+                style:top="{fan.y}px"
                 in:receive={{ key: card.id }}
                 out:leave
               >
@@ -515,13 +529,25 @@
         {/if}
         <span class="tag tb-tag tb-count-tag">{deckTag(me.deck.length, lay.myDeck)}</span>
       </button>
-      <div class="tb-seat" style:top={lay.wide ? null : `${lay.seat}px`} style:max-width={lay.wide ? `${myArea.x - 16}px` : null}>
+      <div
+        class="tb-seat"
+        style:top={lay.wide ? null : `${lay.seat}px`}
+        style:left={lay.rail ? `${lay.rail.x}px` : null}
+        style:max-width={lay.wide ? `${myArea.x - 24}px` : null}
+      >
         <div class="tb-chip plate mine">
           <Portrait recipe={app.settings.avatar} photo={app.photo} size="sm" />
           <span class="tb-name">{app.name}</span>
         </div>
         {#if me.powers.length}
-          <div class="tb-mypu powers" role="group" aria-label={extra.myPowers}>
+          <div
+            class="tb-mypu powers"
+            role="group"
+            aria-label={extra.myPowers}
+            style="--px:{art * lay.power.zoom}px;grid-template-columns:repeat({lay.wide
+              ? lay.power.cols
+              : me.powers.length},auto)"
+          >
             {#each me.powers as pw, index (index)}
               <div class="tb-pw">
                 <button
@@ -559,7 +585,7 @@
             data-slot={slot}
             class:selected={selected === slot}
             class:shake={shake === slot}
-            style="{box(p, myArea)};--i:{slot};--rise:{me.under[slot].length * STACK * p.h}px"
+            style="{box(p, myArea)};--i:{slot};--rise:{stackRise(me.under[slot].length, p.h)}px"
           >
             {#if !card}
               <span class="tb-gap" role="img" aria-label={extra.emptySlot}>{manual && me.deck.length ? extra.tapDeck : ''}</span>
@@ -570,7 +596,7 @@
                 class="mover mine"
                 class:dragging={held && !drag!.done}
                 class:dropped={held && drag!.done}
-                style:top="{-(me.under[slot].length - k) * STACK * p.h}px"
+                style:top="{lifted(k, me.under[slot].length, p)}px"
                 style:translate={held ? `${drag!.x}px ${drag!.y}px` : null}
                 role="button"
                 tabindex="-1"
@@ -584,6 +610,7 @@
                 <div class="face" style={face(p)}><Card card={c} back={fogged} /></div>
               </div>
             {/each}
+            {@render stackCount(me.under[slot].length, p)}
             <kbd class="tb-cap tb-cap--slot" aria-hidden="true">{keyLabel(HAND_KEYS[slot])}</kbd>
           </div>
         {/each}
@@ -620,7 +647,8 @@
         <div
           class="tb-pop tb-pop--{side}"
           class:tb-pop--band={lay.notice.band}
-          style="top:{toast.who === 0 ? lay.notice.near : lay.notice.far}px;{lay.notice.band ? 'max-width' : 'width'}:{lay.notice.w}px"
+          style="top:{toast.who === 0 ? lay.notice.near : lay.notice.far}px;{lay.notice.band ? 'max-width' : 'width'}:{lay
+            .notice.w}px{side === 'left' && lay.notice.inset ? `;left:${lay.notice.inset}px` : ''}"
           aria-hidden="true"
           in:popup={{ side }}
           out:popup={{ side }}
@@ -696,8 +724,7 @@
     .tb {
       --art: 2;
     }
-    .tb-chip,
-    .tb-rpu {
+    .tb-chip {
       --px: calc(1px * var(--art));
     }
     .tb-name {
@@ -748,10 +775,15 @@
     filter: brightness(0.8) drop-shadow(6px 8px 0 var(--c-shadow));
   }
   .tb-prop--left {
-    left: 2%;
+    /* Clear of the column of power ups. */
+    left: max(12%, 128px);
     top: 40%;
     width: calc(20px * 6);
     height: calc(20px * 6);
+  }
+  /* A lesson draws the power up twice as big, over the left one's place. */
+  .tb--tutor .tb-prop--left {
+    display: none;
   }
   .tb-prop--right {
     right: 2%;
@@ -808,17 +840,6 @@
     left: var(--s-8);
     max-width: calc(100% - 76px);
     display: flex;
-    align-items: center;
-    gap: var(--s-8);
-  }
-  .tb--wide .tb-rival {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .tb-rpu {
-    flex: none;
-    display: flex;
-    gap: var(--s-4);
   }
   .tb-pause {
     position: absolute;
@@ -843,6 +864,10 @@
   /* The lesson guide covers the top strip with its own box, which has the way out. */
   .tb--tutor .tb-hud {
     display: none;
+  }
+  /* Room at the edge for the badge and the frame of the lesson. */
+  .tb--tutor:not(.tb--wide) .tb-mypu {
+    margin-right: 12px;
   }
 
   /* --- cards --- */
@@ -1007,31 +1032,42 @@
     container-type: size;
   }
 
-  /* --- my side: name and power ups under the hand, or in the bottom left corner of a wide screen --- */
+  /* The number on a tall stack, on its top right corner; it moves up with the chosen cards. */
+  .tb-stackn {
+    position: absolute;
+    pointer-events: none;
+  }
+  .slot.selected .tb-stackn {
+    margin-top: -10px;
+  }
+
+  /* --- my side: name and power ups under the hand, or a column over the name at the left of a wide screen --- */
   .tb-seat {
     position: absolute;
     left: var(--s-8);
     right: var(--s-8);
     display: flex;
-    flex-wrap: wrap;
     align-items: flex-start;
     justify-content: space-between;
     gap: var(--s-8);
     pointer-events: none;
   }
+  /* The figures are table/layout.ts's: it keeps the column clear of the Mano and the Montones. */
   .tb--wide .tb-seat {
     right: auto;
-    bottom: var(--s-8);
-    flex-direction: column;
-    flex-wrap: nowrap;
+    bottom: 8px;
+    flex-direction: column-reverse;
+    gap: 8px;
   }
   .tb-seat > * {
     pointer-events: auto;
   }
+  /* `--px` comes with the element: the art's factor, twice it in the lesson of the power ups. */
   .tb-mypu {
-    --px: calc(1px * var(--art));
-    display: flex;
-    gap: var(--s-8);
+    flex: none;
+    display: grid;
+    gap: 8px;
+    justify-items: center;
   }
   .tb-pw {
     position: relative;

@@ -77,6 +77,13 @@ describe('what a move lights', () => {
     expect([framed(chin), seen(chin)]).toEqual([['.chinbtn'], ['.pile[data-pile="0"]', '.pile[data-pile="1"]']]);
   });
 
+  it('keeps a Comodín on a Montón visible while the card for it is chosen: its tag says what it asks for', () => {
+    const { l, state } = start('comodin');
+    step(state, { ...l.solution[0], t: 0, p: 0 } as Command);
+    const pick = litFor(cueFor(l.steps[1], state)!, 'pick', state.players[0], state.piles);
+    expect([framed(pick), seen(pick)]).toEqual([[slot(1)], ['.pile[data-pile="0"]']]);
+  });
+
   it('frames only the power up, found by its id', () => {
     expect(first('power', 'tap')).toEqual([{ sel: '.power[data-id="cerrojo"]', role: 'act' }]);
   });

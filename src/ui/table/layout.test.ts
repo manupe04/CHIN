@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { cardOn, faceMatrix, tableLayout, type Lying, type Place } from './layout';
+import { MAX_DECKS } from '../../engine/types';
+import { cardOn, faceMatrix, FAN_DEPTH, pileFan, STACK, stackLift, stackRise, tableLayout, type Lying, type Place } from './layout';
 
 const VIEWPORTS = [
   { name: '360x640', w: 360, h: 640, art: 1 },
@@ -9,7 +10,11 @@ const VIEWPORTS = [
   { name: '1920x1080', w: 1920, h: 1080, art: 2 },
   { name: '1440x900', w: 1440, h: 900, art: 2 },
   { name: '844x390', w: 844, h: 390, art: 1 },
+  { name: '851x581', w: 851, h: 581, art: 1 },
 ] as const;
+
+/** Cards of one value in the biggest game: the most one position of a Mano can hold. */
+const MOST = 4 * MAX_DECKS;
 
 /** A point of the face source, taken through the CSS matrix3d (column major). */
 function through(m: number[], x: number, y: number) {
@@ -100,12 +105,44 @@ describe.each(VIEWPORTS)('table layout at $name', ({ w, h, art }) => {
     }
   });
 
+  it('fans the Montones away from the button and keeps them on screen, shadow and all', () => {
+    l.piles.forEach((p, i) => {
+      for (let depth = 0; depth <= FAN_DEPTH; depth++) {
+        const o = pileFan(i ? 1 : -1, depth, p.w);
+        // The hard shadow of a card falls 3 px to the left and 5 px down.
+        const [left, right] = [p.x + o.x - 3, p.x + p.w + o.x];
+        expect(left).toBeGreaterThanOrEqual(0);
+        expect(right).toBeLessThanOrEqual(w);
+        if (i) expect(left).toBeGreaterThanOrEqual(l.chin.x + l.chin.w);
+        else expect(right).toBeLessThanOrEqual(l.chin.x);
+      }
+    });
+  });
+
+  it('keeps a stack of equal cards in the room of its row, from 1 card to the most there can be', () => {
+    const pilesEnd = Math.max(...l.piles.map((p) => p.y + p.h));
+    for (let under = 0; under < MOST; under++) {
+      for (const [hand, above] of [
+        [l.hand, pilesEnd],
+        [l.foeHand, 0],
+      ] as const) {
+        const { y, h: height } = hand[0];
+        const rise = stackRise(under, height);
+        expect(rise).toBeLessThanOrEqual(STACK * height);
+        expect(y - rise).toBeGreaterThanOrEqual(above);
+        const lifts = Array.from({ length: under }, (_, k) => stackLift(k, under, height));
+        lifts.forEach((lift, k) => expect(lift).toBeLessThan(k ? lifts[k - 1] : rise + 0.001));
+        if (under) expect(lifts[0]).toBeCloseTo(rise, 6);
+      }
+    }
+  });
+
   it('hangs the power up notices clear of the Montones and the button', () => {
     for (const [side, y] of [
       ['far', l.notice.far],
       ['near', l.notice.near],
     ] as const) {
-      const box = { x: side === 'far' ? 0 : w - l.notice.w, y: y - 26, w: l.notice.w, h: 52 };
+      const box = { x: side === 'far' ? (l.notice.inset ?? 0) : w - l.notice.w, y: y - 26, w: l.notice.w, h: 52 };
       expect(inside(box, w, h)).toBe(true);
       [...l.piles, l.chin].forEach((p) => expect(apart(box, p)).toBe(true));
     }
@@ -147,5 +184,39 @@ describe('table layout on a phone', () => {
     const all = [...l.foeHand, l.foeDeck, ...l.piles, ...l.hand, l.myDeck, l.chin];
     all.forEach((p) => expect(inside(p, w, h)).toBe(true));
     all.forEach((a, i) => all.slice(i + 1).forEach((b) => expect(apart(a, b)).toBe(true)));
+  });
+});
+
+describe.each(VIEWPORTS.filter((v) => v.w > v.h))('power ups on a wide screen, $name', ({ w, h, art }) => {
+  it.each([1, 2, 3])('stand at the left, clear of everything, with %i of them', (powers) => {
+    const l = tableLayout({ w, h, art, reserve: 0, powers });
+    const rail = l.rail!;
+    const right = rail.x + rail.w;
+    expect(inside(rail, w, h)).toBe(true);
+    expect(rail.w).toBeGreaterThanOrEqual(44);
+    l.hand.forEach((p) => expect(p.x - 3).toBeGreaterThanOrEqual(right));
+    expect(l.piles[0].x + pileFan(-1, FAN_DEPTH, l.piles[0].w).x - 3).toBeGreaterThanOrEqual(right);
+    // The Rival's plate above, the person's below, and the Rival's pop-up beside them.
+    expect(rail.y).toBeGreaterThanOrEqual(44 * art + 14);
+    expect(rail.y + rail.h).toBeLessThanOrEqual(h - 44 * art - 16);
+    expect(l.notice.inset).toBeGreaterThanOrEqual(right);
+  });
+});
+
+describe('the power up of a lesson', () => {
+  it.each([
+    [390, 660, 1],
+    [474, 520, 1],
+    [1536, 560, 2],
+    [844, 300, 1],
+  ])('is drawn twice as big when there is room, in %ix%i of table', (w, h, art) => {
+    const l = tableLayout({ w, h, art, reserve: 8, powers: 1, big: true });
+    expect(l.power).toMatchObject({ zoom: 2, side: 88 * art });
+    l.hand.forEach((p) => expect(Math.min(p.w, p.h)).toBeGreaterThanOrEqual(56));
+    l.hand.forEach((p) => expect(inside(p, w, h)).toBe(true));
+  });
+
+  it('keeps its size where twice would leave no room for the cards', () => {
+    expect(tableLayout({ w: 360, h: 380, art: 1, reserve: 8, powers: 1, big: true }).power!.zoom).toBe(1);
   });
 });

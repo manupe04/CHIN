@@ -85,7 +85,7 @@
   const dragged = $derived(press?.moved ? press.slot : null);
   const picked = $derived(isPicked(cue, selected, dragged));
   const now = $derived(moveAt(tu.lesson.steps, tu.step, picked));
-  const lit = $derived(cue && !session.paused ? litFor(cue, now.part, me) : []);
+  const lit = $derived(cue && !session.paused ? litFor(cue, now.part, me, session.view!.piles) : []);
   const action = $derived.by(() => {
     if (!cue) return '';
     const say = t.tutor;

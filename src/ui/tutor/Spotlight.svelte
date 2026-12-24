@@ -69,9 +69,12 @@
     pieces = lit.flatMap(({ sel, role }) => {
       const el = document.querySelector(sel);
       if (!el) return [];
-      const faces = [...el.querySelectorAll<HTMLElement>('.mover > .face, :scope > .face')];
+      // A card still flying to its place would stretch the outline all the way there.
+      const faces = [...el.querySelectorAll<HTMLElement>('.mover > .face, :scope > .face')].filter(
+        (f) => f.parentElement === el || !f.parentElement!.getAnimations().length,
+      );
       const points = faces.length ? faces.flatMap(corners) : rectCorners(el.getBoundingClientRect());
-      const tags = [...el.querySelectorAll('.tag, .tb-cap')].map((t) => rect(t.getBoundingClientRect()));
+      const tags = [...el.querySelectorAll('.tag, .tb-cap, use[href^="#pk-"]')].map((t) => rect(t.getBoundingClientRect()));
       return [{ role, shape: hull(points.map(local)), tags }];
     });
     const button = lit.some((l) => l.sel === '.chinbtn') ? null : document.querySelector('.chinbtn');
