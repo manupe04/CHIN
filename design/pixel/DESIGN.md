@@ -5,7 +5,9 @@ mockups, drawn on a fixed canvas. Where they differ from this file or from `src/
 
 ## Identity
 
-- Name: CHIN CHIN. World: a Buenos Aires bodegón at night, dark wood, warm lamp, chalkboards, painted signs.
+- Name: CHIN CHIN. World: a Buenos Aires bodegón at night: wine walls, a tin counter over petrol and
+  bone tiles, brass frames, a checkered tablecloth, warm lamp, chalkboards, painted signs. Brown wood belongs to the match
+  table only, so that nothing outside a Partida looks like it.
 - Tagline: "¿Cerramos números, varón?".
 - One theme, pixel art. Vocabulary comes from `GLOSSARY.md`.
 
@@ -57,6 +59,10 @@ Never size art with `%`, `vw` or `scale()`. The Mozo uses his own whole factor (
 lays it in perspective with `matrix3d` (`src/ui/table/layout.ts`).
 
 ## Tokens
+
+Colour by role: `--wall-*` wine for walls and panels, `--teal-*` petrol enamel for buttons, `--brass-*` (as `--c-frame`)
+for frames, thumbs and scrollbars, `--slate-*` for boards and rows of a list, `--red-*` for the primary action, `--gold-*`
+for selected and focus, `--wood-*` for the match table, skin and hair.
 
 In `src/styles/tokens.css`. Components read role tokens (`--c-*`), not hex values.
 

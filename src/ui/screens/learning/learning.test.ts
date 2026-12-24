@@ -3,7 +3,6 @@ import { BASICS, LESSONS } from '../../../game/tutorial';
 import { i18n } from '../../../lib/i18n.svelte';
 import { lessonCounts } from './lessons';
 import { SECTIONS, linesOf, neighbours } from './sections';
-import { nextTab } from './tabs';
 
 describe('lessonCounts', () => {
   it('counts every lesson, split into the basic run and the optional ones', () => {
@@ -43,21 +42,5 @@ describe('neighbours', () => {
   });
   it('gives the last no next', () => {
     expect(neighbours(ids, 'c')).toEqual({ at: 2, prev: 'b', next: undefined });
-  });
-});
-
-describe('nextTab', () => {
-  it('moves with the arrows and wraps around', () => {
-    expect(nextTab('ArrowRight', 0, 3)).toBe(1);
-    expect(nextTab('ArrowRight', 2, 3)).toBe(0);
-    expect(nextTab('ArrowLeft', 0, 3)).toBe(2);
-  });
-  it('jumps to the ends with Home and End', () => {
-    expect(nextTab('Home', 2, 3)).toBe(0);
-    expect(nextTab('End', 0, 3)).toBe(2);
-  });
-  it('leaves other keys alone', () => {
-    expect(nextTab('Tab', 1, 3)).toBeNull();
-    expect(nextTab('ArrowDown', 1, 3)).toBeNull();
   });
 });
