@@ -165,26 +165,26 @@
     pointer-events: none;
   }
 
-  /* The box sits under the table at a fixed height, so neither it nor the cards move between steps. */
+  /* The box sits under the table at a fixed height, so neither it nor the cards move between steps. It is one
+     strip, so the table keeps its height. */
   .dock {
     flex: none;
     display: flex;
     justify-content: center;
-    padding: 8px 8px calc(env(safe-area-inset-bottom, 0px) + 8px);
+    padding: 8px max(8px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 8px)
+      max(8px, env(safe-area-inset-left, 0px));
     background: var(--wall-900);
   }
   .coach {
     box-sizing: border-box;
     width: 100%;
-    max-width: 30rem;
+    max-width: 62rem;
     margin: 0;
     padding: 6px 10px;
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas:
-      'av who exit'
-      'say say say';
-    gap: 4px 8px;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: 'av who say exit';
+    gap: 4px 12px;
     align-items: center;
   }
   .coach :global(.coach__av) {
@@ -193,6 +193,7 @@
   .coach__who {
     grid-area: who;
     min-width: 0;
+    max-width: 14rem;
   }
   .coach__title {
     margin: 0;
@@ -221,15 +222,17 @@
   .coach__say {
     grid-area: say;
     min-width: 0;
-    height: 6.5rem;
+    height: 5rem;
     overflow-y: auto;
     display: flex;
-    flex-direction: column;
-    gap: 6px;
+    align-items: center;
+    gap: 12px;
+    padding-inline: 8px;
     font-size: var(--fs-small);
     line-height: 1.2;
   }
   .line {
+    flex: 1 1 0;
     margin: 0;
     color: var(--c-chalk);
     text-wrap: pretty;
@@ -248,33 +251,28 @@
     margin: 0 0 4px;
   }
 
-  @media (min-height: 720px) {
-    .coach__say {
-      height: 7rem;
-      font-size: var(--fs-body);
+  /* A phone: the strip takes no more of the table than its words need. */
+  @media (max-height: 560px) {
+    .dock {
+      padding-top: 4px;
+      padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 4px);
     }
-  }
-
-  /* Wider screens, and a phone on its side: one strip, so the table keeps its height. */
-  @media (min-width: 768px), (orientation: landscape) and (max-height: 560px) {
     .coach {
-      max-width: 62rem;
-      grid-template-columns: auto auto minmax(0, 1fr) auto;
-      grid-template-areas: 'av who say exit';
-      column-gap: 12px;
+      padding-block: 2px;
+      column-gap: 8px;
     }
     .coach__who {
-      max-width: 14rem;
+      max-width: 11rem;
     }
     .coach__say {
-      height: 5rem;
-      flex-direction: row;
-      align-items: center;
-      gap: 12px;
-      padding-inline: 8px;
+      height: 4rem;
+      line-height: 1.1;
+      padding-inline: 4px;
     }
-    .coach__say .line {
-      flex: 1 1 0;
+  }
+  @media (min-height: 720px) {
+    .coach__say {
+      font-size: var(--fs-body);
     }
   }
 </style>

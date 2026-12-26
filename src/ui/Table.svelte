@@ -1,6 +1,6 @@
 <!--
   Table: the Partida on a wooden table seen in perspective (S17). It fills whatever room it is given: the table
-  surface is drawn by table/Surface.svelte, and table/layout.ts says where each card lies on it for that size. The
+  surface is drawn by table/Surface.svelte, and table/layout.ts says where each card lies on it for that size (a screen lying down: the game is landscape only). The
   person's Mano is nearest and largest, the Rival's far away and face up, and every card's sides run to the same
   vanishing point. It goes inside a fluid Shell (see screens/Play.svelte).
 
@@ -42,7 +42,7 @@
   import ChinToast from './table/ChinToast.svelte';
   import { carry, fly, offset, place, snap } from './table/flight';
   import { actionFor, HAND_KEYS, keyLabel, noticeSide, POWER_KEYS } from './table/keys';
-  import { faceMatrix, pileFan, stackLift, stackRise, tableLayout, type Lying, type Place } from './table/layout';
+  import { faceMatrix, outline, pileFan, stackLift, stackRise, tableLayout, type Lying, type Place } from './table/layout';
   import Surface from './table/Surface.svelte';
   import cloud from './table/humo-cloud.svg';
 
@@ -338,10 +338,8 @@
     return (root && Number(getComputedStyle(root).getPropertyValue('--art'))) || 1;
   });
   const lay = $derived(
-    tableLayout({ w: safeW || 390, h: safeH || 844, art, reserve, powers: me.powers.length, big: !!session.tutor }),
+    tableLayout({ w: safeW || 844, h: safeH || 390, art, reserve, powers: me.powers.length, big: !!session.tutor }),
   );
-  /* Plates beyond the hands on a phone; over them on a wide screen or under the lesson guide, which has that room. */
-  const plateBeside = $derived(!lay.wide && !reserve);
   const inset = $derived.by(() => {
     void safeW;
     void safeH;
@@ -356,6 +354,8 @@
   const myArea = $derived(around(lay.hand));
   const foeArea = $derived(around(lay.foeHand));
   const centre = $derived(around(lay.piles));
+  /** The middle of the table, where what is said over it goes: not always the middle of the screen. */
+  const axis = $derived(lay.vp.x);
 
   const box = (p: Place, origin: { x: number; y: number } = { x: 0, y: 0 }) =>
     `left:${p.x - origin.x}px;top:${p.y - origin.y}px;width:${p.w}px;height:${p.h}px`;
@@ -390,13 +390,19 @@
   {/if}
 {/snippet}
 
+<!-- Where a card is missing: its outline on the table, dashed in art pixels. -->
+{#snippet gapShape(p: Lying)}
+  <svg width={p.w} height={p.h} aria-hidden="true" shape-rendering="crispEdges">
+    <polygon points={outline(p, 4 * art).map((c) => `${c.x},${c.y}`).join(' ')} />
+  </svg>
+{/snippet}
+
 <svelte:window onkeydown={key} />
 <svelte:document onvisibilitychange={autoPause} />
 
 <div
   class="tb"
   class:tb--tutor={!!session.tutor}
-  class:tb--wide={lay.wide}
   class:is-chin={!!scene}
   class:is-paused={session.paused}
   bind:this={root}
@@ -412,8 +418,11 @@
     {art}
   />
   <!-- Two things left on the table, far from anything to tap: only where a wide screen has bare wood to spare. -->
-  {#if lay.wide && fullW >= 1100}
-    <img class="tb-prop tb-prop--left" src={chopp} alt="" />
+  {#if fullW >= 1100}
+    <!-- The left one only where the power ups stand far enough in to leave it its place. -->
+    {#if !lay.rail || lay.rail.x > Math.max(128, fullW * 0.12) + 136}
+      <img class="tb-prop tb-prop--left" src={chopp} alt="" />
+    {/if}
     <img class="tb-prop tb-prop--right" src={ashtray} alt="" />
   {/if}
 
@@ -422,7 +431,7 @@
 
     <section aria-label={extra.rivalSeat(session.rival.name)}>
       <!-- Top strip: who the Rival is on the left, pause on the right. Their power ups are theirs to know. -->
-      <div class="tb-rival tb-hud" style:max-width={lay.wide ? `${foeArea.x - 16}px` : null}>
+      <div class="tb-rival tb-hud" style:max-width="{foeArea.x - 16}px">
         <div class="tb-chip plate foe">
           <Portrait recipe={session.rival.avatar} size="sm" />
           <span class="tb-name">{session.rival.name}</span>
@@ -525,51 +534,42 @@
         {#if me.deck.length}
           <span class="face face--pack" style={face(lay.myDeck)}><Card back /></span>
         {:else}
-          <span class="tb-gap"></span>
+          <span class="tb-gap">{@render gapShape(lay.myDeck)}</span>
         {/if}
         <span class="tag tb-tag tb-count-tag">{deckTag(me.deck.length, lay.myDeck)}</span>
       </button>
-      <div
-        class="tb-seat"
-        style:top={lay.wide ? null : `${lay.seat}px`}
-        style:left={lay.rail ? `${lay.rail.x}px` : null}
-        style:max-width={lay.wide ? `${myArea.x - 24}px` : null}
-      >
-        <div class="tb-chip plate mine">
-          <Portrait recipe={app.settings.avatar} photo={app.photo} size="sm" />
-          <span class="tb-name">{app.name}</span>
-        </div>
-        {#if me.powers.length}
-          <div
-            class="tb-mypu powers"
-            role="group"
-            aria-label={extra.myPowers}
-            style="--px:{art * lay.power.zoom}px;grid-template-columns:repeat({lay.wide
-              ? lay.power.cols
-              : me.powers.length},auto)"
-          >
-            {#each me.powers as pw, index (index)}
-              <div class="tb-pw">
-                <button
-                  class="power"
-                  class:used={pw.used}
-                  class:fresh={fresh === index && !pw.used}
-                  data-id={pw.id}
-                  disabled={pw.used}
-                  title={powerName(pw.id) + ': ' + i18n.power(pw.id).short}
-                  aria-label="{powerName(pw.id)}, {t.kinds[POWER_KIND[pw.id]]}: {pw.used ? extra.spent : extra.ready}"
-                  aria-keyshortcuts={keyLabel(POWER_KEYS[index])}
-                  onclick={() => session.send({ type: 'power', index })}
-                >
-                  <PowerIcon id={pw.id} size="sm" status={pw.used ? 'spent' : fresh === index ? 'recovered' : 'ready'} />
-                </button>
-                <kbd class="tb-cap tb-cap--pw" aria-hidden="true">{keyLabel(POWER_KEYS[index])}</kbd>
-                <span class="tb-st" aria-hidden="true">{pw.used ? extra.spent : extra.ready}</span>
-              </div>
-            {/each}
-          </div>
-        {/if}
+      <div class="tb-chip plate mine tb-me" style:max-width="{myArea.x - 16}px">
+        <Portrait recipe={app.settings.avatar} photo={app.photo} size="sm" />
+        <span class="tb-name">{app.name}</span>
       </div>
+      {#if lay.rail}
+        <div
+          class="tb-mypu powers"
+          role="group"
+          aria-label={extra.myPowers}
+          style="{box(lay.rail)};--px:{art * lay.power.zoom}px;grid-template-columns:repeat({lay.power.cols},auto)"
+        >
+          {#each me.powers as pw, index (index)}
+            <div class="tb-pw">
+              <button
+                class="power"
+                class:used={pw.used}
+                class:fresh={fresh === index && !pw.used}
+                data-id={pw.id}
+                disabled={pw.used}
+                title={powerName(pw.id) + ': ' + i18n.power(pw.id).short}
+                aria-label="{powerName(pw.id)}, {t.kinds[POWER_KIND[pw.id]]}: {pw.used ? extra.spent : extra.ready}"
+                aria-keyshortcuts={keyLabel(POWER_KEYS[index])}
+                onclick={() => session.send({ type: 'power', index })}
+              >
+                <PowerIcon id={pw.id} size="sm" status={pw.used ? 'spent' : fresh === index ? 'recovered' : 'ready'} />
+              </button>
+              <kbd class="tb-cap tb-cap--pw" aria-hidden="true">{keyLabel(POWER_KEYS[index])}</kbd>
+              <span class="tb-st" aria-hidden="true">{pw.used ? extra.spent : extra.ready}</span>
+            </div>
+          {/each}
+        </div>
+      {/if}
       {#if me.shield || eyeOn || haze}
         <div class="tb-status" style="top:{myArea.y}px;left:{myArea.x + myArea.w / 2}px">
           {#if me.shield}<span class="tag tag--blue tb-tag">{powerName('escudo')}</span>{/if}
@@ -588,7 +588,10 @@
             style="{box(p, myArea)};--i:{slot};--rise:{stackRise(me.under[slot].length, p.h)}px"
           >
             {#if !card}
-              <span class="tb-gap" role="img" aria-label={extra.emptySlot}>{manual && me.deck.length ? extra.tapDeck : ''}</span>
+              <span class="tb-gap" role="img" aria-label={extra.emptySlot}>
+                {@render gapShape(p)}
+                {#if manual && me.deck.length}<span class="tb-gap__word">{extra.tapDeck}</span>{/if}
+              </span>
             {/if}
             {#each card ? [...me.under[slot], card] : [] as c, k (c.id)}
               {@const held = drag?.id === c.id && drag.moved}
@@ -619,20 +622,20 @@
 
     <!-- Cerrojo on me: a word over the hand; the pop-up says who did it. -->
     {#if locked}
-      <span class="tag tag--red tb-tag tb-locktag tb-over" role="status" style="top:{myArea.y + 8}px">
+      <span class="tag tag--red tb-tag tb-locktag tb-over" role="status" style="top:{myArea.y + 8}px;left:{axis}px">
         <Icon name="i-warn" />{extra.noPlay(count(me.lockedUntil))}
       </span>
     {/if}
     <!-- Humo del Salón on me: a cloud over the hand, which is face down, and the seconds left. -->
     {#if fogged}
-      <img class="tb-cloud" src={cloud} alt="" width="390" height="170" style="top:{myArea.y - 24 * art}px" />
-      <div class="panel panel--chalk tb-seconds tb-over" role="status" aria-label={extra.secondsLeft(count(me.fogUntil))} style="top:{myArea.y + myArea.h / 2}px">
+      <img class="tb-cloud" src={cloud} alt="" width="390" height="170" style="top:{myArea.y - 24 * art}px;left:{axis}px" />
+      <div class="panel panel--chalk tb-seconds tb-over" role="status" aria-label={extra.secondsLeft(count(me.fogUntil))} style="top:{myArea.y + myArea.h / 2}px;left:{axis}px">
         {count(me.fogUntil)}
       </div>
     {/if}
 
     {#if view.phase === 'playing' && view.stallUntil}
-      <div class="panel panel--chalk tb-plaque tb-over" role="status" style="top:{centre.y}px">
+      <div class="panel panel--chalk tb-plaque tb-over" role="status" style="top:{centre.y}px;left:{axis}px">
         <b>{t.stall}</b><span>{extra.newCardIn(count(view.stallUntil))}</span>
       </div>
     {/if}
@@ -646,9 +649,10 @@
         {@const side = noticeSide(toast.who)}
         <div
           class="tb-pop tb-pop--{side}"
-          class:tb-pop--band={lay.notice.band}
-          style="top:{toast.who === 0 ? lay.notice.near : lay.notice.far}px;{lay.notice.band ? 'max-width' : 'width'}:{lay
-            .notice.w}px{side === 'left' && lay.notice.inset ? `;left:${lay.notice.inset}px` : ''}"
+          class:tb-pop--strip={side === 'left' || lay.notice.top}
+          style={toast.who === 0
+            ? `top:${lay.notice.near}px;width:${lay.notice.w}px`
+            : `top:${lay.notice.far}px;max-width:${lay.notice.farW}px`}
           aria-hidden="true"
           in:popup={{ side }}
           out:popup={{ side }}
@@ -666,7 +670,7 @@
     {#if view.phase === 'countdown' && session.running}
       {@const left = count(view.phaseUntil)}
       <div class="tb-veil"></div>
-      <div class="panel panel--chalk tb-count tb-over" role="status" aria-label="{extra.startsIn} {left}" style="top:{centre.y + centre.h / 2}px">
+      <div class="panel panel--chalk tb-count tb-over" role="status" aria-label="{extra.startsIn} {left}" style="top:{centre.y + centre.h / 2}px;left:{axis}px">
         <p class="t-body t-chalk">{extra.startsIn}</p>
         <p class="tb-bignum">{left}</p>
         <div class="tb-pips" aria-hidden="true">
@@ -683,12 +687,11 @@
         {lines}
         {recovered}
         still={still()}
-        k={lay.wide && fullH < 560 ? 2 : art + 2}
+        k={fullH < 560 ? 2 : art + 2}
         x={centre.x + centre.w / 2}
         y={centre.y + centre.h / 2}
-        farY={plateBeside ? Math.max(foeArea.y - 10, 92) : foeArea.y + foeArea.h / 2}
-        nearY={plateBeside ? Math.min(myArea.y + myArea.h + 12, safeH - 84) : myArea.y + myArea.h / 2}
-        outside={plateBeside}
+        farY={foeArea.y + foeArea.h / 2}
+        nearY={myArea.y + myArea.h / 2}
         title={extra.chinBad}
         who={{ near: { recipe: app.settings.avatar, photo: app.photo }, far: { recipe: session.rival.avatar } }}
       />
@@ -747,6 +750,10 @@
     bottom: env(safe-area-inset-bottom, 0px);
     left: env(safe-area-inset-left, 0px);
   }
+  /* The lesson guide lies under the table and keeps the bottom inset itself. */
+  .tb--tutor .tb-safe {
+    bottom: 0;
+  }
   .tb-safe *,
   .tb-safe *::before {
     box-sizing: border-box;
@@ -775,7 +782,6 @@
     filter: brightness(0.8) drop-shadow(6px 8px 0 var(--c-shadow));
   }
   .tb-prop--left {
-    /* Clear of the column of power ups. */
     left: max(12%, 128px);
     top: 40%;
     width: calc(20px * 6);
@@ -802,12 +808,6 @@
       var(--s-3) var(--s-3) 0 0 var(--c-shadow);
   }
 
-  .tb:not(.tb--wide) .tb-tag {
-    min-height: 20px;
-    padding: 0 var(--s-4);
-    font-size: 1rem;
-  }
-
   /* --- who is who: a small chip, out of the play area --- */
   .tb-chip {
     display: flex;
@@ -821,16 +821,13 @@
   .tb-chip :global(.avatar-frame) {
     box-shadow: none;
   }
-  /* A long name takes two short lines before it is cut. */
+  /* A name stays on one line, cut only where there is no room for it. */
   .tb-name {
     min-width: 0;
     overflow: hidden;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     line-height: 1;
-    overflow-wrap: break-word;
   }
 
   /* --- top strip --- */
@@ -864,10 +861,6 @@
   /* The lesson guide covers the top strip with its own box, which has the way out. */
   .tb--tutor .tb-hud {
     display: none;
-  }
-  /* Room at the edge for the badge and the frame of the lesson. */
-  .tb--tutor:not(.tb--wide) .tb-mypu {
-    margin-right: 12px;
   }
 
   /* --- cards --- */
@@ -946,33 +939,32 @@
   .slot.selected::after {
     top: calc(-28px - var(--rise, 0px));
   }
-  /* Empty position: a dashed frame, and a word while there is something to refill it with. */
+  /* Empty position: the card's outline in dashes, and a word while there is something to refill it with. The box
+     around it stays the drop target. */
   .tb-gap {
     position: absolute;
     inset: 0;
-    box-sizing: border-box;
     display: flex;
     align-items: center;
     justify-content: center;
     text-align: center;
-    padding: var(--s-4);
     font: 400 var(--fs-body) / 1.1 var(--font-text);
     color: var(--bone-100);
-    background-color: rgba(26, 16, 12, 0.45);
-    background-image:
-      linear-gradient(90deg, var(--wood-300) 50%, transparent 0), linear-gradient(90deg, var(--wood-300) 50%, transparent 0),
-      linear-gradient(0deg, var(--wood-300) 50%, transparent 0), linear-gradient(0deg, var(--wood-300) 50%, transparent 0);
-    background-size:
-      calc(var(--px) * 8) var(--s-2),
-      calc(var(--px) * 8) var(--s-2),
-      var(--s-2) calc(var(--px) * 8),
-      var(--s-2) calc(var(--px) * 8);
-    background-position:
-      left top,
-      left bottom,
-      left top,
-      right top;
-    background-repeat: repeat-x, repeat-x, repeat-y, repeat-y;
+  }
+  .tb-gap svg {
+    position: absolute;
+    inset: 0;
+  }
+  .tb-gap polygon {
+    fill: rgba(26, 16, 12, 0.45);
+    stroke: var(--wood-300);
+    stroke-width: 2px;
+    stroke-dasharray: 8px 6px;
+  }
+  .tb-gap__word {
+    position: relative;
+    font-size: var(--fs-small);
+    line-height: 1;
   }
 
   /* --- Montones: the top card and up to three underneath, dimmed with a checker --- */
@@ -1001,7 +993,7 @@
     position: absolute;
     z-index: 2;
     left: 50%;
-    top: calc(100% + 6px);
+    top: calc(100% + 3px);
     translate: -50% 0;
   }
 
@@ -1041,33 +1033,19 @@
     margin-top: -10px;
   }
 
-  /* --- my side: name and power ups under the hand, or a column over the name at the left of a wide screen --- */
-  .tb-seat {
+  /* --- my side: the name in its corner, the power ups beside the cards (table/layout.ts places them) --- */
+  .tb-me {
     position: absolute;
     left: var(--s-8);
-    right: var(--s-8);
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--s-8);
-    pointer-events: none;
-  }
-  /* The figures are table/layout.ts's: it keeps the column clear of the Mano and the Montones. */
-  .tb--wide .tb-seat {
-    right: auto;
-    bottom: 8px;
-    flex-direction: column-reverse;
-    gap: 8px;
-  }
-  .tb-seat > * {
-    pointer-events: auto;
+    bottom: var(--s-8);
   }
   /* `--px` comes with the element: the art's factor, twice it in the lesson of the power ups. */
   .tb-mypu {
-    flex: none;
+    position: absolute;
     display: grid;
     gap: 8px;
     justify-items: center;
+    align-content: start;
   }
   .tb-pw {
     position: relative;
@@ -1202,20 +1180,6 @@
       inset 0 3px 0 0 var(--c-warn),
       inset 0 -3px 0 0 var(--c-warn);
   }
-  /* On a phone there is no room beside the Montones: a low strip in the band between two rows. */
-  .tb-pop--band {
-    flex-direction: row;
-    gap: var(--s-8);
-    padding: var(--s-4) var(--s-12);
-    text-align: start;
-  }
-  .tb-pop--band b {
-    font-size: var(--fs-body);
-    text-wrap: nowrap;
-  }
-  .tb-pop--band .tb-pop__blocked {
-    display: block;
-  }
   .tb-pop__text {
     display: flex;
     flex-direction: column;
@@ -1242,11 +1206,26 @@
   .tb-pop__blocked {
     font: 400 var(--fs-small) / 1.1 var(--font-text);
   }
+  /* The Rival's lies over their own chip, which has no height to spare, and mine on the narrowest phones has no
+     room beside the Montones: a low strip. */
+  .tb-pop--right.tb-pop--strip {
+    right: 64px;
+  }
+  .tb-pop--strip {
+    flex-direction: row;
+    gap: var(--s-8);
+    padding: var(--s-4) var(--s-12);
+    text-align: start;
+  }
+  .tb-pop--strip b {
+    font-size: var(--fs-body);
+  }
 
   /* --- overlays --- */
+  /* past the safe areas, to the edges of the screen: the table clips it */
   .tb-veil {
     position: absolute;
-    inset: 0;
+    inset: -100px;
     z-index: 6;
     background-color: rgba(26, 16, 12, 0.4);
     background-image: conic-gradient(rgba(26, 16, 12, 0.5) 25%, transparent 0 50%, rgba(26, 16, 12, 0.5) 0 75%, transparent 0);

@@ -28,7 +28,6 @@
     y,
     farY,
     nearY,
-    outside,
     title,
     lines,
     who,
@@ -42,10 +41,9 @@
     /** The middle of the Montones. */
     x: number;
     y: number;
-    /** Where each side's plate lies: beyond its hand, or over it when the screen has no room there. */
+    /** Where each side's plate lies: over its hand. */
     farY: number;
     nearY: number;
-    outside: boolean;
     /** The words of a wrong call, stamped. */
     title: string;
     /** What is said about who called and about who takes the Montones. */
@@ -84,7 +82,7 @@
   <div class="ct-veil"></div>
 
   {#if still}
-    <div class="ct-card" style="top:{y}px">
+    <div class="ct-card" style="left:{x}px;top:{y}px">
       {#if scene.ok}<span class="ct-shout"></span>{:else}{@render spilled()}<span class="ct-stamp"><Icon name="i-error" />{title}</span>{/if}
       {#each sides as side (side)}
         <div class="ct-plate">{@render said(side)}</div>
@@ -107,7 +105,7 @@
       </div>
     {/if}
     {#each sides as side (side)}
-      <div class="ct-plate ct-plate--{side}" class:ct-plate--outside={outside} class:ct-plate--takes={side === taker && !!scene.to} style="top:{side === 'near' ? nearY : farY}px">
+      <div class="ct-plate ct-plate--{side}" class:ct-plate--takes={side === taker && !!scene.to} style="left:{x}px;top:{side === 'near' ? nearY : farY}px">
         {@render said(side)}
       </div>
     {/each}
@@ -118,13 +116,13 @@
   .ct {
     position: absolute;
     inset: 0;
-    overflow: hidden;
     pointer-events: none;
   }
   /* The hands step back into the dark; the Montones stay above it (see Table.svelte). */
+  /* it runs past the safe areas to the edges of the screen, where the table clips it */
   .ct-veil {
     position: absolute;
-    inset: 0;
+    inset: -100px;
     z-index: 5;
     background: rgba(12, 6, 4, 0.6);
   }
@@ -233,7 +231,6 @@
     box-sizing: border-box;
     position: absolute;
     z-index: 9;
-    left: 50%;
     translate: -50% -50%;
     display: flex;
     align-items: center;
@@ -253,13 +250,6 @@
       0 0 0 3px var(--red-500),
       0 0 0 6px var(--ink-0),
       0 8px 0 6px var(--c-shadow);
-  }
-  /* Beyond the hands, so the Mazo the Montones go to stays in sight. */
-  .ct-plate--far.ct-plate--outside {
-    translate: -50% -100%;
-  }
-  .ct-plate--near.ct-plate--outside {
-    translate: -50% 0;
   }
   .ct-plate__text {
     display: flex;
@@ -303,7 +293,6 @@
   .ct-card {
     position: absolute;
     z-index: 9;
-    left: 50%;
     translate: -50% -50%;
     display: flex;
     flex-direction: column;

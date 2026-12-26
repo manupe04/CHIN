@@ -1,5 +1,5 @@
 /**
- * Where everything on the table goes, in CSS pixels, for any viewport.
+ * Where everything on the table goes, in CSS pixels, for any screen lying down (the game is landscape only).
  *
  * The table is a plane seen by one camera: it has one vanishing point, straight above its middle. On a plane like
  * that, a thing whose near edge sits at screen row `y` is drawn at a scale proportional to `y - vp.y`, and the
@@ -57,6 +57,16 @@ export function cardOn(vp: Point, x: number, bottom: number, width: number): Lyi
   };
 }
 
+/** The corners of a card inside its box, `inset` px in: far left, far right, near right, near left. */
+export function outline({ h, tl, tr, bl, br }: Lying, inset = 0): Point[] {
+  return [
+    { x: tl + inset, y: inset },
+    { x: tr - inset, y: inset },
+    { x: br - inset, y: h - inset },
+    { x: bl + inset, y: h - inset },
+  ];
+}
+
 /**
  * The CSS `matrix3d` (column major, transform-origin 0 0) that carries an upright `sw` x `sh` drawing onto the
  * four corners of a card lying on the table, inside its box. The far and near edges stay level, so the whole
@@ -86,8 +96,6 @@ export interface TableInput {
 }
 
 export interface TableLayout {
-  /** A screen wider than tall: the seats go to the corners and the pop-ups to the sides of the Montones. */
-  wide: boolean;
   vp: Point;
   /** Screen row of the far edge of the table. */
   edge: number;
@@ -98,26 +106,27 @@ export interface TableLayout {
   foeDeck: Lying;
   /** Between the two Montones, on the middle of the table. */
   chin: Place;
-  /** Top of the person's name and power ups, on a phone. */
-  seat: number;
   /**
-   * The power up pop-ups: the middle row of the Rival's (`far`) and of the person's (`near`), and how wide they can
-   * be. On a wide screen both hang beside the Montones (the Rival's `inset` past the rail); on a phone they lie in
-   * the bands between the rows (`band`).
+   * The power up pop-ups, by their middle row: the Rival's (`far`, `farW` wide at most) lies over their own chip at
+   * the top left (and, on the narrowest phones, a little over their first card), the person's (`near`, `w` wide) hangs right of the Montones, or is a strip left of the pause
+   * button (`top`) where there is no room for that.
    */
-  notice: { far: number; near: number; w: number; band: boolean; inset: number };
+  notice: { far: number; farW: number; near: number; w: number; top: boolean };
   /** The frame of a power up: its whole zoom over the art, its side, and the columns of the `rail`. */
   power: { zoom: number; side: number; cols: number };
-  /** The column of the person's power ups at the left of a wide screen, above their plate. */
+  /** The person's power ups, standing left of the cards. */
   rail: Place | null;
 }
 
-/** Room kept from the screen edges, between cards, and under a row that has a tag. */
+/** Room kept from the screen edges, and between cards. */
 const PAD = 8;
 const GAP = 6;
-const TAG = 26;
-/** Pause and the Rival's slots, along the top of a phone. */
-const HUD = 56;
+/** Under the Mano in a lesson: the guide's frame goes around the card. */
+const LESSON_FOOT = 12;
+/** The narrowest power up pop-up. */
+const POP_MIN = 92;
+/** How far above the far edge of the Rival's cards the table ends. */
+const EDGE = 10;
 /** How far the cards underneath an Apilar stick out above the top one, as a share of its height. */
 export const STACK = 0.16;
 /** The room over a position of a Mano with `under` cards stacked beneath its top one: the same for one or many. */
@@ -135,177 +144,144 @@ export const pileFan = (side: -1 | 1, depth: number, width: number): Point => ({
   y: (-2 * depth * width) / 72,
 });
 
-/* A phone: its width is what limits the cards, so the row of the Mano gives up what it can to them. */
-const PHONE_PAD = 6;
-const PHONE_GAP = 4;
-/** Between the Mano and its Mazo. */
-const DECK_GAP = 6;
-/** Room beside the Montones for the tag hanging under them. */
-const SIDE = 16;
-/** Between a Montón and the Chin button on a phone, and on a wide screen. */
-const CHIN_GAP = 8;
-const CHIN_GAP_WIDE = 24;
-/** The narrowest button its word at twice its size fits in, and the widest one a phone gets. */
-const CHIN_MIN = 150;
-const CHIN_MAX = 160;
-/** The least height the two bands of a phone need to hold a power up pop-up. */
-const BAND_FAR = 60;
-const BAND_NEAR = 64;
-
-/** Room beside a Montón of `width` on a phone, for its tag and its fan. */
-const beside = (width: number) => Math.max(SIDE, Math.ceil(pileFan(1, FAN_DEPTH, width).x) + SHADOW + 1);
+/**
+ * The least room between two rows. The tag under a Montón and the stack over a card of the Mano lie in it, and so
+ * does the "Mazo N" of the Rival. The same above and below the Montones.
+ */
+const rowGap = (h: number) => Math.max(24, Math.min(40, Math.round(h * 0.07)));
 
 /** A power up's frame at the art's own size, the gap between two, and the room for the word under one. */
 const PU = 44;
 const PU_GAP = 8;
-const PU_LABEL = (art: number) => (art > 1 ? 32 : 20);
-
-/** A phone's Mazo is drawn narrower than the cards of the Mano, and never under a thumb's width. */
-const phoneDeck = (cw: number) => Math.max(44, Math.round(cw * 0.55));
+const PU_LABEL = (art: number) => (art > 1 ? 32 : 22);
+/** Between the power ups and the nearest card: as much as this, never less than `GAP`. */
+const RAIL_AIR = 24;
+/** Half the height of the Rival's pop-up. */
+const STRIP = 30;
 
 /** Everything on the table for a viewport: the biggest cards that fit, then the spare height between the rows. */
 export function tableLayout({ w, h, art, reserve, powers = 3, big = false }: TableInput): TableLayout {
-  const wide = w >= 640 && w > h * 1.2;
-  const cx = w / 2;
-  const top = reserve || (wide ? PAD : HUD);
+  const foot = reserve ? LESSON_FOOT : PAD;
+  const top = reserve || PAD;
   /** A name chip: the portrait in its outline. */
   const plate = PU * art + 8;
-  const air = wide && h >= 560 ? 24 : 10;
-  // A short phone or a lesson has no height to keep for the pop-ups.
-  const loose = !wide && !reserve && h >= 560;
-  const bandFar = loose ? BAND_FAR : air;
-  const bandNear = loose ? BAND_NEAR : air;
+  const gapMin = rowGap(h);
+  const chinGap = w < 720 ? 12 : 24;
+  const chinW = art > 1 ? 208 : w < 640 ? 150 : 164;
+  const chinHeight = (pile: number) => Math.max(56, Math.min(Math.round(tall(pile) * 0.9), art > 1 ? 112 : 80));
 
-  /** The Montones for a Mano of `cw`: as big as it on a wide screen, and what the button leaves on a phone. */
-  const pileW = (cw: number) =>
-    wide
-      ? cw
-      : Math.min(
-          Math.round(cw * 1.05),
-          Math.floor((w - 2 * SIDE - (CHIN_MIN + 2 * CHIN_GAP) / 0.9) / 2),
-          // Where the fan is wider than the tag, it takes its room from the Montones themselves.
-          Math.floor((w - 2 * (SHADOW + 2) - (CHIN_MIN + 2 * CHIN_GAP) / 0.9) / (2 + FAN_DEPTH / 12)),
-        );
-  const chinHeight = (pile: number) => Math.max(56, Math.min(Math.round(tall(pile) * 0.9), wide ? (art > 1 ? 112 : 80) : 84));
-  const midHeight = (cw: number) => Math.max(tall(pileW(cw)), chinHeight(pileW(cw))) + TAG;
+  /** Height the rows take with the person's cards `cw` wide: each hand has the room of its stacks over it. */
+  const rows = (cw: number) => {
+    const near = tall(cw);
+    return top + near * (1 + STACK) * FAR + gapMin + near + gapMin + near + foot;
+  };
 
-  /** The power ups at `zoom`: on a wide screen a column over the plate, two where the table is too short for one. */
+  /** The pieces on the table with the person's cards `cw` wide, its axis `shift` px right of the screen's middle. */
+  const lay = (cw: number, shift = 0) => {
+    const cx = w / 2 + shift;
+    const near = tall(cw);
+    const spare = Math.max(0, h - rows(cw));
+    // The gaps take part of the spare height, up to a point; the rest is left above and below the table's rows.
+    const gap = Math.min(gapMin + spare * 0.3, Math.max(gapMin, near * 0.35));
+    const farBottom = top + (spare - 2 * (gap - gapMin)) / 2 + near * (1 + STACK) * FAR;
+    const midBottom = farBottom + gap + near;
+    const nearBottom = midBottom + gap + near;
+    // The row of the Rival is FAR times the size of the person's, which fixes where the eye is.
+    const vp = { x: cx, y: (farBottom - FAR * nearBottom) / (1 - FAR) };
+
+    /** A Mano, four cards centred on the table, and its Mazo to the right. */
+    const seatRow = (bottom: number, width: number, between: number, deckGap: number) => ({
+      cards: [-1.5, -0.5, 0.5, 1.5].map((i) => cardOn(vp, cx + i * (width + between), bottom, width)),
+      deck: cardOn(vp, cx + 2 * width + 1.5 * between + deckGap + width / 2, bottom, width),
+    });
+    const mine = seatRow(nearBottom, cw, GAP, 20);
+    const theirs = seatRow(farBottom, cw * FAR, GAP * FAR, 12);
+
+    // The button stays on the middle of the table and the Montones move out until their slanted sides clear it.
+    const narrow = (midBottom - near - vp.y) / (midBottom - vp.y);
+    const apart = cw / 2 + (chinW / 2 + chinGap) / narrow;
+    const piles = [-1, 1].map((side) => cardOn(vp, cx + side * apart, midBottom, cw));
+    const chinH = chinHeight(cw);
+    const chin = { x: cx - chinW / 2, y: midBottom - near / 2 - chinH / 2, w: chinW, h: chinH };
+
+    /** The farthest left anything on the rows reaches, fan and shadow and all. */
+    const leftmost = Math.min(mine.cards[0].x, piles[0].x + pileFan(-1, FAN_DEPTH, piles[0].w).x) - SHADOW;
+    return { vp, farBottom, piles, chin, mine, theirs, leftmost };
+  };
+
+  /** The power ups at `zoom`: a column between the two name chips, two where the table is too short for one. */
   const powerSet = (zoom: number) => {
     const side = PU * art * zoom;
     const step = side + PU_LABEL(art) + PU_GAP;
-    const bottom = h - PAD - plate - GAP;
     // The Rival's chip is over the column, except in a lesson, which hides it.
-    const free = bottom - (reserve || PAD + plate + GAP);
-    const cols = wide && powers > 1 && powers * step - PU_GAP > free ? 2 : 1;
+    const from = reserve || PAD + plate + GAP;
+    const to = h - PAD - plate - GAP;
+    const cols = powers > 1 && powers * step - PU_GAP > to - from ? 2 : 1;
     const height = Math.ceil(powers / cols) * step - PU_GAP;
-    const rail: Place | null =
-      wide && powers ? { x: 2 * PAD, y: bottom - height, w: cols * (side + PU_GAP) - PU_GAP, h: height } : null;
-    return { power: { zoom, side, cols }, rail, room: !rail || height <= free };
+    const width = cols * (side + PU_GAP) - PU_GAP;
+    return { power: { zoom, side, cols }, from, to, width, height, room: !powers || height <= to - from };
   };
 
   /** The biggest cards that fit with the power ups at `zoom`. */
   const solve = (zoom: number) => {
     const set = powerSet(zoom);
-    const seatH = wide ? 0 : Math.max(PU * art + 24, powers ? set.power.side + PU_LABEL(art) : 0);
-    /** Height the rows take with the person's cards `cw` wide. */
-    const rows = (cw: number) => {
-      const near = tall(cw);
-      const room = near * STACK;
-      const far = (room + near) * FAR;
-      const own = room + near;
-      return wide
-        ? top + far + air + midHeight(cw) + air + own + PAD
-        : top + far + bandFar + midHeight(cw) + bandNear + own + air + seatH + PAD;
+    /**
+     * With the table centred: how far the power ups are from having their place left of everything (`need`), and how
+     * far the table can move right (`spare`).
+     */
+    const across = (cw: number) => {
+      const { leftmost, mine } = lay(cw);
+      const need = powers ? Math.max(0, PAD + set.width + GAP - leftmost) : 0;
+      return { need, spare: w - PAD - (mine.deck.x + mine.deck.w) };
     };
-    /** Width the person's row takes: four cards and the Mazo. */
-    const across = (cw: number) => 4 * cw + 3 * PHONE_GAP + DECK_GAP + phoneDeck(cw);
-    /** A wide screen centres the Mano, which must stop short of the power ups. */
-    const covers = (cw: number) => !!set.rail && cx - 2 * cw - 1.5 * GAP - SHADOW < set.rail.x + set.rail.w + GAP;
-    let cw = wide ? Math.floor(Math.min(104 * art, (w / 2 - PAD - 20 - 1.5 * GAP) / 3)) : 100 * art;
-    while (cw > 40 && (rows(cw) > h || (wide ? covers(cw) : across(cw) > w - 2 * PHONE_PAD))) cw--;
-    return { ...set, cw, seatH, rows, fits: set.room && rows(cw) <= h };
+    const fitsAcross = (cw: number) => across(cw).need <= across(cw).spare;
+    const widest = Math.floor(104 * art);
+    let cw = widest;
+    while (cw > 40 && (rows(cw) > h || !fitsAcross(cw))) cw--;
+    // Where the power ups, and not the height, are what stops the cards, the table takes all the width.
+    const { need, spare } = across(cw);
+    const narrow = need > 0 || (cw < widest && rows(cw + 1) <= h && across(cw + 1).need > 0);
+    return { ...set, cw, shift: narrow ? Math.max(0, spare) : 0, fits: set.room && rows(cw) <= h };
   };
   const plain = solve(1);
   const twice = big ? solve(2) : null;
   // Twice the size only where the cards do not pay for it below their own art.
-  const { cw, seatH, rows, power, rail } = twice?.fits && twice.cw >= Math.min(plain.cw, CARD_W) ? twice : plain;
+  const set = twice?.fits && twice.cw >= Math.min(plain.cw, CARD_W) ? twice : plain;
+  const { vp, farBottom, piles, chin, mine, theirs, leftmost } = lay(set.cw, set.shift);
 
-  const near = tall(cw);
-  const room = near * STACK;
-  const spare = Math.max(0, h - rows(cw));
-  const gap = wide ? GAP : PHONE_GAP;
-
-  const farBottom = top + spare * (wide ? 0.2 : 0.15) + (room + near) * FAR;
-  const midTop = farBottom + (wide ? air + spare * 0.3 : bandFar + spare * 0.35);
-  const pw = pileW(cw);
-  const rowH = midHeight(cw) - TAG;
-  const midBottom = midTop + (rowH + tall(pw)) / 2;
-  const nearBottom = midTop + rowH + TAG + (wide ? air + spare * 0.3 : bandNear + spare * 0.35) + room + near;
-  const seat = nearBottom + air + (wide ? 0 : spare * 0.15);
-  // The row of the Rival is FAR times the size of the person's, which fixes where the eye is.
-  const vp = { x: cx, y: (farBottom - FAR * nearBottom) / (1 - FAR) };
-
-  /** Four cards of `width` side by side, `between` apart, on the row whose near edge is `bottom`. */
-  const fan = (bottom: number, middle: number, width: number, between: number) =>
-    [-1.5, -0.5, 0.5, 1.5].map((i) => cardOn(vp, middle + i * (width + between), bottom, width));
-
-  /** A Mano and its Mazo to the right. A wide screen centres the Mano; a phone centres the two together. */
-  const seatRow = (bottom: number, width: number, between: number, deckW: number, deckGap: number) => {
-    const span = 4 * width + 3 * between;
-    const middle = wide ? cx : cx - (deckGap + deckW) / 2;
-    return {
-      cards: fan(bottom, middle, width, between),
-      deck: cardOn(vp, middle + span / 2 + deckGap + deckW / 2, bottom, deckW),
-    };
-  };
-  const mine = seatRow(nearBottom, cw, gap, wide ? cw : phoneDeck(cw), wide ? 20 : DECK_GAP);
-  // The Rival's Mazo is not tapped, so on a phone it stays as big as their cards.
-  const theirs = seatRow(farBottom, cw * FAR, gap * FAR, cw * FAR, wide ? 12 : DECK_GAP);
-
-  // The button stays on the middle of the table and the Montones move out until their slanted sides clear it.
-  const narrow = (midBottom - tall(pw) - vp.y) / (midBottom - vp.y);
-  const chinGap = wide ? CHIN_GAP_WIDE : CHIN_GAP;
-  const chinH = chinHeight(pw);
-  const chinW = wide
-    ? art > 1
-      ? 208
-      : 164
-    : // Under 64 px the word is drawn at its own size, and needs far less room.
-      Math.min(chinH < 64 ? 120 : CHIN_MAX, Math.floor((w - 2 * beside(pw) - 2 * pw) * narrow - 2 * chinGap));
-  const apart = pw / 2 + (chinW / 2 + chinGap) / narrow;
-  const piles = [-1, 1].map((side) => cardOn(vp, cx + side * apart, midBottom, pw));
-  const chin = { x: cx - chinW / 2, y: midBottom - tall(pw) / 2 - chinH / 2, w: chinW, h: chinH };
-
-  const inset = rail ? rail.x + rail.w + 4 : 0;
-  const notice = wide
+  const middle = piles[0].y + piles[0].h / 2;
+  const rail: Place | null = powers
     ? {
-        far: piles[0].y + piles[0].h / 2,
-        near: piles[0].y + piles[0].h / 2,
-        w: Math.round(Math.min(216, Math.max(92, piles[0].x - PAD - inset))),
-        band: false,
-        inset,
+        x: Math.max(PAD, leftmost - RAIL_AIR - set.width),
+        y: Math.max(set.from, Math.min(middle - set.height / 2, set.to - set.height)),
+        w: set.width,
+        h: set.height,
       }
-    : {
-        far: (farBottom + PAD + midBottom - tall(pw)) / 2,
-        near: (midBottom + nearBottom - near) / 2,
-        w: Math.min(232, w - 2 * PAD),
-        band: true,
-        inset: 0,
-      };
+    : null;
+  const near = tall(set.cw);
+  /** My pop-up hangs right of the Montones; where that is too narrow, it is a strip at the top like the Rival's. */
+  const beside = w - (piles[1].x + piles[1].w + pileFan(1, FAN_DEPTH, piles[1].w).x) - PAD;
+  const strip = (reserve || PAD - 2) + STRIP;
+  const farW = Math.round(Math.max(200, Math.min(232, theirs.cards[0].x - 4)));
+  const onTop = beside < POP_MIN;
 
   return {
-    wide,
     vp,
-    edge: Math.max(top - air, farBottom - near * FAR - room * FAR - air),
+    edge: Math.max(top - EDGE, farBottom - near * (1 + STACK) * FAR - EDGE),
     hand: mine.cards,
     foeHand: theirs.cards,
     piles,
     myDeck: mine.deck,
     foeDeck: theirs.deck,
     chin,
-    seat,
-    notice,
-    power,
+    notice: {
+      far: strip,
+      farW,
+      near: onTop ? strip : middle,
+      w: onTop ? Math.min(farW, 216) : Math.round(Math.min(216, beside)),
+      top: onTop,
+    },
+    power: set.power,
     rail,
   };
 }

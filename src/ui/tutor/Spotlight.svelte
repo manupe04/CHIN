@@ -33,6 +33,9 @@
   type Piece = { role: Lit['role']; shape: Point[]; tags: Rect[] };
 
   let root: HTMLElement;
+  /** The part of the layer inside the safe areas, where the arrow and its words go. */
+  let safe: HTMLElement;
+  let room = $state.raw<Rect>({ x: 0, y: 0, w: 0, h: 0 });
   let w = $state(0);
   let h = $state(0);
   let pieces = $state.raw<Piece[]>([]);
@@ -66,6 +69,7 @@
     const local = (p: Point) => ({ x: p.x - o.left, y: p.y - o.top });
     const rect = (r: DOMRect): Rect => ({ x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height });
     art = Number(getComputedStyle(root).getPropertyValue('--art')) || 1;
+    room = rect(safe.getBoundingClientRect());
     pieces = lit.flatMap(({ sel, role }) => {
       const el = document.querySelector(sel);
       if (!el) return [];
@@ -107,14 +111,20 @@
   const tags = $derived(pieces.flatMap((p) => p.tags));
   const target = $derived(framed && boundsOf(outset(framed.shape, REACH)));
   const size = $derived(ARROW * (art + 2));
+  /** A box of the layer as seen from the safe room, and a spot found there back on the layer. */
+  const within = (r: Rect): Rect => ({ ...r, x: r.x - room.x, y: r.y - room.y });
+  const back = (r: Rect): Rect => ({ ...r, x: r.x + room.x, y: r.y + room.y });
+  const inRoom = (s: ReturnType<typeof placeArrow>) => ({ ...s, arrow: back(s.arrow), label: back(s.label) });
   const spot = $derived(
     target && labelW
-      ? placeArrow(
-          target,
-          { w, h },
-          { arrow: size, label: { w: labelW, h: labelH } },
-          chin,
-          pieces.filter((p) => p !== framed).map((p) => boundsOf(p.shape)),
+      ? inRoom(
+          placeArrow(
+            within(target),
+            room,
+            { arrow: size, label: { w: labelW, h: labelH } },
+            chin.map(within),
+            pieces.filter((p) => p !== framed).map((p) => within(boundsOf(p.shape))),
+          ),
         )
       : null,
   );
@@ -128,6 +138,7 @@
 </script>
 
 <div class="spot" aria-hidden="true" bind:this={root} bind:clientWidth={w} bind:clientHeight={h}>
+  <div class="spot__safe" bind:this={safe}></div>
   {#if pieces.length}
     <svg class="dim" class:soft={!!drag} width={w} height={h} shape-rendering="crispEdges">
       <mask id="tutor-holes">
@@ -177,6 +188,13 @@
     z-index: 5;
     overflow: hidden;
     pointer-events: none;
+  }
+  .spot__safe {
+    position: absolute;
+    top: env(safe-area-inset-top, 0px);
+    right: env(safe-area-inset-right, 0px);
+    bottom: 0;
+    left: env(safe-area-inset-left, 0px);
   }
   .dim,
   .frame {
