@@ -47,7 +47,7 @@
   } = $props();
 </script>
 
-<main class="px shell shell--{background} shell--{width}" class:shell--back={onback} aria-label={label}>
+<main class="px shell shell--{background} shell--{width}" class:shell--back={onback} class:shell--foot={foot} aria-label={label}>
   {#if onback || title || top}
     <header class="shell__top">
       {#if onback}<BackButton onclick={onback} />{/if}
@@ -167,6 +167,10 @@
   .shell--plain.shell--wide .shell__column {
     max-width: calc(var(--content-wide) + var(--gutter) * 2);
   }
+  /* the home indicator is under the foot, not under the content */
+  .shell--foot .shell__body {
+    --safe-bottom: 0px;
+  }
   .shell__foot {
     flex: none;
     display: flex;
@@ -175,6 +179,12 @@
     gap: var(--s-12);
     padding: var(--s-8) calc(var(--safe-right) + var(--gutter)) calc(var(--safe-bottom) + var(--s-12))
       calc(var(--safe-left) + var(--gutter));
+  }
+  @media (max-height: 560px) and (max-width: 720px) {
+    .shell__title {
+      font-size: var(--fs-h1);
+      line-height: var(--lh-h1);
+    }
   }
   @media (max-height: 560px) {
     .shell__top {

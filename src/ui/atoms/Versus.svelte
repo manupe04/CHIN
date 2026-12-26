@@ -4,7 +4,6 @@
   One row, the Rival mirrored: the names meet at the joining word, which stays in the exact middle.
 
   The screen decides how it stands with custom properties set on any parent:
-    --vs-dir   `column` = the names sit under the portraits.
     --vs-art   art pixels of the portraits, over `size`. Whole multiples of 32: 32, 64, 96, 128.
     --vs-gap, --vs-near   room around the joining word, and between a portrait and its name.
     --vs-type  size of the names and the word on a bare board.
@@ -74,15 +73,14 @@
   }
   .vs__side {
     display: flex;
-    flex-direction: var(--vs-dir, row);
     align-items: center;
     justify-content: flex-end;
     gap: var(--vs-near, var(--s-8));
     min-width: 0;
   }
-  /* The Rival's side is mirrored; under the portraits there is nothing to mirror. */
+  /* The Rival's side is mirrored. */
   .vs__side--rv {
-    flex-direction: var(--vs-dir, row-reverse);
+    flex-direction: row-reverse;
   }
   .vs__name {
     min-width: 0;

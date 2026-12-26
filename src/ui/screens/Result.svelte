@@ -1,6 +1,7 @@
 <!--
-  Result: the outcome first (Victoria or Derrota and the Rival reacting to it), then the numbers of the Partida and
-  the record against that Rival, then what to do next. The back button goes Home.
+  Result: one group in two columns, the outcome (Victoria or Derrota and the Rival reacting to it) and the numbers
+  of the Partida with the record against that Rival, with what to do next under both. The two buttons share their
+  edges with the two columns. Nothing scrolls. The back button goes Home.
 
   Props
     rival      the Rival of the Partida that ended.
@@ -84,32 +85,37 @@
           </p>
         </section>
       </div>
-    </div>
-  {/if}
 
-  {#snippet foot()}
-    {#if result}
       <div class="rs__actions">
         <Btn variant="primary" size="lg" block onclick={onrematch}>{t.rematch}</Btn>
         {#if onrivals}<Btn block onclick={onrivals}>{copy.changeRival}</Btn>{/if}
       </div>
-    {/if}
-  {/snippet}
+    </div>
+  {/if}
 </Shell>
 
 <style>
+  /* --f is the whole factor of the portrait and of the pixels drawn over it. The outcome and the numbers fill the
+     height that is left and the actions stay at the bottom. */
   .rs {
-    display: flex;
-    flex-direction: column;
-    gap: var(--s-16);
+    --f: 7;
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: 1fr auto;
+    align-items: center;
+    gap: var(--s-16) var(--s-48);
     width: 100%;
-    max-width: var(--content-narrow);
-    margin: auto;
+    max-width: 52rem;
+    margin-inline: auto;
   }
   .rs__outcome {
     display: flex;
     flex-direction: column;
     gap: var(--s-16);
+  }
+  .rs__portrait :global(.avatar-frame) {
+    --av: calc(32 * var(--f));
   }
   .rs__title {
     margin: 0;
@@ -183,33 +189,21 @@
     margin-inline-start: auto;
   }
   .rs__actions {
+    grid-column: 1 / -1;
     display: flex;
-    flex-direction: column;
-    gap: var(--s-8);
-    width: min(100%, 22rem);
+    gap: var(--s-48);
+  }
+  .rs__actions :global(.btn) {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    padding-inline: var(--s-8);
   }
 
-  /* A short phone: tighter, and the two actions share one row so that everything is in view. */
-  @media (max-height: 700px) {
-    .rs,
-    .rs__outcome {
-      gap: var(--s-12);
-    }
-    .rs__actions {
-      flex-direction: row;
-      width: 100%;
-    }
-    .rs__actions :global(.btn) {
-      flex: 1 1 auto;
-      width: auto;
-      padding-inline: var(--s-8);
-    }
-  }
-
-  /* Reactions: single pixels of the portrait's own 32 x 32 grid (--q = one of them, 3px at this size), drawn as
+  /* Reactions: single pixels of the portrait's own 32 x 32 grid (--q = one of them, --f px), drawn as
      hard shadows of a 1 x 1 box that starts at the top-left of the picture (4px inside the frame). */
   .rs-react {
-    --q: calc(var(--px) * 3);
+    --q: calc(var(--px) * var(--f));
     position: absolute;
     left: calc(var(--px) * 4);
     top: calc(var(--px) * 4);
@@ -264,50 +258,119 @@
       calc(var(--q) * 25) calc(var(--q) * 12) 0 0 var(--blue-300);
   }
 
-  /* Two columns: the outcome on the left, the numbers on the right, the two actions in one row. */
-  @media (min-width: 768px), (orientation: landscape) and (max-height: 560px) {
+
+  /* Tablet and computer: the group in the middle of the screen, big. */
+  @media (min-height: 561px) {
     .rs {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      align-items: center;
-      gap: var(--s-48);
-      max-width: 52rem;
+      grid-template-rows: auto auto;
+      align-content: center;
+      row-gap: var(--s-48);
+      max-width: 56rem;
     }
-    .rs__actions {
-      flex-direction: row;
-      width: min(100%, 30rem);
+    .rs__title {
+      font-size: calc(var(--type-u) * 4);
+      line-height: var(--lh-title);
     }
-    .rs__actions :global(.btn) {
-      flex: 1 1 0;
-      width: auto;
-      min-width: 0;
-      padding-inline: var(--s-8);
+    .rs__rival {
+      flex-direction: column;
+      text-align: center;
+    }
+    .rs__numbers {
+      gap: var(--s-24);
+      font-size: var(--fs-lead);
+    }
+    .rs__say blockquote {
+      font-size: var(--fs-body);
+      line-height: var(--lh-body);
+    }
+    .rs__head,
+    .rs__row dd {
+      font-size: var(--fs-h1);
+      line-height: var(--lh-h1);
+    }
+    .rs__row {
+      line-height: var(--lh-h1);
     }
   }
-  @media (min-width: 900px) and (min-height: 880px) {
-    .rs__portrait :global(.avatar-frame) {
-      --av: 128;
-    }
-    .rs-react {
-      --q: 4px;
+  @media (min-height: 880px) {
+    .rs {
+      --f: 9;
+      --h-ctl-lg: 72px;
+      --h-ctl: 72px;
+      --fs-lead: 1.75rem;
+      --fs-h1: 2.6667rem;
+      max-width: 64rem;
     }
   }
-  @media (orientation: landscape) and (max-height: 560px) {
+
+  /* A phone lying down: the two columns start and end on the same lines, and the buttons line up under them. */
+  @media (max-height: 560px) {
+    .rs {
+      --f: 3;
+      gap: var(--s-8) var(--s-16);
+      max-width: 44rem;
+    }
+    .rs__outcome,
+    .rs__numbers {
+      align-self: stretch;
+      justify-content: space-evenly;
+      gap: var(--s-4);
+    }
     .rs__title {
       font-size: var(--fs-h1);
       line-height: var(--lh-h1);
     }
-    .rs__numbers {
-      gap: var(--s-4);
-    }
-    .rs__row {
+    .rs__say figcaption,
+    .rs__head {
+      font-size: var(--fs-body);
       line-height: var(--lh-h2);
     }
     .rs__head {
       margin: 0;
     }
+    .rs__row {
+      line-height: var(--lh-h2);
+    }
     .rs__row dd {
       font-size: var(--fs-body);
+      line-height: var(--lh-h2);
+    }
+    .rs__actions {
+      gap: var(--s-16);
+    }
+  }
+  /* The shortest phones: the buttons go down to the small control height. */
+  @media (max-height: 360px) {
+    .rs {
+      row-gap: var(--s-4);
+    }
+    .rs__actions {
+      --h-ctl-lg: var(--h-ctl);
+    }
+  }
+  /* The taller phones: a bigger portrait and more air between the rows. */
+  @media (min-height: 380px) and (max-height: 560px) {
+    .rs {
+      --f: 4;
+    }
+    .rs__title {
+      font-size: var(--fs-display);
+      line-height: var(--lh-display);
+    }
+    .rs__numbers {
+      font-size: var(--fs-lead);
+    }
+    .rs__head,
+    .rs__row dd {
+      font-size: var(--fs-h2);
+    }
+    .rs__row {
+      line-height: var(--lh-h1);
+    }
+  }
+  @media (min-height: 420px) and (max-height: 560px) {
+    .rs {
+      --f: 5;
     }
   }
 </style>

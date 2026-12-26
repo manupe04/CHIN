@@ -1,7 +1,7 @@
 <!--
-  Rivals: pick who to play against. The three Rivals fit one phone screen; each one is a single button (portrait,
-  name, level and your record against them), so choosing is one tap. Where there is width they stand side by side.
-  The line about how each one plays shows when there is height for it.
+  Rivals: pick who to play against. The three Rivals stand side by side at every size; each one is a single button
+  (portrait, name, level and your record against them), so choosing is one tap. A phone lying down leaves out the
+  line about the order and the one about how each one plays (screen readers still get the latter).
 
   Props
     onchallenge   called with the Rival that was chosen.
@@ -11,7 +11,6 @@
   import { RIVALS, type RivalProfile } from '../../bot/bot';
   import { app } from '../../game/session.svelte';
   import { i18n } from '../../lib/i18n.svelte';
-  import Icon from '../atoms/Icon.svelte';
   import Portrait from '../atoms/Portrait.svelte';
   import Stars from '../atoms/Stars.svelte';
   import { sfx } from '../../lib/sound';
@@ -31,14 +30,11 @@
   const toughest = RIVALS.reduce((a, b) => (b.stars > a.stars ? b : a));
 </script>
 
-<Shell label={t.rivals} width="wide" {onback}>
+<Shell label={t.rivals} title={copy.rivalsTitle} width="wide" {onback}>
   <div class="rv">
-    <header class="rv__head">
-      <h1 class="sign rv__title" id="{uid}-title">{copy.rivalsTitle}</h1>
-      <p class="rv__order">{copy.rivalsOrder}</p>
-    </header>
+    <p class="rv__order">{copy.rivalsOrder}</p>
 
-    <ul class="rv__list" aria-labelledby="{uid}-title">
+    <ul class="rv__list" aria-label={copy.rivalsTitle}>
       {#each RIVALS as r (r.id)}
         {@const rec = record(r.id)}
         <li>
@@ -71,7 +67,6 @@
                 {/if}
               </span>
             </span>
-            <span class="card__go" aria-hidden="true"><Icon name="i-chevron" /></span>
             <span class="card__blurb" id="{uid}-{r.id}-blurb">{t.rivalBlurbs[r.id]}</span>
             <span class="card__cta" aria-hidden="true">{t.challenge}</span>
           </button>
@@ -85,29 +80,21 @@
   .rv {
     display: flex;
     flex-direction: column;
-    gap: var(--s-16);
+    gap: var(--s-24);
     width: 100%;
-    max-width: var(--content-narrow);
-    margin-inline: auto;
-  }
-  .rv__head {
-    text-align: center;
-  }
-  .rv__title {
-    margin: 0;
-    white-space: normal;
-    text-wrap: balance;
+    margin-block: auto;
   }
   .rv__order {
-    margin: var(--s-4) 0 0;
+    margin: 0;
+    text-align: center;
   }
   .rv__list {
     list-style: none;
     margin: 0;
     padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: var(--s-12);
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s-16);
   }
   .rv__list li {
     display: flex;
@@ -118,11 +105,12 @@
     box-sizing: border-box;
     width: 100%;
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    column-gap: var(--s-12);
-    padding: var(--s-12);
-    text-align: start;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr auto;
+    justify-items: center;
+    row-gap: var(--s-12);
+    padding: var(--s-24) var(--s-16) var(--s-16);
+    text-align: center;
     background-color: var(--wall-900);
   }
   @media (hover: hover) {
@@ -139,9 +127,13 @@
   .card__face {
     display: block;
   }
+  .card__face :global(.avatar-frame) {
+    --av: 128;
+  }
   .card__who {
     display: flex;
     flex-direction: column;
+    align-items: center;
     min-width: 0;
   }
   .card__name {
@@ -155,6 +147,7 @@
   .card__level {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     align-items: center;
     column-gap: var(--s-8);
   }
@@ -165,6 +158,7 @@
   .card__record {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     column-gap: var(--s-12);
     font-size: var(--fs-small);
     line-height: var(--lh-small);
@@ -175,99 +169,85 @@
   .card__lost {
     color: var(--red-100);
   }
-  .card__go {
-    display: flex;
-    color: var(--gold-500);
+  .card__blurb {
+    align-self: start;
+    text-wrap: pretty;
   }
-  .card__blurb,
   .card__cta {
-    display: none;
-    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    justify-self: stretch;
+    min-height: var(--h-ctl);
+    font: 400 var(--fs-h2) / var(--lh-h2) var(--font-display);
+    background-color: var(--red-700);
+    box-shadow: var(--pix-outline);
   }
 
-  /* The blurb needs height; without it, screen readers still get it as the description. */
-  @media (min-height: 800px) {
-    .card__blurb {
-      display: block;
-      margin-top: var(--s-8);
-      font-size: var(--fs-small);
-      line-height: var(--lh-small);
-      text-wrap: pretty;
-    }
-  }
-
-  @media (min-width: 768px) {
-    .rv {
-      max-width: none;
-      margin-block: auto;
-      gap: var(--s-24);
-    }
+  /* A phone lying down: the order and the blurbs give up their place, and the card tightens. */
+  @media (max-height: 560px) {
     .rv__list {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: var(--s-16);
-    }
-    .card {
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: auto auto 1fr auto;
-      justify-items: center;
-      row-gap: var(--s-12);
-      padding: var(--s-16);
-      text-align: center;
-    }
-    .card__who {
-      align-items: center;
-    }
-    .card__level,
-    .card__record {
-      justify-content: center;
-    }
-    .card__go {
-      display: none;
-    }
-    .card__blurb {
-      display: block;
-      grid-column: auto;
-      align-self: start;
-      margin: 0;
-      font-size: var(--fs-body);
-      line-height: var(--lh-body);
-      text-wrap: pretty;
-    }
-    .card__cta {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      grid-column: auto;
-      justify-self: stretch;
-      min-height: var(--h-ctl);
-      font: 400 var(--fs-h2) / var(--lh-h2) var(--font-display);
-      background-color: var(--red-700);
-      box-shadow: var(--pix-outline);
-    }
-  }
-  @media (min-width: 900px) and (min-height: 700px) {
-    .card {
-      padding: var(--s-24) var(--s-16) var(--s-16);
-    }
-    .card__face :global(.avatar-frame) {
-      --av: 128;
-    }
-  }
-  @media (orientation: landscape) and (max-height: 560px) {
-    .rv {
-      gap: var(--s-6);
+      gap: var(--s-12);
     }
     .rv__order,
     .card__blurb {
       display: none;
     }
     .card {
+      grid-template-rows: auto 1fr auto;
       row-gap: var(--s-4);
       padding: var(--s-8);
     }
+    .card__face :global(.avatar-frame) {
+      --av: 64;
+    }
+    .card__nick,
+    .card__name {
+      line-height: var(--lh-h1);
+    }
+    .card__record {
+      line-height: var(--lh-h2);
+    }
+  }
+  /* The shortest phones, so that a Rival with no record yet (two lines) still fits. */
+  @media (max-height: 360px) {
+    .card {
+      row-gap: 0;
+      padding-block: var(--s-4);
+    }
+    .card__level {
+      line-height: var(--lh-h2);
+    }
+  }
+  /* The bigger phones: the cards reach the bottom, with a bigger portrait and the air shared out inside. */
+  @media (min-width: 800px) and (min-height: 380px) and (max-height: 560px) {
+    .rv,
+    .rv__list {
+      flex: 1;
+    }
+    .rv {
+      margin-block: 0;
+    }
+    .card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-evenly;
+    }
+    .card__face :global(.avatar-frame) {
+      --av: 96;
+    }
+    .card__name {
+      font-size: var(--fs-h1);
+    }
     .card__cta {
-      min-height: 44px;
+      align-self: stretch;
+      min-height: 56px;
+    }
+  }
+  @media (min-width: 800px) and (min-height: 420px) and (max-height: 560px) {
+    .card__face :global(.avatar-frame) {
+      --av: 128;
     }
   }
 </style>
