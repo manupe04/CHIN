@@ -7,7 +7,8 @@
   Props
     who       name on the gold tag ("El Mozo"). Screen readers hear it before the line. Optional.
     tail      true = draw the tail on the left edge, pointing at a portrait standing to the left.
-              'up' = on the top edge, centred, pointing at whoever stands above. Default false.
+              'up' = on the top edge, centred, pointing at whoever stands above; on a phone lying down (up to
+              560 px tall) he stands to the left, so it turns to the left edge. Default false.
     live      true = announce new text politely (a coach bubble whose line changes). Default false.
     class     extra classes: the placement (`at`) and your own class for --x / --y / width.
     children  what is said: one or more <p>.
@@ -111,5 +112,12 @@
   }
   .say--up .say__who {
     left: calc(var(--px) * 8);
+  }
+  @media (max-height: 560px) {
+    .say--up::before {
+      left: calc(var(--px) * -15);
+      top: calc(50% - var(--px) * 5);
+      rotate: -90deg;
+    }
   }
 </style>

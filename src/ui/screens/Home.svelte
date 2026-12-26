@@ -1,6 +1,7 @@
 <!--
   Home: the logo and the tagline on the wall, the Mozo behind the counter, cards dealt on a checkered tablecloth in
-  front of the bar and the three ways in. A card under the mouse or a sliding finger rises over the others. This is
+  front of the bar and the three ways in. On a phone lying down the table and the buttons take the right half, share
+  its two edges and grow with its height. A card under the mouse or a sliding finger rises over the others. This is
   the reference screen of the fluid layout:
 
     1. The root is Shell (ui/scene/Shell.svelte). The screen never sizes itself or looks at the canvas.
@@ -251,50 +252,18 @@
     transform-origin: 0 0;
   }
 
+  /* Play first and widest, the three ways in on one row. */
   .home__actions {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1.5fr 1fr 1fr;
     gap: var(--s-8);
     width: 100%;
-    max-width: 22rem;
+    max-width: 36rem;
   }
   .home__actions :global(.btn) {
+    min-height: var(--h-ctl-lg);
     margin: 0 0 var(--s-4);
     padding-inline: var(--s-8);
-  }
-  .home__actions :global(.btn--lg) {
-    grid-column: 1 / -1;
-  }
-
-  @media (min-height: 700px) {
-    .home__table {
-      --th: 142;
-    }
-    .home__actions {
-      gap: var(--s-12);
-    }
-  }
-
-  /* On a tall phone there is height for the cards at 2x, numbers and all. Only three fit the width at that size. */
-  @media (max-width: 767px) and (min-height: 780px) and (orientation: portrait) {
-    .home__table {
-      --art: 2;
-      --th: 122;
-    }
-  }
-  /* A phone: bigger labels. */
-  @media (max-width: 767px) and (orientation: portrait) {
-    .home__actions {
-      max-width: 26rem;
-    }
-    .home__actions :global(.btn) {
-      min-height: var(--h-ctl-lg);
-      font-size: 2rem;
-    }
-    .home__actions :global(.btn--lg) {
-      min-height: 64px;
-      font-size: var(--fs-h1);
-    }
   }
 
   /* The deal: the cards leave one spot above the middle of the counter, spread while they fall, go a little past
@@ -327,22 +296,11 @@
     }
   }
 
-  /* Where there is width to spare the three ways in share one row, Play first and widest. */
-  @media (min-width: 768px) {
-    .home__actions {
-      grid-template-columns: 1.5fr 1fr 1fr;
-      max-width: 36rem;
+  /* A tablet or a computer: bigger buttons and labels. */
+  @media (min-width: 1000px) and (min-height: 640px) {
+    .home__table {
+      --th: 142;
     }
-    .home__actions :global(.btn--lg) {
-      grid-column: auto;
-    }
-    .home__actions :global(.btn) {
-      min-height: var(--h-ctl-lg);
-    }
-  }
-
-  /* A computer: bigger buttons and labels. */
-  @media (min-width: 1100px) and (min-height: 640px) {
     .home__actions {
       max-width: 52rem;
       gap: var(--s-16);
@@ -361,7 +319,7 @@
   }
   /* A laptop (BarScene `flank`): Play at one side of the table, the other two stacked at the other one. The middle
      column is the table's width, and it stays empty. */
-  @media (min-width: 1100px) and (min-height: 640px) and (max-height: 879px) {
+  @media (min-width: 1000px) and (min-height: 640px) and (max-height: 879px) {
     /* The table takes what the wall leaves. */
     .home__table {
       width: calc(360px * var(--art));
@@ -393,7 +351,7 @@
   }
 
   /* the narrowest laptops: the cards overlap more, so the buttons keep their room at both sides */
-  @media (min-width: 1100px) and (max-width: 1279px) and (min-height: 640px) and (max-height: 879px) {
+  @media (min-width: 1000px) and (max-width: 1279px) and (min-height: 640px) and (max-height: 879px) {
     .home__table {
       width: calc(280px * var(--art));
     }
@@ -409,17 +367,39 @@
     }
   }
 
-  @media (orientation: landscape) and (max-height: 560px) {
-    /* half the width: back to two rows, or "Power ups" breaks in two */
+  /* A phone lying down (BarScene's right half): the cloth takes the height the buttons leave, and they share its
+     two edges. */
+  @media (max-height: 560px) {
+    .home__sign {
+      margin: 0;
+    }
+    .home__tag {
+      white-space: nowrap;
+      padding-inline: var(--s-8);
+      font-size: var(--fs-h2);
+    }
+    .home__table {
+      flex: 1 1 0;
+      height: auto;
+      min-height: 0;
+      max-height: 280px;
+    }
     .home__actions {
       grid-template-columns: 1fr 1fr;
-      max-width: 22rem;
+      max-width: none;
+    }
+    .home__actions :global(.btn) {
+      min-height: clamp(44px, 14dvh, 60px);
     }
     .home__actions :global(.btn--lg) {
       grid-column: 1 / -1;
+      min-height: clamp(48px, 17dvh, 72px);
     }
-    .home__actions :global(.btn) {
-      min-height: var(--h-ctl);
+  }
+  /* where the half is tall and wide enough, the cards go to 2x */
+  @media (min-width: 800px) and (min-height: 380px) and (max-height: 560px) {
+    .home__table {
+      --art: 2;
     }
   }
 </style>

@@ -1,7 +1,7 @@
 <!--
   Options: the bar scene (one of the three screens that keep it, S3) with the Mozo asking what will it be and the
-  menu as a short list of chalkboards on the counter, under the thumb, each with its title only. The back button is
-  Shell's.
+  menu as a short list of chalkboards, each with its title only: on the counter, or filling the right half on a phone
+  lying down. The back button is Shell's.
 
   Props
     go          navigate to another screen.
@@ -107,43 +107,8 @@
     min-width: 0;
   }
 
-  @media (min-height: 700px) {
-    .opt__title {
-      font-size: var(--fs-display);
-      line-height: var(--lh-display);
-    }
-    .opt__list {
-      gap: var(--s-12);
-    }
-    .opt__list :global(.btn) {
-      min-height: var(--h-ctl-lg);
-    }
-  }
-  /* A phone: bigger rows and text, further apart. */
-  @media (max-width: 767px) and (orientation: portrait) {
-    .opt__list {
-      gap: var(--s-8);
-    }
-    .opt__list :global(.btn) {
-      min-height: 52px;
-      font-size: 2rem;
-    }
-    :global(.opt__say) p {
-      font-size: 2rem;
-    }
-  }
-  /* a tall window from 900px: the title and the Mozo's board grow as Home's do */
-  @media (min-width: 900px) and (min-height: 880px) {
-    .opt__title {
-      font-size: var(--fs-title);
-      line-height: var(--lh-title);
-    }
-    :global(.opt__say) p {
-      font-size: var(--fs-tagline);
-    }
-  }
-  /* A computer: the title and the Mozo's board grow as Home's do, and the menu is two by two. */
-  @media (min-width: 1100px) and (min-height: 640px) {
+  /* A tablet or a computer: the title and the Mozo's board grow as Home's do, and the menu is two by two. */
+  @media (min-width: 1000px) and (min-height: 640px) {
     .opt__title {
       font-size: var(--fs-title);
       line-height: var(--lh-title);
@@ -164,12 +129,27 @@
       font-size: var(--fs-h1);
     }
   }
-  @media (min-width: 1100px) and (min-height: 640px) and (max-height: 719px) {
+  @media (min-width: 1000px) and (min-height: 640px) and (max-height: 719px) {
     .opt__list {
       gap: var(--s-12) var(--s-24);
     }
     .opt__list :global(.btn) {
       min-height: 64px;
+    }
+  }
+  /* A phone lying down: the four boards fill the right half, taller where there is height. */
+  @media (max-height: 560px) {
+    .opt__title {
+      margin: 0;
+    }
+    .opt__menu {
+      max-width: 26rem;
+    }
+    .opt__list {
+      gap: clamp(6px, 3dvh, 16px);
+    }
+    .opt__list :global(.btn) {
+      min-height: clamp(48px, 17dvh, 76px);
     }
   }
 </style>
