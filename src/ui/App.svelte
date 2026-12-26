@@ -4,10 +4,12 @@
   (src/game/session.svelte.ts), never here.
 -->
 <script lang="ts">
+  import { MediaQuery } from 'svelte/reactivity';
   import { RIVALS, type RivalProfile } from '../bot/bot';
   import { app, session } from '../game/session.svelte';
   import { BASICS, type LessonId } from '../game/tutorial';
   import { i18n } from '../lib/i18n.svelte';
+  import Rotate from './Rotate.svelte';
   import Sprites from './Sprites.svelte';
   import Custom from './screens/Custom.svelte';
   import Home from './screens/Home.svelte';
@@ -85,40 +87,48 @@
       return () => clearTimeout(id);
     }
   });
+  /** The game is landscape only: an upright screen is covered, and a Partida in course waits paused under it. */
+  const upright = new MediaQuery('(orientation: portrait)');
+  $effect(() => {
+    if (upright.current && session.running) session.pause(true);
+  });
   $effect(() => {
     document.documentElement.lang = i18n.lang;
   });
 </script>
 
 <Sprites />
+{#if upright.current}<Rotate />{/if}
 
-{#if screen === 'home'}
-  <Home {go} />
-{:else if screen === 'rivals'}
-  <Rivals onchallenge={prepare} onback={() => go('home')} />
-{:else if screen === 'prep'}
-  <Prep {rival} onback={() => go('rivals')} onstart={start} />
-{:else if screen === 'table'}
-  <Play lesson={lessonAt} lessons={chapter.length} onnext={nextLesson} onquit={quit} />
-{:else if screen === 'tutorial'}
-  <Tutorial
-    ended={tutEnd}
-    {powersDone}
-    onlearn={learn}
-    onplay={() => prepare(RIVALS[0])}
-    onhome={() => go('home')}
-    onskip={skipTutorial}
-  />
-{:else if screen === 'result'}
-  <Result {rival} onhome={() => go('home')} onrematch={() => prepare()} onrivals={() => go('rivals')} />
-{:else if screen === 'powers'}
-  <Powers onback={() => go('home')} />
-{:else if screen === 'options'}
-  <Options {go} ontutorial={openTutorial} />
-{:else if screen === 'settings'}
-  <Settings onback={() => go('options')} />
-{:else if screen === 'custom'}
-  <Custom onback={() => go('options')} />
-{:else if screen === 'rules'}
-  <Rules onback={() => go('options')} />
-{/if}
+<div inert={upright.current}>
+  {#if screen === 'home'}
+    <Home {go} />
+  {:else if screen === 'rivals'}
+    <Rivals onchallenge={prepare} onback={() => go('home')} />
+  {:else if screen === 'prep'}
+    <Prep {rival} onback={() => go('rivals')} onstart={start} />
+  {:else if screen === 'table'}
+    <Play lesson={lessonAt} lessons={chapter.length} onnext={nextLesson} onquit={quit} />
+  {:else if screen === 'tutorial'}
+    <Tutorial
+      ended={tutEnd}
+      {powersDone}
+      onlearn={learn}
+      onplay={() => prepare(RIVALS[0])}
+      onhome={() => go('home')}
+      onskip={skipTutorial}
+    />
+  {:else if screen === 'result'}
+    <Result {rival} onhome={() => go('home')} onrematch={() => prepare()} onrivals={() => go('rivals')} />
+  {:else if screen === 'powers'}
+    <Powers onback={() => go('home')} />
+  {:else if screen === 'options'}
+    <Options {go} ontutorial={openTutorial} />
+  {:else if screen === 'settings'}
+    <Settings onback={() => go('options')} />
+  {:else if screen === 'custom'}
+    <Custom onback={() => go('options')} />
+  {:else if screen === 'rules'}
+    <Rules onback={() => go('options')} />
+  {/if}
+</div>

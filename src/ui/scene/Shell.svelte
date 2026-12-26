@@ -13,8 +13,14 @@
                 'plain' centres the content in a column; 'bar' is full bleed and expects a BarScene inside.
     width       'narrow' (default, --content-narrow) | 'wide' (--content-wide). The column of a 'plain' screen.
     onback      when given, the back button is drawn top-left and stays put while the content scrolls.
+    title       the heading (h1) of a 'plain' screen, centred on the same row as the back button.
+    top         instead of `title`: your own content for the rest of that row (a search field, who plays whom).
+                Neither is drawn on a 'bar' screen, where the button lies on the wall.
     children    the content. It is a flex column that is at least as tall as the space left.
     foot        optional: actions that stay at the bottom instead of scrolling.
+
+  The game is landscape only (App.svelte covers an upright screen), so height is what a screen runs out of. Two
+  sizes of layout: a phone lying down, `@media (max-height: 560px)`, and everything else.
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
@@ -25,6 +31,8 @@
     background = 'plain',
     width = 'narrow',
     onback = undefined,
+    title = undefined,
+    top = undefined,
     children,
     foot = undefined,
   }: {
@@ -32,14 +40,23 @@
     background?: 'plain' | 'bar';
     width?: 'narrow' | 'wide';
     onback?: () => void;
+    title?: string;
+    top?: Snippet;
     children: Snippet;
     foot?: Snippet;
   } = $props();
 </script>
 
 <main class="px shell shell--{background} shell--{width}" class:shell--back={onback} aria-label={label}>
-  {#if onback}
-    <header class="shell__top"><BackButton onclick={onback} /></header>
+  {#if onback || title || top}
+    <header class="shell__top">
+      {#if onback}<BackButton onclick={onback} />{/if}
+      {#if top}
+        <div class="shell__lead">{@render top()}</div>
+      {:else if title}
+        <h1 class="sign shell__title">{title}</h1>
+      {/if}
+    </header>
   {/if}
   <div class="shell__body">
     <div class="shell__column">{@render children()}</div>
@@ -92,8 +109,24 @@
   }
   .shell__top {
     flex: none;
+    position: relative;
     display: flex;
-    padding: calc(var(--safe-top) + var(--s-12)) var(--gutter) var(--s-8) calc(var(--safe-left) + var(--gutter));
+    align-items: center;
+    gap: var(--s-16);
+    padding: calc(var(--safe-top) + var(--s-16)) calc(var(--safe-right) + var(--gutter)) var(--s-8)
+      calc(var(--safe-left) + var(--gutter));
+  }
+  .shell__lead {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  /* Centred on the screen, not on what the back button leaves. */
+  .shell__title {
+    position: absolute;
+    left: 50%;
+    translate: -50% 0;
+    font-size: var(--fs-display);
+    line-height: var(--lh-display);
   }
   /* On a scene the button has no band of its own: it lies on the wall, which reaches the top edge and keeps
      --shell-top free for it (BarScene). A band in the flat colour left a seam against the dimmed wall. */
@@ -140,6 +173,20 @@
     flex-wrap: wrap;
     justify-content: center;
     gap: var(--s-12);
-    padding: var(--s-8) var(--gutter) calc(var(--safe-bottom) + var(--s-12));
+    padding: var(--s-8) calc(var(--safe-right) + var(--gutter)) calc(var(--safe-bottom) + var(--s-12))
+      calc(var(--safe-left) + var(--gutter));
+  }
+  @media (max-height: 560px) {
+    .shell__top {
+      padding-top: calc(var(--safe-top) + var(--s-12) + 2px);
+      padding-bottom: var(--s-4);
+    }
+    .shell--plain .shell__column {
+      gap: var(--s-8);
+      padding-block: var(--s-4) calc(var(--safe-bottom) + var(--s-8));
+    }
+    .shell__foot {
+      padding-block: var(--s-4) calc(var(--safe-bottom) + var(--s-6));
+    }
   }
 </style>

@@ -4,6 +4,12 @@ import type { PowerId } from '../engine/types';
 const es = {
   title: 'CHIN CHIN',
   tagline: '¿Cerramos números, varón?',
+  /* Shown instead of the game while the screen is upright (ui/Rotate.svelte). */
+  rotate: {
+    title: 'Girá la pantalla',
+    text: 'CHIN CHIN se juega en horizontal.',
+    window: 'En la computadora, ensanchá la ventana.',
+  },
   play: 'Jugar',
   mainMenu: 'Menú principal',
   powerUps: 'Power ups',
@@ -402,6 +408,11 @@ type Dict = typeof es;
 const en: Dict = {
   title: 'CHIN CHIN',
   tagline: 'Shall we settle up, pal?',
+  rotate: {
+    title: 'Turn your screen',
+    text: 'CHIN CHIN is played in landscape.',
+    window: 'On a computer, make the window wider.',
+  },
   play: 'Play',
   mainMenu: 'Main menu',
   powerUps: 'Power ups',
