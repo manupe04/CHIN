@@ -62,7 +62,11 @@
     flex: none;
   }
   .search .search__input {
-    padding-inline: calc(var(--px) * 48);
+    padding-inline: calc(var(--px) * 48) var(--s-8);
+  }
+  /* room for the clear button, only while there is one */
+  .search .search__input:not(:placeholder-shown) {
+    padding-inline-end: calc(var(--px) * 48);
   }
   .search__input::-webkit-search-cancel-button {
     appearance: none;

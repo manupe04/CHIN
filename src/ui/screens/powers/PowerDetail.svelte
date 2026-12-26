@@ -1,18 +1,22 @@
 <!--
   PowerDetail: the chalkboard of one power up. The icon, the name and whom it affects, then what it does, when to
   use it, how long it lasts and what stops it. All of it is on the board at once: where the board is wide the head
-  stands in its own column, and where it is short only the board scrolls.
+  stands in its own column, and where it is short (a phone: smaller icon and type) only the board scrolls, with an
+  arrow at its bottom edge while there is more.
 
   Props
     id   the power up.
 -->
 <script lang="ts">
+  import { MediaQuery } from 'svelte/reactivity';
   import { POWER_KIND, type PowerId } from '../../../engine/types';
   import { i18n } from '../../../lib/i18n.svelte';
   import PowerIcon from '../../PowerIcon.svelte';
+  import MoreBelow from './MoreBelow.svelte';
 
   let { id }: { id: PowerId } = $props();
 
+  const phone = new MediaQuery('(max-height: 560px)');
   const t = $derived(i18n.t);
   const sheet = $derived(t.catalog.sheets[id]);
   const kind = $derived(POWER_KIND[id]);
@@ -28,34 +32,37 @@
 
 <div class="power-box">
   <!-- svelte-ignore a11y_no_noninteractive_tabindex (the board scrolls when it is short: the keyboard must reach it) -->
-  <article class="power panel panel--chalk" aria-labelledby="power-name" tabindex="0" bind:this={board}>
-    <div class="power__sheet">
-      <header class="power__head">
-        <span class="power__icon"><PowerIcon {id} size="lg" /></span>
-        <div class="power__title">
-          <h2 class="power__name" id="power-name">{i18n.power(id).name}</h2>
-          <p class="power__kind power__kind--{kind}"><b>{t.kinds[kind]}.</b> {t.kindHelp[kind]}.</p>
-        </div>
-      </header>
+  <article class="power panel panel--chalk" aria-labelledby="power-name" tabindex="0" data-scroll bind:this={board}>
+    <div class="power__scroll">
+      <div class="power__sheet">
+        <header class="power__head">
+          <span class="power__icon"><PowerIcon {id} size={phone.current ? 'sm' : 'lg'} /></span>
+          <div class="power__title">
+            <h2 class="power__name" id="power-name">{i18n.power(id).name}</h2>
+            <p class="power__kind power__kind--{kind}"><b>{t.kinds[kind]}.</b> {t.kindHelp[kind]}.</p>
+          </div>
+        </header>
 
-      <div class="power__text">
-        <section>
-          <h3>{t.catalog.what}</h3>
-          <p>{sheet.what}</p>
-        </section>
-        <section>
-          <h3>{t.catalog.when}</h3>
-          <p>{sheet.when}</p>
-          <p><b>{t.catalog.lasts}:</b> {sheet.lasts}</p>
-        </section>
-        <section>
-          <h3>{t.catalog.blocks}</h3>
-          <p>{sheet.blocks}</p>
-          {#if sheet.notCovers}
-            <p><b>{t.catalog.notCovers}:</b> {sheet.notCovers}</p>
-          {/if}
-        </section>
+        <div class="power__text">
+          <section>
+            <h3>{t.catalog.what}</h3>
+            <p>{sheet.what}</p>
+          </section>
+          <section>
+            <h3>{t.catalog.when}</h3>
+            <p>{sheet.when}</p>
+            <p><b>{t.catalog.lasts}:</b> {sheet.lasts}</p>
+          </section>
+          <section>
+            <h3>{t.catalog.blocks}</h3>
+            <p>{sheet.blocks}</p>
+            {#if sheet.notCovers}
+              <p><b>{t.catalog.notCovers}:</b> {sheet.notCovers}</p>
+            {/if}
+          </section>
+        </div>
       </div>
+      <MoreBelow />
     </div>
   </article>
 </div>
@@ -79,22 +86,22 @@
     scrollbar-width: thin;
     scrollbar-color: var(--c-frame) var(--slate-900);
     padding: var(--s-12) var(--s-16);
-    /* A shadow at the bottom edge while there is more below: the cover scrolls with the text and hides it at the end. */
-    background:
-      linear-gradient(var(--slate-800), var(--slate-800)) bottom / 100% var(--s-32) no-repeat local,
-      linear-gradient(transparent, var(--ink-0)) bottom / 100% var(--s-24) no-repeat scroll,
-      var(--slate-800);
+    --more-bg: var(--slate-800);
+    --more-ink: var(--gold-500);
+    background: var(--slate-800);
   }
   .power:focus-visible {
     outline: var(--s-2) solid var(--c-focus);
     outline-offset: var(--s-4);
   }
   /* Centred while it fits; from the top once it has to scroll. */
+  .power__scroll {
+    margin-block: auto;
+  }
   .power__sheet {
     display: flex;
     flex-direction: column;
     gap: var(--s-12);
-    margin-block: auto;
   }
   .power__head {
     display: flex;
@@ -153,8 +160,33 @@
     color: var(--gold-500);
   }
 
-  /* A small phone: a step down in the text, so less of it hides below the edge. */
-  @media (max-width: 767px), (max-height: 560px) {
+  /* A phone: a step down in the text and a tighter head, so more of it shows above the edge. */
+  @media (max-height: 560px) {
+    .power {
+      padding: var(--s-6) var(--s-8) var(--s-8);
+    }
+    .power__sheet,
+    .power__text {
+      gap: var(--s-8);
+    }
+    .power__head {
+      gap: var(--s-8);
+    }
+    .power__icon {
+      padding: calc(var(--px) * 6) calc(var(--px) * 6) calc(var(--px) * 3) 0;
+    }
+    .power__name {
+      font-size: var(--fs-h2);
+      line-height: var(--lh-h2);
+    }
+    .power__kind {
+      margin-top: var(--s-2);
+      font-size: var(--fs-small);
+      line-height: 1.15;
+    }
+    h3 {
+      font-size: var(--fs-body);
+    }
     .power__text {
       font-size: var(--fs-small);
       line-height: var(--lh-small);
