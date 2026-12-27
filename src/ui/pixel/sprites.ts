@@ -1,11 +1,6 @@
-import { BACK_COLOURS, PALETTE, PIP_SUITS, paletteFor, type Palette } from './palette';
-import { INDEX_DIGITS } from './digits';
-import { SUITS } from './suits';
-import { FIGURES } from './figures';
-import { JESTER } from './comodin';
-import { frameGrid } from './frame';
-import { BACK_GRID, ORNAMENT } from './back';
-import { FIGURE_RANKS, type Grid } from './types';
+import { EXTRA_COLOURS, GRIDS } from './deck';
+import { PALETTE, type Palette } from './palette';
+import type { Grid } from './types';
 
 export type SpriteGroup = 'as' | 'palo' | 'figura' | 'comodin' | 'indice' | 'cara' | 'dorso';
 
@@ -19,25 +14,25 @@ export interface Sprite {
   palette: Palette;
 }
 
-const FIGURE_NAMES = { 10: 'Sota', 11: 'Caballo', 12: 'Rey' } as const;
+const FIGURE_NAMES: Record<string, string> = { 10: 'Sota', 11: 'Caballo', 12: 'Rey' };
 
-/** Todos los dibujos de las cartas, con la paleta que les toca. */
-export const SPRITES: Sprite[] = [
-  ...PIP_SUITS.flatMap((s): Sprite[] => [
-    { id: `px-${s}-ace`, name: `As de ${s}`, group: 'as', grid: SUITS[s].ace, palette: PALETTE },
-    ...Object.entries(SUITS[s].pips).map(([name, grid]): Sprite => ({ id: `px-${s}-pip-${name}`, name: `${s} (${name})`, group: 'palo', grid, palette: PALETTE })),
-  ]),
-  ...FIGURE_RANKS.flatMap((v) =>
-    PIP_SUITS.map((s): Sprite => ({ id: `px-fig-${v}-${s}`, name: `${FIGURE_NAMES[v]} de ${s}`, group: 'figura', grid: FIGURES[v][s], palette: PALETTE })),
-  ),
-  { id: 'px-comodin', name: 'Comodín', group: 'comodin', grid: JESTER, palette: PALETTE },
-  ...INDEX_DIGITS.map((g, d): Sprite => ({ id: `px-di-${d}`, name: `Número ${d}`, group: 'indice', grid: g, palette: PALETTE })),
-  ...([...PIP_SUITS, 'comodin'] as const).map(
-    (s): Sprite => ({ id: `px-frame-${s}`, name: `Cara de ${s}`, group: 'cara', grid: frameGrid(s), palette: PALETTE }),
-  ),
-  ...BACK_COLOURS.map((c): Sprite => ({ id: `px-back-${c}`, name: `Dorso ${c}`, group: 'dorso', grid: BACK_GRID, palette: paletteFor({ back: c }) })),
-  { id: 'px-ornament', name: 'Adorno del dorso', group: 'dorso', grid: ORNAMENT, palette: PALETTE },
-];
+/** Nombre y grupo de un dibujo, según su id. */
+function describe(id: string): Pick<Sprite, 'name' | 'group'> {
+  const [, kind, a, b] = id.split('-');
+  if (kind === 'fig') return { name: `${FIGURE_NAMES[a]} de ${b}`, group: 'figura' };
+  if (kind === 'di') return { name: `Número ${a}`, group: 'indice' };
+  if (kind === 'frame') return { name: `Cara de ${a}`, group: 'cara' };
+  if (kind === 'back') return { name: `Dorso ${a}`, group: 'dorso' };
+  if (kind === 'ornament') return { name: `Adorno del dorso ${a}`, group: 'dorso' };
+  if (kind === 'comodin') return { name: 'Comodín', group: 'comodin' };
+  if (a === 'ace') return { name: `As de ${kind}`, group: 'as' };
+  return { name: `${kind} (${b})`, group: 'palo' };
+}
+
+const palette: Palette = { ...PALETTE, ...EXTRA_COLOURS };
+
+/** Todos los dibujos de las cartas, con su paleta. */
+export const SPRITES: Sprite[] = Object.entries(GRIDS).map(([id, grid]) => ({ id, ...describe(id), grid, palette }));
 
 const byId = new Map(SPRITES.map((s) => [s.id, s]));
 

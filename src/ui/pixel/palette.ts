@@ -61,18 +61,16 @@ export const PALETTE: Palette = {
   v: '#b58be0',
   V: '#7648b0',
   u: '#45276e',
+  // Sombra de contacto en el piso.
+  z: '#b8a06f',
+  // Dorsos: brillo, base y sombra del rojo, del verde y del violeta.
+  r: '#c2414c',
+  R: '#8e2232',
+  q: '#5c1220',
+  d: '#3f9a5c',
+  D: '#22663d',
+  j: '#133f26',
+  p: '#8a5bc0',
+  P: '#5c3590',
+  x: '#391e5e',
 };
-
-/** Rampa de cada dorso: brillo, base y sombra (llaves r, R y q). */
-export const BACK_RAMPS: Record<BackColour, [string, string, string]> = {
-  rojo: ['#c2414c', '#8e2232', '#5c1220'],
-  verde: ['#3f9a5c', '#22663d', '#133f26'],
-  violeta: ['#8a5bc0', '#5c3590', '#391e5e'],
-};
-
-/** La paleta de un dibujo: la fija, más las llaves r, R y q cuando es un dorso. */
-export function paletteFor({ back }: { back?: BackColour } = {}): Palette {
-  if (!back) return PALETTE;
-  const [r, R, q] = BACK_RAMPS[back];
-  return { ...PALETTE, r, R, q };
-}

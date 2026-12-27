@@ -10,7 +10,8 @@
     "test": "vitest run",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "cartas": "node design/cartas-pixel/generar.mjs",
-    "powerups": "node design/pixel/tools/powerups.mjs"
+    "powerups": "node design/pixel/tools/powerups.mjs",
+    "cartas:importar": "node design/cartas-pixel/importar.mjs && node design/cartas-pixel/generar.mjs"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
