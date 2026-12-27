@@ -3,7 +3,6 @@ import type { PowerId } from '../engine/types';
 
 const es = {
   title: 'CHIN CHIN',
-  tagline: '¿Cerramos números, varón?',
   /* Shown instead of the game while the screen is upright (ui/Rotate.svelte). */
   rotate: {
     title: 'Girá la pantalla',
@@ -12,18 +11,14 @@ const es = {
   },
   play: 'Jugar',
   mainMenu: 'Menú principal',
+  menu: 'Menú',
   powerUps: 'Power ups',
   kindLabel: 'Tipo de power up',
   kinds: { ataque: 'Ataque', defensa: 'Defensa', ventaja: 'Ventaja' },
   kindHelp: { ataque: 'Perjudica al Rival', defensa: 'Te protege', ventaja: 'Te ayuda a vos' },
   /* Power up catalogue (ui/screens/Powers.svelte). */
   catalog: {
-    search: 'Buscar power ups',
-    placeholder: 'Nombre, tipo o efecto',
-    clear: 'Borrar búsqueda',
     list: 'Lista de power ups',
-    found: (n: number) => (n === 1 ? '1 power up' : `${n} power ups`),
-    none: (query: string) => `No hay power ups con “${query}”.`,
     sheet: (name: string) => `Ficha de ${name}`,
     what: 'Qué hace',
     when: 'Cuándo usarlo',
@@ -151,7 +146,6 @@ const es = {
   record: (w: number, l: number) => `${w} V / ${l} D`,
   prep: 'Preparación',
   vs: 'contra',
-  yourName: 'Tu nombre',
   guest: 'Parroquiano',
   optPowerUps: 'Power ups',
   on: 'Sí',
@@ -268,15 +262,7 @@ const es = {
     mozo: 'El Mozo',
     lessons: (total: number, basics: number, optional: number) =>
       `${total} lecciones: ${basics} básicas y ${optional} de power ups, opcional. Salís cuando quieras.`,
-    learnedTitle: 'Lo que aprendiste',
-    learned: [
-      'Tirar uno más o uno menos',
-      'El 12 y el 1 se tocan',
-      'El Comodín salta un número',
-      'Apilar dos cartas iguales',
-      'Reponer desde tu Mazo',
-      'Cantar ¡Chin! antes que tu Rival',
-    ],
+    yours: 'La mesa es tuya',
     optional: 'opcional',
     repeat: 'Repetir el tutorial',
     afterNav: 'Después del tutorial',
@@ -345,9 +331,6 @@ const es = {
     toughest: 'El más duro.',
     challengeWho: (name: string) => `Desafiar a ${name}`,
     settings: 'Ajustes de la Partida',
-    nameHint: (max: number) => `Como te llama el Rival. Hasta ${max} letras.`,
-    nameEmpty: 'Falta el nombre. Escribí al menos una letra.',
-    nameLong: (max: number, over: number) => `Nombre muy largo. Son ${max} letras como máximo: ${over === 1 ? 'sobra' : 'sobran'} ${over}.`,
     withPowerUps: 'Con power ups',
     classicMatch: 'Partida clásica',
     powerUpsOn: 'Cada uno recibe 3 power ups para usar en la mesa.',
@@ -407,7 +390,6 @@ type Dict = typeof es;
 
 const en: Dict = {
   title: 'CHIN CHIN',
-  tagline: 'Shall we settle up, pal?',
   rotate: {
     title: 'Turn your screen',
     text: 'CHIN CHIN is played in landscape.',
@@ -415,18 +397,14 @@ const en: Dict = {
   },
   play: 'Play',
   mainMenu: 'Main menu',
+  menu: 'Menu',
   powerUps: 'Power ups',
   kindLabel: 'Power up type',
   kinds: { ataque: 'Attack', defensa: 'Defence', ventaja: 'Boost' },
   kindHelp: { ataque: 'Hurts the rival', defensa: 'Protects you', ventaja: 'Helps you' },
   /* Power up catalogue (ui/screens/Powers.svelte). */
   catalog: {
-    search: 'Search power ups',
-    placeholder: 'Name, type or effect',
-    clear: 'Clear search',
     list: 'Power up list',
-    found: (n: number) => (n === 1 ? '1 power up' : `${n} power ups`),
-    none: (query: string) => `No power ups match “${query}”.`,
     sheet: (name: string) => `About ${name}`,
     what: 'What it does',
     when: 'When to use it',
@@ -554,7 +532,6 @@ const en: Dict = {
   record: (w, l) => `${w} W / ${l} L`,
   prep: 'Get ready',
   vs: 'versus',
-  yourName: 'Your name',
   guest: 'Regular',
   optPowerUps: 'Power ups',
   on: 'On',
@@ -668,15 +645,7 @@ const en: Dict = {
     mozo: 'The Mozo',
     lessons: (total, basics, optional) =>
       `${total} lessons: ${basics} basic ones and ${optional} optional on power ups. Leave whenever you like.`,
-    learnedTitle: 'What you learned',
-    learned: [
-      'Play one higher or one lower',
-      'The 12 and the 1 touch',
-      'The joker skips a number',
-      'Stack two equal cards',
-      'Refill from your deck',
-      'Call Chin! before your rival',
-    ],
+    yours: 'The table is yours',
     optional: 'optional',
     repeat: 'Repeat the tutorial',
     afterNav: 'After the tutorial',
@@ -743,9 +712,6 @@ const en: Dict = {
     toughest: 'The toughest.',
     challengeWho: (name) => `Challenge ${name}`,
     settings: 'Match settings',
-    nameHint: (max) => `What the Rival calls you. Up to ${max} letters.`,
-    nameEmpty: 'Enter at least one letter.',
-    nameLong: (max, over) => `Use ${max} letters at most. Remove ${over}.`,
     withPowerUps: 'With power ups',
     classicMatch: 'Classic match',
     powerUpsOn: 'Each player gets 3 power ups to use at the table.',

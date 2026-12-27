@@ -1,7 +1,6 @@
 {
   "es": {
     "intro": "Pasá, sentate. Soy el Mozo y vi mil Partidas: en un par de minutos te enseño a jugar CHIN CHIN.",
-    "outro": "Ya sabés jugar. Gana quien se queda sin cartas primero. La mesa es tuya, parroquiano.",
     "lessons": {
       "jugada": {
         "title": "La jugada",
@@ -56,7 +55,6 @@
   },
   "en": {
     "intro": "Come in, have a seat. I am the Mozo and I have seen a thousand matches: in a couple of minutes I will teach you to play CHIN CHIN.",
-    "outro": "Now you know how to play. Whoever runs out of cards first wins. The table is yours, regular.",
     "lessons": {
       "jugada": {
         "title": "The play",

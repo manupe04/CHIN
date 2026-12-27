@@ -1,8 +1,7 @@
 <!--
-  Tutorial welcome and end (S9): the Mozo offers the tutorial, and closes it with what was learned and what to do
-  next. He stands behind the counter (BarScene); his chalkboard and the choices hang right under him, or beside
-  him on a phone lying down, where the closing board gets the wider half and scrolls inside itself only if the
-  text cannot fit. The lessons themselves are played on the table (Play.svelte).
+  Tutorial welcome and end (S9). Both stand on the two halves of BarScene, the Mozo behind the counter on the left. The
+  welcome has his chalkboard and its choices on the right, under the title. The end is the same screen as Options: the
+  title over a MenuBoard with what to do next. The lessons themselves are played on the table (Play.svelte).
   Which lesson is running, and whether the tutorial has ended, is App.svelte's state and comes in as props.
 
   Props
@@ -18,9 +17,9 @@
   import { BASICS, tutorialText, type LessonId } from '../../game/tutorial';
   import { i18n } from '../../lib/i18n.svelte';
   import Btn from '../Btn.svelte';
-  import Icon from '../atoms/Icon.svelte';
   import Say from '../atoms/Say.svelte';
   import BarScene from '../scene/BarScene.svelte';
+  import MenuBoard from '../scene/MenuBoard.svelte';
   import Shell from '../scene/Shell.svelte';
   import { lessonCounts } from './learning/lessons';
 
@@ -51,53 +50,37 @@
   const onback = $derived(ended ? onhome : app.settings.tutorialSeen ? onskip : undefined);
 
   const heading = $derived(ended ? t.tutDone : app.settings.tutorialSeen ? t.tutorial : t.tutOffer);
-  /**
-   * The sign in two tones, bone then gold. The offer breaks after its second word ("¿Primera vez / en el
-   * bodegón?"); the closing sign has only its last word in gold ("¡Ya sabés / jugar!").
-   */
+  /** The sign of the offer in two tones, bone then gold. It breaks after its second word ("¿Primera vez / en el bodegón?"). */
   const tones = $derived.by(() => {
     const words = heading.split(' ');
-    const cut = ended ? words.length - 1 : 2;
-    return [words.slice(0, cut).join(' '), words.slice(cut).join(' ')].filter(Boolean);
+    return [words.slice(0, 2).join(' '), words.slice(2).join(' ')].filter(Boolean);
   });
 </script>
 
 <Shell label={heading} background="bar" {onback}>
-  <BarScene>
-    {#snippet head()}
-      <h1 class="sign tut__sign" class:tut__sign--end={ended} aria-label={heading}>
+  <BarScene split>
+    {#if ended}
+      <h1 class="sign">{heading}</h1>
+      <MenuBoard title={x.yours} label={x.afterNav}>
+        <Btn variant="primary" onclick={onplay}>{t.tutPlay}</Btn>
+        {#if !powersDone}
+          <Btn onclick={() => onlearn(['power'])}>{t.tutPowers}<span class="tag">{x.optional}</span></Btn>
+        {/if}
+        <Btn onclick={() => onlearn(BASICS)}>{x.repeat}</Btn>
+      </MenuBoard>
+    {:else}
+      <h1 class="sign tut__sign" aria-label={heading}>
         {#each tones as part, i (i)}{#if i > 0}{' '}{/if}<span aria-hidden="true">{part}</span>{/each}
       </h1>
-    {/snippet}
 
-    <Say who={x.mozo} tail="up" class="tut__say">
-      <div class="tut__text">
-        <p>{ended ? tx.outro : tx.intro}</p>
-        {#if ended}
-          <h2 class="tut__learnedtitle" id="tut-learned">{x.learnedTitle}</h2>
-          <ul class="tut__learned" aria-labelledby="tut-learned">
-            {#each x.learned as item (item)}
-              <li><Icon name="i-ok" />{item}</li>
-            {/each}
-          </ul>
-        {:else}
+      <Say who={x.mozo} tail class="tut__say">
+        <div class="tut__text">
+          <p>{tx.intro}</p>
           <p class="tut__note">{x.lessons(count.total, count.basics, count.optional)}</p>
-        {/if}
-      </div>
-    </Say>
-
-    {#if ended}
-      <nav class="tut__acts tut__acts--end" aria-label={x.afterNav}>
-        <Btn variant="primary" size="lg" block onclick={onplay}>{t.tutPlay}</Btn>
-        <div class="tut__row">
-          {#if !powersDone}
-            <Btn onclick={() => onlearn(['power'])}>{t.tutPowers}<span class="tag tut__opt">{x.optional}</span></Btn>
-          {/if}
-          <Btn onclick={() => onlearn(BASICS)}>{x.repeat}</Btn>
         </div>
-      </nav>
-    {:else}
-      <nav class="tut__acts tut__row" aria-label={t.tutorial}>
+      </Say>
+
+      <nav class="tut__acts" aria-label={t.tutorial}>
         <div class="tut__main"><Btn variant="primary" size="lg" block onclick={() => onlearn(BASICS)}>{t.tutStart}</Btn></div>
         {#if !app.settings.tutorialSeen}
           <Btn size="lg" onclick={onskip}>{t.tutLater}</Btn>
@@ -120,26 +103,14 @@
   .tut__sign span + span {
     color: var(--gold-500);
   }
-  .tut__sign--end span {
-    display: inline;
-  }
-  /* The offer's sign takes the size of Options' title, on the same scene. */
-  @media (min-height: 700px) {
-    .tut__sign:not(.tut__sign--end) {
-      font-size: var(--fs-display);
-      line-height: var(--lh-display);
-    }
-  }
-  @media (min-width: 1000px) and (min-height: 640px) {
-    .tut__sign:not(.tut__sign--end) {
-      font-size: var(--fs-title);
-      line-height: var(--lh-title);
-    }
-  }
-
-  /* Under the Mozo, the tail pointing up at him. */
+  /* Beside the Mozo, the tail pointing at him. */
   :global(.tut__say) {
     width: 100%;
+    max-width: 38rem;
+  }
+  /* clear of the name tag */
+  :global(.say.tut__say) {
+    padding: var(--s-16) var(--s-16) var(--s-12);
   }
   :global(.tut__say) p {
     margin: 0;
@@ -151,43 +122,38 @@
     line-height: var(--lh-small);
     color: var(--chalk-dim) !important;
   }
-  .tut__learnedtitle {
-    margin: var(--s-12) 0 var(--s-4);
-    font: 400 var(--fs-h2) / var(--lh-h2) var(--font-display);
-    color: var(--gold-500);
+  /* The offer has little to say and room to say it. */
+  @media (min-height: 380px) {
+    :global(.tut__say) .tut__text > p {
+      font-size: var(--fs-lead);
+      line-height: 1.3;
+    }
+    :global(.tut__say) .tut__text > .tut__note {
+      font-size: var(--fs-body);
+    }
   }
-  .tut__learned {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-    gap: var(--s-4) var(--s-12);
-    font-size: var(--fs-small);
-    line-height: var(--lh-small);
+  @media (min-width: 1000px) and (min-height: 640px) {
+    :global(.say.tut__say) {
+      padding: var(--s-24) var(--s-24) var(--s-16);
+    }
+    :global(.tut__say) .tut__text > p {
+      font-size: 1.75rem;
+    }
+    :global(.tut__say) .tut__text > .tut__note {
+      font-size: 1.375rem;
+    }
   }
-  .tut__learned li {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--s-8);
-    margin: 0;
-  }
-  .tut__learned :global(svg) {
-    flex: none;
-    color: var(--gold-500);
-    margin-top: var(--s-4);
-  }
-
   .tut__acts {
-    display: grid;
+    display: flex;
     gap: var(--s-12);
     width: 100%;
+    max-width: 38rem;
   }
-  .tut__row {
-    display: flex;
-    gap: var(--s-12);
+  .tut__acts > :global(.btn),
+  .tut__main {
+    flex: 1 1 0;
+    min-width: 0;
   }
-  .tut__row > :global(.btn),
   .tut__main {
     flex: 1 1 0;
     min-width: 0;
@@ -198,28 +164,10 @@
   .tut__acts :global(.btn) {
     padding-inline: var(--s-12);
   }
-  @media (min-width: 1100px) and (min-height: 640px) {
-    .tut__acts--end {
-      padding-block: var(--s-8);
-    }
-  }
-  /* On a tablet or a short window the small pieces come off the wall, so the closing screen fits. */
-  @media (min-height: 561px) and (max-height: 1000px) {
-    :global(.bar:has(.tut__sign--end)) :global(.bar__extras) {
-      display: none;
-    }
-  }
   /* A phone lying down: the choices stay whole and the board gives way. */
   @media (max-height: 560px) {
     .tut__sign {
       margin: 0;
-    }
-    :global(.bar:has(.tut__sign--end)) {
-      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    }
-    .tut__sign--end {
-      font-size: var(--fs-h1);
-      line-height: var(--lh-h1);
     }
     :global(.tut__say) {
       display: flex;
@@ -239,72 +187,21 @@
       gap: var(--s-8);
       max-width: 30rem;
     }
-    .tut__row {
-      gap: var(--s-8);
-    }
     .tut__acts :global(.btn) {
       padding-inline: var(--s-8);
-    }
-    .tut__learnedtitle {
-      margin: var(--s-4) 0 var(--s-2);
-      font-size: var(--fs-body);
-    }
-    .tut__learned {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: var(--s-2) var(--s-8);
-      line-height: 1.1;
-    }
-    .tut__learned li {
-      gap: var(--s-4);
-    }
-    .tut__learned :global(svg) {
-      margin-top: 0;
-    }
-    /* "optional" stays beside the name: the button that carries it takes the width it needs */
-    .tut__row > :global(.btn:has(.tut__opt)) {
-      flex: 1 0 auto;
-      white-space: nowrap;
-    }
-    :global(.say:has(.tut__learned)) .tut__text > p:first-child {
-      font-size: var(--fs-small);
-      line-height: 1.15;
-    }
-  }
-  /* The smallest phones: the three closing choices share one row, so the board keeps its height. */
-  @media (max-height: 360px), (max-width: 700px) and (max-height: 400px) {
-    .tut__acts--end {
-      display: flex;
-    }
-    .tut__acts--end .tut__row {
-      display: contents;
-    }
-    .tut__acts--end > :global(.btn) {
-      flex: 1.2 1 0;
-      width: auto;
-      min-width: 0;
-      font-size: var(--fs-h2);
-    }
-    .tut__acts--end .tut__row > :global(.btn:has(.tut__opt)) {
-      flex: 1 1 0;
-      flex-direction: column;
-      gap: 0;
     }
   }
   /* The smallest phones: the Mozo's lines go down a step. */
   @media (max-height: 360px) {
+    .tut__sign span {
+      display: inline;
+    }
+    :global(.say.tut__say) {
+      padding: var(--s-12) var(--s-12) var(--s-8);
+    }
     .tut__text > p {
       font-size: var(--fs-small);
       line-height: 1.2;
-    }
-  }
-  /* A narrow half: the long closing sign does not fit beside the back button, so it goes under it. */
-  @media (max-height: 560px) {
-    @container (max-width: 319px) {
-      :global(.shell--back .bar .bar__head) .tut__sign.tut__sign--end {
-        margin: var(--h-ctl) var(--s-4) 0;
-        font-size: var(--fs-h2);
-        line-height: var(--lh-h2);
-      }
     }
   }
 </style>

@@ -39,10 +39,15 @@ The page never scrolls; the shell body does, and the `foot` snippet stays put.
 **BackButton** (`src/ui/atoms/BackButton.svelte`): always top-left, always "Volver" / "Back". Screens do not draw
 their own. Home and the first-run welcome have none. On a `bar` screen it lies on the wall, which reaches the top edge.
 
-**BarScene** (`src/ui/scene/BarScene.svelte`): the bodegón, made of separate pieces that reflow: wall (pennants, lamp,
-menu chalkboard, clock, flag, frames, title), Mozo and bottles, counter. A narrow screen shows fewer pieces, never
-smaller ones. It appears only on the welcome (the tutorial offer and its closing screen), Home and Options, inside
-`<Shell background="bar">`. Every other screen uses the plain background; the table draws its own surface.
+**BarScene** (`src/ui/scene/BarScene.svelte`): the bodegón seen from the customers' side: wall, Mozo, counter and red
+stools. It has two arrangements at one scale: three columns (Home) and two halves (`split`: Options and the tutorial).
+The Mozo has one size and height on all of them. It never scrolls. It appears only on those screens, inside `<Shell background="bar">`. Every other screen uses the
+plain background; the table draws its own surface.
+
+**MenuBoard** (`src/ui/scene/MenuBoard.svelte`): the framed chalkboard with a title and buttons. It is the menu of Home,
+of Options and of the end of the tutorial.
+
+**Garland** (`src/ui/scene/Garland.svelte`): pennants on a cord that sags between two nails.
 
 ## Art size
 
@@ -92,11 +97,13 @@ Component classes (`.sign`, `.panel`, `.panel--chalk`, `.seg`, `.input`, `.tag`,
 | Wall pieces | `design/pixel/sources/wall/` | `src/assets/pixel/scenery/wall/` |
 | CHIN button, toast and spilled glass of a wrong Chin | `design/pixel/sources/table/` | `src/assets/pixel/scenery/table/` |
 | Cards, suits, figures, card back | code in `src/ui/pixel/` | the same code |
-| Avatars, power up icons, bottles, props, lamp | the SVG itself, edited by hand | `src/assets/pixel/` |
+| Stool (48 x 60), Mozo of the bar (96 x 136) | `design/pixel/sources/bar/` | `src/assets/pixel/scenery/` |
+| Bottles (58 tall, 20 to 26 wide) | `design/pixel/sources/bottles/` | `src/assets/pixel/scenery/bottles/` |
+| Avatars, power up icons, props, lamp | the SVG itself, edited by hand | `src/assets/pixel/` |
 
-Wall pieces, native size: `frame-diez`, `frame-copa`, `frame-obelisco` 56 x 72; `frame-fileteado` 88 x 56;
-`pennant-1` to `pennant-4` 32 x 48; `menu-board` 64 x 80; `flag` 48 x 32; `clock` 28 x 28. A missing file renders
-nothing.
+Wall pieces, native size: `frame-diez` 56 x 72; `pennant-1` to `pennant-4` and `pennant-argentina`
+32 x 48; `board-frame` 24 x 24, stretched in slices of 8. Not in the game now, only their `.pxo`: `frame-obelisco`, `frame-copa`,
+`frame-fileteado`, `menu-board`, `flag`, `clock`.
 
 Frames and pennants show no recognisable face, real crest or name.
 
@@ -111,5 +118,5 @@ For new or retouched art. Art that is not being touched stays as it is.
 
 ## Open for the owner
 
-- The drink names on the bottles (Fernet Bronca, Cerveza Chamuyo, Birra Mufa, Malbec Don Fulano, Vermut Palermo,
-  Sifón Chispa) are parodies. Legal review is the owner's call.
+- The bottles follow the shape and colours of real drinks, but their labels only say what the drink is (FERNET, ROSSO,
+  BITTER, SODA), with no brand name or logo. Legal review is the owner's call.

@@ -29,13 +29,11 @@ describe('bodegón vocabulary', () => {
     for (const s of all('en')) expect(s).not.toMatch(/hotel|concierge|guest|croupier|lobby|express service|\bfog\b/i);
   });
 
-  it('the game is CHIN CHIN, with its tagline', () => {
+  it('the game is CHIN CHIN in both languages', () => {
     i18n.lang = 'es';
     expect(i18n.t.title).toBe('CHIN CHIN');
-    expect(i18n.t.tagline).toBe('¿Cerramos números, varón?');
     i18n.lang = 'en';
     expect(i18n.t.title).toBe('CHIN CHIN');
-    expect(i18n.t.tagline).not.toBe('');
   });
 
   it('the nameless player is the Parroquiano and the tutorial is offered at the bodegón', () => {
