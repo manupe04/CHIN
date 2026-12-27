@@ -146,6 +146,7 @@ const es = {
         'Cuando los dos montones muestran el mismo valor, cantá ¡Chin! El primero en cantar gana y el rival se lleva los dos montones a su mazo.',
         'Solo vale si entre los dos montones hay al menos 4 cartas: con las dos cartas recién volteadas todavía no se canta.',
         'Si cantás cuando no coinciden o todavía no vale, es Chin mal cantado y los montones te los llevás vos.',
+        'Quien recibe un montón, por un Chin o una Estocada, repone solo todos los huecos de su mano, en cualquier modo de reposición.',
       ],
     ],
     [
@@ -307,6 +308,7 @@ const en: Dict = {
         'When both piles show the same value, call Chin! The first to call wins and the rival takes both piles into their deck.',
         'It only counts when the two piles hold at least 4 cards between them: you cannot call on the two freshly flipped cards.',
         'If you call when they do not match or it does not count yet, it is a wrong call and you take the piles yourself.',
+        'Whoever receives a pile, from a Chin or a Lunge, has every gap in their hand refilled automatically, in either refill mode.',
       ],
     ],
     ['Power ups', [

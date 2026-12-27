@@ -199,5 +199,41 @@
     },
     "commands": [{ "t": 100, "type": "power", "p": 0, "index": 0 }],
     "expect": { "events": ["reject:no-power"] }
+  },
+  {
+    "name": "estocada: en reposición automática se llenan todos los huecos de quien recibe el montón",
+    "options": { "powerUps": true, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["2o", "2c", "2e", "2b"], "deck": ["3o"], "powers": ["estocada"] },
+        { "hand": [null, null, "4e", null], "deck": [] }
+      ],
+      "piles": [["9c", "8c"], ["6e", "7e", "8e", "10e", "9e"]]
+    },
+    "commands": [{ "t": 10, "type": "power", "p": 0, "index": 0 }],
+    "expect": {
+      "events": ["power", "take", "draw", "draw", "draw"],
+      "stacks": [[1, 1, 1, 1], [1, 1, 1, 1]],
+      "deckSizes": [1, 1],
+      "pileSizes": [2, 1]
+    }
+  },
+  {
+    "name": "estocada: en reposición manual se llenan todos los huecos de quien recibe el montón",
+    "options": { "powerUps": true, "refill": "manual" },
+    "setup": {
+      "players": [
+        { "hand": ["2o", "2c", "2e", "2b"], "deck": ["3o"], "powers": ["estocada"] },
+        { "hand": [null, null, "4e", null], "deck": [] }
+      ],
+      "piles": [["9c", "8c"], ["6e", "7e", "8e", "10e", "9e"]]
+    },
+    "commands": [{ "t": 10, "type": "power", "p": 0, "index": 0 }],
+    "expect": {
+      "events": ["power", "take", "draw", "draw", "draw"],
+      "stacks": [[1, 1, 1, 1], [1, 1, 1, 1]],
+      "deckSizes": [1, 1],
+      "pileSizes": [2, 1]
+    }
   }
 ]
