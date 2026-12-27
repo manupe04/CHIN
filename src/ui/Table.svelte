@@ -32,6 +32,7 @@
   import Btn from './Btn.svelte';
   import Card from './Card.svelte';
   import PowerIcon from './PowerIcon.svelte';
+  import { preloadArt, reducedMotion as still } from './powerStrip';
   import Icon from './atoms/Icon.svelte';
   import Portrait from './atoms/Portrait.svelte';
   import chopp from '../assets/pixel/scenery/props/chopp.svg';
@@ -60,8 +61,7 @@
 
   const extra = $derived(t.table);
 
-  /** With "reduce motion" nothing travels: cards and banners are simply there. */
-  const still = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /** With "reduce motion" (`still`) nothing travels: cards and banners are simply there. */
   const NONE: TransitionConfig = { duration: 0 };
 
   const deckOf = (who: 0 | 1) => document.querySelector(who === 0 ? '.mydeck' : '.foedeck');
@@ -91,7 +91,12 @@
   function leave(node: Element): TransitionConfig {
     // An Estocada that just landed: the cards of the Montón fly to the Mazo of whoever gets them.
     const n = session.notice;
-    if (n && n.n !== seen && n.power === 'estocada' && !n.blocked) taker = n.who === 0 ? 1 : 0;
+    let delay = 0;
+    if (n && n.n !== seen && n.power === 'estocada' && !n.blocked) {
+      taker = n.who === 0 ? 1 : 0;
+      // They stay until the sword reaches them.
+      delay = powerFx({ power: n.power, who: n.who, blocked: false, piles: sizes, mirage: null })?.strike ?? 0;
+    }
     const deck = taker === null ? null : deckOf(taker);
     const gone = swept;
     setTimeout(() => {
@@ -105,7 +110,7 @@
     }
     if (!deck) return NONE;
     const { dx, dy, scale } = offset(deck, node);
-    return fly(dx, dy, { scale, duration: 280, arc: false });
+    return fly(dx, dy, { scale, delay, duration: 280, arc: false });
   }
   /** A power up pop-up comes in from its side of the table and leaves the same way, in held frames. */
   function popup(node: Element, { side }: { side: 'left' | 'right' }): TransitionConfig {
@@ -126,7 +131,7 @@
   let toast = $state<typeof session.notice>(null);
   let root = $state<HTMLElement>();
   /** The effect of the power up just used, and the Escudo del Mozo stopping a Chin (table/PowerFx.svelte). */
-  type Shown = { n: number; fx: Fx; from: Point | null; at: Point & { w: number; h: number }; marks: Point[] };
+  type Shown = { n: number; fx: Fx; from: Point | null; at: Point & { w: number; h: number } };
   type Point = { x: number; y: number };
   let shot = $state<Shown | null>(null);
   let guard = $state<Shown | null>(null);
@@ -152,16 +157,11 @@
             : '.center',
     );
     if (!target) return null;
-    const marks =
-      fx.kind === 'ojo'
-        ? [...root.querySelectorAll('.pile')]
-        : fx.kind === 'servicio'
-          ? [...root.querySelectorAll(`${handOf(fx.who === 0 ? 'near' : 'far')} .slot`)]
-          : [];
     const origin = from ? find(from) : null;
-    return { n, fx, from: origin && place(origin, root), at: place(target, root), marks: marks.map((el) => place(el, root!)) };
+    return { n, fx, from: origin && place(origin, root), at: place(target, root) };
   }
 
+  $effect(preloadArt);
   $effect(() => {
     const r = session.rejected;
     if (!r) return;
@@ -193,7 +193,6 @@
     shot = next;
     const ids = [
       setTimeout(() => (toast = null), 3000),
-      setTimeout(() => (shot = null), next?.fx.ms ?? 0),
       setTimeout(() => (mixed = null), 900),
     ];
     return () => ids.forEach(clearTimeout);
@@ -214,9 +213,6 @@
       return fx && stage(1, fx, null);
     });
     guard = next;
-    if (!next) return;
-    const id = setTimeout(() => (guard = null), next.fx.delay + next.fx.ms);
-    return () => clearTimeout(id);
   });
   $effect(() => {
     const r = session.regain;
@@ -257,6 +253,8 @@
       take: call.shielded ? t.shieldSaved(nameOf(call.taker)) : t.takesPiles(nameOf(call.taker)),
     },
   );
+  /** My power up that this Chin gives back: it stays spent behind the veil and returns when the table is cleared. */
+  const returning = $derived(call && session.regain?.who === 0 ? session.regain.index : null);
   const recovered = $derived.by(() => {
     const r = session.regain;
     if (!call || !r) return null;
@@ -523,6 +521,7 @@
       <div class="tb-zone center" class:glow class:haze style={box(centre)}>
         {#each [0, 1] as const as i (i)}
           {@const p = lay.piles[i]}
+          {@const strike = shot?.fx.at.zone === 'pile' && shot.fx.at.pile === i ? shot.fx.strike : null}
           {@const to = scene?.to === 'near' ? lay.myDeck : scene?.to === 'far' ? lay.foeDeck : null}
           <button
             class="pile tb-pile"
@@ -530,8 +529,9 @@
             class:sweep--out={!!scene && !to}
             class:over={over === i}
             class:armed={selected !== null || (drag?.moved && !drag.done)}
+            class:struck={strike !== null}
             data-pile={i}
-            style="{box(p, centre)};--sweep:{CHIN_BEATS.sweep}ms;--sweep-ms:{CHIN_BEATS.sweepMs}ms{to
+            style="{box(p, centre)};--strike:{strike ?? 0}ms;--sweep:{CHIN_BEATS.sweep}ms;--sweep-ms:{CHIN_BEATS.sweepMs}ms{to
               ? `;--tx:${to.x + to.w / 2 - p.x - p.w / 2}px;--ty:${to.y + to.h / 2 - p.y - p.h / 2}px;--ts:${to.w / p.w}`
               : ''}"
             onclick={() => tapPile(i)}
@@ -593,6 +593,7 @@
           style="{box(lay.rail)};--px:{art * lay.power.zoom}px;grid-template-columns:repeat({lay.power.cols},auto)"
         >
           {#each me.powers as pw, index (index)}
+            {@const out = pw.used || returning === index}
             <div class="tb-pw">
               <button
                 class="power"
@@ -605,10 +606,10 @@
                 aria-keyshortcuts={keyLabel(POWER_KEYS[index])}
                 onclick={() => session.send({ type: 'power', index })}
               >
-                <PowerIcon id={pw.id} size="sm" status={pw.used ? 'spent' : fresh === index ? 'recovered' : 'ready'} />
+                <PowerIcon id={pw.id} size="sm" status={out ? 'spent' : fresh === index ? 'recovered' : 'ready'} />
               </button>
               <kbd class="tb-cap tb-cap--pw" aria-hidden="true">{keyLabel(POWER_KEYS[index])}</kbd>
-              <span class="tb-st" aria-hidden="true">{pw.used ? extra.spent : extra.ready}</span>
+              <span class="tb-st" aria-hidden="true">{out ? extra.spent : extra.ready}</span>
             </div>
           {/each}
         </div>
@@ -743,11 +744,11 @@
 
   {#if shot}
     {#key shot.n}
-      <PowerFx fx={shot.fx} from={shot.from} at={shot.at} marks={shot.marks} k={art * 2} />
+      <PowerFx fx={shot.fx} from={shot.from} at={shot.at} paused={session.paused} ondone={() => (shot = null)} />
     {/key}
   {/if}
   {#if guard}
-    <PowerFx fx={guard.fx} from={null} at={guard.at} k={art * 2} />
+    <PowerFx fx={guard.fx} from={null} at={guard.at} paused={session.paused} ondone={() => (guard = null)} />
   {/if}
 
   {#if session.paused}
@@ -1425,10 +1426,26 @@
         opacity: 0;
       }
     }
+    /* The sword of an Estocada lands: the cards jump, by less than the touch margin around them. */
+    .tb-pile.struck .face {
+      animation: tb-struck 160ms steps(1, end) var(--strike);
+    }
+    @keyframes tb-struck {
+      0% {
+        translate: 0 calc(var(--art) * -3px);
+      }
+      50% {
+        translate: 0 calc(var(--art) * 1px);
+      }
+      75% {
+        translate: 0 0;
+      }
+    }
     /* A pause holds the Chin where it is, like the clock of the engine. */
     .tb.is-paused :global(.ct *),
     .tb.is-paused :global(.pfx *),
     .tb.is-paused :global(.ct *::after),
+    .tb.is-paused .tb-pile.struck .face,
     .tb.is-paused .tb-pile.sweep {
       animation-play-state: paused;
     }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_POWERS, POWER_KIND, POWER_KINDS } from '../engine/types';
-import { ICONS, KIND_BADGES, KIND_COLORS, RECOVER_MARK, STAGE_MD } from '../ui/icons';
+import { KIND_BADGES, RECOVER_MARK } from '../ui/icons';
+import { clip } from '../ui/powerStrip';
 import { i18n } from './i18n.svelte';
 
 const text = (id: (typeof ALL_POWERS)[number]) => i18n.power(id);
@@ -22,20 +23,25 @@ describe('catálogo de power ups', () => {
     for (const old of ['croupier', 'express', 'conserje', 'lobby']) expect(naming(old), old).toEqual([]);
   });
 
-  it('every power up has a pixel icon made of flat pixel runs, and every kind a badge and a colour', () => {
+  it('every power up has its icon in every state and its effect, and every kind a frame and a badge', () => {
     for (const id of ALL_POWERS) {
-      expect(ICONS[id].length, id).toBeGreaterThan(0);
-      for (const layer of ICONS[id]) {
-        expect(layer.fill, id).toMatch(/^#[0-9a-f]{6}$/);
-        expect(layer.d, id).toMatch(/^(M\d+ \d+h\d+v1h-\d+z)+$/);
+      for (const tag of ['ready', 'pick', 'spent', 'back']) {
+        const { strip, ms } = clip(id, tag);
+        expect([strip.w, strip.h], `${id} ${tag}`).toEqual([32, 32]);
+        expect(ms.length, `${id} ${tag}`).toBeGreaterThan(0);
       }
+      expect(clip(`${id}-fx`, 'use').ms.length, id).toBeGreaterThan(0);
     }
-    for (const kind of POWER_KINDS) {
-      expect(KIND_BADGES[kind].length, kind).toBeGreaterThan(0);
-      expect(KIND_COLORS[kind], kind).toMatch(/^#[0-9a-f]{6}$/);
-    }
-    expect(new Set(Object.values(KIND_COLORS)).size).toBe(POWER_KINDS.length);
-    expect(RECOVER_MARK.length).toBeGreaterThan(0);
-    expect(STAGE_MD.length).toBeGreaterThan(0);
+    const flat = (layers: { fill: string; d: string }[], what: string) => {
+      expect(layers.length, what).toBeGreaterThan(0);
+      for (const layer of layers) {
+        expect(layer.fill, what).toMatch(/^#[0-9a-f]{6}$/);
+        expect(layer.d, what).toMatch(/^(M\d+ \d+h\d+v1h-\d+z)+$/);
+      }
+    };
+    for (const kind of POWER_KINDS) flat(KIND_BADGES[kind], kind);
+    flat(RECOVER_MARK, 'recovered');
+    const frames = [...POWER_KINDS, 'spent'].map((kind) => clip('frame', kind).first);
+    expect(new Set(frames).size).toBe(POWER_KINDS.length + 1);
   });
 });

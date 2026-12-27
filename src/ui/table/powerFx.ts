@@ -1,8 +1,10 @@
 /**
  * Which effect a power up plays on the table, where it lands and for how long. Visual only: the engine has already
- * done what the power up does by the time one of these starts. The drawing is table/PowerFx.svelte.
+ * done what the power up does by the time one of these starts. The drawing is table/PowerFx.svelte,
+ * and both it and its timing come from Pixelorama (powerStrip.ts).
  */
 import { TIMING, type PlayerIndex, type PowerId } from '../../engine/types';
+import { clip, frameStart, type Clip } from '../powerStrip';
 import { CHIN_BEATS, type Side } from './chin';
 
 /** What is played: one effect per power up, and the Escudo del Mozo stopping something. */
@@ -24,22 +26,36 @@ export interface PowerFx {
   ms: number;
   /** How long it waits before starting. */
   delay: number;
+  /** How long the icon takes to cross; 0 when the effect simply turns up. */
+  trip: number;
+  /** Drawn upside down, because it comes from the other side of the table. */
+  turn: boolean;
+  /** When the Montón it lands on takes the hit, from the start; null when nothing is hit. */
+  strike: number | null;
 }
 
 /** The icon crosses from who used it to where it lands before the effect plays. */
 export const FX_TRAVEL_MS = 200;
 
-const FX_MS: Record<FxKind, number> = {
-  estocada: 700,
-  escudo: 700,
-  ojo: 800,
-  cerrojo: 900,
-  servicio: 800,
-  niebla: 900,
-  espejismo: 800,
-  barajar: 700,
-  guard: 800,
-};
+/** The frames of an effect. */
+export const fxClip = (kind: FxKind): Clip => (kind === 'guard' ? clip('escudo-fx', 'block') : clip(`${kind}-fx`, 'use'));
+
+/** The frame of the Estocada where the sword touches the Montón. */
+const CONTACT = 2;
+
+type Size = { w: number; h: number };
+
+/**
+ * How many times its own size an effect is drawn, always a whole number, from the measured box it lands on. A
+ * square one is about as large as a card, the height of any target, and no larger in the centre, where the Chin
+ * button has to show around it; one as wide as the Mano spreads over its four cards, short of twice their height, so
+ * that it stays off the row next to them.
+ */
+export function fxScale(frame: Size, target: Size, zone?: FxSpot['zone']): number {
+  const tall = target.h / frame.h;
+  if (frame.w > frame.h) return Math.max(1, Math.round(Math.min(target.w / frame.w, 1.5 * tall)));
+  return Math.max(1, zone === 'centre' ? Math.round(tall) : Math.ceil(tall - 0.2));
+}
 
 export interface FxInput {
   power: PowerId;
@@ -58,7 +74,17 @@ const side = (who: PlayerIndex): Side => (who === 0 ? 'near' : 'far');
 const otherSide = (who: PlayerIndex): Side => (who === 0 ? 'far' : 'near');
 
 export function powerFx({ power, who, blocked, piles, mirage }: FxInput): PowerFx | null {
-  const fx = (kind: FxKind, at: FxSpot): PowerFx => ({ kind, who, at, ms: FX_MS[kind], delay: 0 });
+  const fx = (kind: FxKind, at: FxSpot): PowerFx => ({
+    kind,
+    who,
+    at,
+    ms: FX_TRAVEL_MS + fxClip(kind).total,
+    delay: 0,
+    trip: FX_TRAVEL_MS,
+    // Only the sword has a way to point; anything else upside down is no longer what it is.
+    turn: kind === 'estocada' && who === 1,
+    strike: kind === 'estocada' ? FX_TRAVEL_MS + frameStart(fxClip(kind), CONTACT) : null,
+  });
   const victimHand: FxSpot = { zone: 'hand', side: otherSide(who) };
   if (blocked) return fx('guard', victimHand);
   switch (power) {
@@ -81,12 +107,15 @@ export function powerFx({ power, who, blocked, piles, mirage }: FxInput): PowerF
 /** A Chin stopped by the Escudo del Mozo: it flashes on the side it saved, when the Montones would have moved. */
 export function chinGuard({ shielded, taker }: { shielded: boolean; taker: PlayerIndex }): PowerFx | null {
   if (!shielded) return null;
-  const delay = CHIN_BEATS.sweep;
+  const { total } = fxClip('guard');
   return {
     kind: 'guard',
     who: taker === 0 ? 1 : 0,
     at: { zone: 'hand', side: side(taker) },
-    ms: Math.min(FX_MS.guard, TIMING.chinPause - delay),
-    delay,
+    ms: total,
+    delay: Math.min(CHIN_BEATS.sweep, TIMING.chinPause - total),
+    trip: 0,
+    turn: false,
+    strike: null,
   };
 }

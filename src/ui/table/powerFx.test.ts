@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_POWERS } from '../../engine/types';
-import { chinGuard, FX_TRAVEL_MS, powerFx, struckPile, type FxInput } from './powerFx';
+import { clip, frameStart } from '../powerStrip';
+import { CHIN_BEATS } from './chin';
+import { chinGuard, FX_TRAVEL_MS, fxClip, fxScale, powerFx, struckPile, type FxInput } from './powerFx';
 
 const use = (power: FxInput['power'], who: 0 | 1, over: Partial<FxInput> = {}): FxInput => ({
   power,
@@ -66,10 +68,76 @@ describe('powerFx', () => {
   });
 });
 
+describe('what an effect plays', () => {
+  it('lasts the trip and what its strip lasts in Pixelorama', () => {
+    for (const power of ALL_POWERS) {
+      const fx = powerFx(use(power, 0, { mirage: 0 }))!;
+      expect(fx.trip, power).toBe(FX_TRAVEL_MS);
+      expect(fx.ms, power).toBe(FX_TRAVEL_MS + clip(`${power}-fx`, 'use').total);
+    }
+  });
+
+  it('plays the block of the Escudo when it stops something', () => {
+    expect(fxClip('guard')).toEqual(clip('escudo-fx', 'block'));
+    expect(powerFx(use('estocada', 0, { blocked: true }))!.ms).toBe(FX_TRAVEL_MS + clip('escudo-fx', 'block').total);
+  });
+
+  it('turns only the Estocada, and only when the Rival uses it', () => {
+    for (const power of ALL_POWERS) {
+      expect(powerFx(use(power, 0, { mirage: 0 }))!.turn, power).toBe(false);
+      if (power !== 'espejismo') expect(powerFx(use(power, 1))!.turn, power).toBe(power === 'estocada');
+    }
+    expect(powerFx(use('estocada', 1, { blocked: true }))!.turn).toBe(false);
+  });
+
+  it('makes the Montón jump when the sword touches it, and nothing else', () => {
+    expect(powerFx(use('estocada', 0))!.strike).toBe(FX_TRAVEL_MS + frameStart(clip('estocada-fx', 'use'), 2));
+    expect(powerFx(use('estocada', 0, { blocked: true }))!.strike).toBeNull();
+    expect(powerFx(use('cerrojo', 0))!.strike).toBeNull();
+  });
+});
+
+describe('fxScale', () => {
+  const one = { w: 64, h: 64 };
+  const wide = { w: 96, h: 64 };
+  /** What the table measures at 844 x 390 and at 1180 x 750. */
+  it('is about a card for a square effect, on a Montón or over a whole Mano', () => {
+    expect(fxScale(one, { w: 110, h: 112 })).toBe(2);
+    expect(fxScale(one, { w: 394, h: 112 })).toBe(2);
+    expect(fxScale(one, { w: 204, h: 220 })).toBe(4);
+    expect(fxScale(one, { w: 543, h: 158 })).toBe(3);
+  });
+
+  it('is smaller over the Chin button, which has to show around it', () => {
+    expect(fxScale(one, { w: 384, h: 112 }, 'centre')).toBe(2);
+    expect(fxScale(one, { w: 612, h: 220 }, 'centre')).toBe(3);
+  });
+
+  it('spreads a wide one over the Mano without running far over its height', () => {
+    for (const [w, h, k] of [[394, 112, 3], [284, 81, 2], [754, 220, 5], [543, 158, 4]]) {
+      expect(fxScale(wide, { w, h })).toBe(k);
+      expect(k * wide.h).toBeLessThan(2 * h);
+    }
+  });
+
+  it('is always a whole number, never under one', () => {
+    for (let w = 20; w < 260; w += 7) {
+      const k = fxScale(one, { w, h: w * 1.2 });
+      expect(Number.isInteger(k) && k >= 1, String(w)).toBe(true);
+    }
+  });
+});
+
 describe('chinGuard', () => {
   it('flashes the Escudo on whoever it saved from the Montones', () => {
     expect(chinGuard({ shielded: true, taker: 0 })).toMatchObject({ kind: 'guard', who: 1, at: { zone: 'hand', side: 'near' } });
     expect(chinGuard({ shielded: true, taker: 1 })).toMatchObject({ at: { zone: 'hand', side: 'far' } });
+  });
+
+  it('plays the whole block, sooner if that is what it takes to fit', () => {
+    const { total } = clip('escudo-fx', 'block');
+    const fx = chinGuard({ shielded: true, taker: 0 })!;
+    expect(fx).toMatchObject({ trip: 0, ms: total, delay: Math.min(CHIN_BEATS.sweep, 1500 - total) });
   });
 
   it('does nothing when no Escudo stopped the Chin, and ends inside the Chin pause', () => {
