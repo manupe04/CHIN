@@ -39,7 +39,7 @@
   import ashtray from '../assets/pixel/scenery/props/cenicero.svg';
   import PauseMenu from './table/PauseMenu.svelte';
   import PowerFx from './table/PowerFx.svelte';
-  import { chinGuard, powerFx, type PowerFx as Fx } from './table/powerFx';
+  import { chinGuard, powerFx, type FxLimit, type PowerFx as Fx } from './table/powerFx';
   import { PAUSE_ICON } from './table/art';
   import { CHIN_BEATS, chinLit, chinScene } from './table/chin';
   import ChinButton from './table/ChinButton.svelte';
@@ -77,9 +77,12 @@
     return fly(dx, dy, { scale, delay: params.delay });
   }
   const [carryOut, carryIn] = carry(deal);
+  /** A Barajar that just landed: its effect shows the cards crossing, so the cards themselves only change places. */
+  const shuffling = () => session.notice?.power === 'barajar' && session.notice.n !== seen;
   /** Hand to Montón, hand to hand (Apilar): the card flies from where it was. */
-  const send = (node: Element, params: { key: number }) => (still() ? NONE : carryOut(node, params));
-  const receive = (node: Element, params: { key: number; delay?: number }) => (still() ? NONE : carryIn(node, params));
+  const send = (node: Element, params: { key: number }) => (still() || shuffling() ? NONE : carryOut(node, params));
+  const receive = (node: Element, params: { key: number; delay?: number }) =>
+    still() || shuffling() ? NONE : carryIn(node, params);
 
   /** Who takes the cards of a Montón that leave it for a Mazo. */
   let taker: 0 | 1 | null = null;
@@ -131,12 +134,10 @@
   let toast = $state<typeof session.notice>(null);
   let root = $state<HTMLElement>();
   /** The effect of the power up just used, and the Escudo del Mozo stopping a Chin (table/PowerFx.svelte). */
-  type Shown = { n: number; fx: Fx; from: Point | null; at: Point & { w: number; h: number } };
+  type Shown = { n: number; fx: Fx; from: Point | null; at: Point & { w: number; h: number; limit: FxLimit | null } };
   type Point = { x: number; y: number };
   let shot = $state<Shown | null>(null);
   let guard = $state<Shown | null>(null);
-  /** The hand that Barajar just shuffled. */
-  let mixed = $state<0 | 1 | null>(null);
   /** My power up just recovered with a Chin: it shows its mark until the table is cleared. */
   let fresh = $state<number | null>(null);
   let seen = 0;
@@ -158,7 +159,13 @@
     );
     if (!target) return null;
     const origin = from ? find(from) : null;
-    return { n, fx, from: origin && place(origin, root), at: place(target, root) };
+    const at = place(target, root);
+    // The glasses touch above the middle of the Montones, by as much as ¡CHIN! needs (table/ChinToast.svelte).
+    if (spot.zone === 'toast') at.y -= 20 * toastArt;
+    const row = place(find('.center')!, root);
+    const limit: FxLimit | null =
+      spot.zone === 'hand' ? { side: spot.side, y: row.y + ((spot.side === 'near' ? 1 : -1) * row.h) / 2 } : null;
+    return { n, fx, from: origin && place(origin, root), at: { ...at, limit } };
   }
 
   $effect(preloadArt);
@@ -177,7 +184,6 @@
     }
     toast = n;
     seen = n.n;
-    mixed = n.power === 'barajar' ? (n.who === 0 ? 1 : 0) : null;
     const next = untrack(() => {
       const mirage = view.players[1].mirage?.pile ?? null;
       const fx = powerFx({ power: n.power, who: n.who, blocked: n.blocked, piles: sizes, mirage });
@@ -191,11 +197,8 @@
       return stage(n.n, fx, from);
     });
     shot = next;
-    const ids = [
-      setTimeout(() => (toast = null), 3000),
-      setTimeout(() => (mixed = null), 900),
-    ];
-    return () => ids.forEach(clearTimeout);
+    const id = setTimeout(() => (toast = null), 3000);
+    return () => clearTimeout(id);
   });
   /* Declared after the effect above, so that one still reads the sizes of before. */
   $effect(() => {
@@ -378,6 +381,8 @@
     void fullH;
     return (root && Number(getComputedStyle(root).getPropertyValue('--art'))) || 1;
   });
+  /** Whole factor for the cinematic of a Chin. */
+  const toastArt = $derived(fullH < 560 ? 2 : art + 2);
   const lay = $derived(
     tableLayout({ w: safeW || 844, h: safeH || 390, art, reserve, powers: me.powers.length, big: !!session.tutor }),
   );
@@ -479,7 +484,7 @@
         </div>
       </div>
 
-      <div class="tb-zone hand foehand" class:mix={mixed === 1} style={box(foeArea)} role="img" aria-label={foeHandLabel}>
+      <div class="tb-zone hand foehand" style={box(foeArea)} role="img" aria-label={foeHandLabel}>
         {#each foe.hand as card, slot (slot)}
           {@const p = lay.foeHand[slot]}
           <div class="slot" style="{box(p, foeArea)};--i:{slot}">
@@ -621,7 +626,7 @@
           {#if haze}<span class="tag tag--red tb-tag">{extra.timed(powerName('espejismo'), count(foe.mirage!.until))}</span>{/if}
         </div>
       {/if}
-      <div class="tb-zone hand myhand" class:lock={locked} class:fog={fogged} class:mix={mixed === 0} style={box(myArea)} role="group" aria-label={extra.myHand}>
+      <div class="tb-zone hand myhand" class:lock={locked} class:fog={fogged} style={box(myArea)} role="group" aria-label={extra.myHand}>
         {#each me.hand as card, slot (slot)}
           {@const p = lay.hand[slot]}
           <div
@@ -731,7 +736,7 @@
         {lines}
         {recovered}
         still={still()}
-        k={fullH < 560 ? 2 : art + 2}
+        k={toastArt}
         x={centre.x + centre.w / 2}
         y={centre.y + centre.h / 2}
         farY={foeArea.y + foeArea.h / 2}
@@ -1187,6 +1192,10 @@
   .tb-plaque {
     translate: -50% calc(-100% - 6px);
   }
+  /* What is acting on a Mano and for how long stays over the effect that starts it (table/PowerFx.svelte, 8). */
+  .tb:not(.is-chin) :is(.tb-status, .tb-locktag, .tb-seconds) {
+    z-index: 9;
+  }
   .tb-cloud {
     position: absolute;
     left: 50%;
@@ -1360,24 +1369,6 @@
       25%,
       75% {
         translate: calc(var(--px) * 2) 0;
-      }
-    }
-    /* Barajar: the cards hop one after the other while they change places. */
-    .hand.mix .slot {
-      animation: tb-hop 400ms steps(1, end) calc(200ms + var(--i) * 40ms) both;
-    }
-    @keyframes tb-hop {
-      0% {
-        translate: 0 calc(var(--px) * -6);
-      }
-      50% {
-        translate: 0 calc(var(--px) * -10);
-      }
-      75% {
-        translate: 0 calc(var(--px) * -4);
-      }
-      100% {
-        translate: 0 0;
       }
     }
     /* The clink (or the stamp of a wrong call): everything on the table jumps on whole art pixels. */

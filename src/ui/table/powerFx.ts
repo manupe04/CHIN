@@ -4,7 +4,7 @@
  * and both it and its timing come from Pixelorama (powerStrip.ts).
  */
 import { TIMING, type PlayerIndex, type PowerId } from '../../engine/types';
-import { clip, frameStart, type Clip } from '../powerStrip';
+import { clip, hitStart, type Clip } from '../powerStrip';
 import { CHIN_BEATS, type Side } from './chin';
 
 /** What is played: one effect per power up, and the Escudo del Mozo stopping something. */
@@ -15,7 +15,9 @@ export type FxSpot =
   | { zone: 'hand'; side: Side }
   | { zone: 'deck'; side: Side }
   | { zone: 'pile'; pile: 0 | 1 }
-  | { zone: 'centre' };
+  | { zone: 'centre' }
+  /** Where the glasses of a Chin met: under the plate of the Rival and over ¡CHIN!. */
+  | { zone: 'toast' };
 
 export interface PowerFx {
   kind: FxKind;
@@ -40,21 +42,30 @@ export const FX_TRAVEL_MS = 200;
 /** The frames of an effect. */
 export const fxClip = (kind: FxKind): Clip => (kind === 'guard' ? clip('escudo-fx', 'block') : clip(`${kind}-fx`, 'use'));
 
-/** The frame of the Estocada where the sword touches the Montón. */
-const CONTACT = 2;
-
 type Size = { w: number; h: number };
 
 /**
  * How many times its own size an effect is drawn, always a whole number, from the measured box it lands on. A
  * square one is about as large as a card, the height of any target, and no larger in the centre, where the Chin
- * button has to show around it; one as wide as the Mano spreads over its four cards, short of twice their height, so
- * that it stays off the row next to them.
+ * button has to show around it; one as wide as the Mano covers its four cards, up to twice their height.
  */
 export function fxScale(frame: Size, target: Size, zone?: FxSpot['zone']): number {
   const tall = target.h / frame.h;
-  if (frame.w > frame.h) return Math.max(1, Math.round(Math.min(target.w / frame.w, 1.5 * tall)));
+  if (frame.w > frame.h) return Math.max(1, Math.min(Math.ceil(target.w / frame.w), Math.floor(2 * tall)));
   return Math.max(1, zone === 'centre' ? Math.round(tall) : Math.ceil(tall - 0.2));
+}
+
+/** The edge of the Montones that faces a Mano: an effect on that Mano, `near` or `far`, does not go past it. */
+export interface FxLimit {
+  side: Side;
+  y: number;
+}
+
+/** The top of an effect `height` tall: centred on what it hits, or moved off the row of the Montones. */
+export function fxTop({ y, limit }: { y: number; limit: FxLimit | null }, height: number): number {
+  const top = Math.round(y - height / 2);
+  if (!limit) return top;
+  return limit.side === 'near' ? Math.max(top, Math.ceil(limit.y)) : Math.min(top, Math.floor(limit.y) - height);
 }
 
 export interface FxInput {
@@ -83,7 +94,7 @@ export function powerFx({ power, who, blocked, piles, mirage }: FxInput): PowerF
     trip: FX_TRAVEL_MS,
     // Only the sword has a way to point; anything else upside down is no longer what it is.
     turn: kind === 'estocada' && who === 1,
-    strike: kind === 'estocada' ? FX_TRAVEL_MS + frameStart(fxClip(kind), CONTACT) : null,
+    strike: kind === 'estocada' ? FX_TRAVEL_MS + hitStart(fxClip(kind)) : null,
   });
   const victimHand: FxSpot = { zone: 'hand', side: otherSide(who) };
   if (blocked) return fx('guard', victimHand);
@@ -104,14 +115,17 @@ export function powerFx({ power, who, blocked, piles, mirage }: FxInput): PowerF
   }
 }
 
-/** A Chin stopped by the Escudo del Mozo: it flashes on the side it saved, when the Montones would have moved. */
+/**
+ * A Chin stopped by the Escudo del Mozo: it takes the hit where the glasses were, when the Montones would have moved.
+ * The Manos are under the plates by then, and the plate says who it saved.
+ */
 export function chinGuard({ shielded, taker }: { shielded: boolean; taker: PlayerIndex }): PowerFx | null {
   if (!shielded) return null;
   const { total } = fxClip('guard');
   return {
     kind: 'guard',
     who: taker === 0 ? 1 : 0,
-    at: { zone: 'hand', side: side(taker) },
+    at: { zone: 'toast' },
     ms: total,
     delay: Math.min(CHIN_BEATS.sweep, TIMING.chinPause - total),
     trip: 0,

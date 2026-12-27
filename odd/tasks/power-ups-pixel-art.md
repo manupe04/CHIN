@@ -18,7 +18,7 @@ Branch: `feature/power-ups-pixel-art`, with `feature/landscape-layout` (9a55347)
 | File | Canvas | Tags |
 | --- | --- | --- |
 | `<id>.pxo` | 32 x 32 | `ready` 1 frame, still. `pick` 4 to 6 frames, 250 to 400 ms: chosen or pressed, ends where `ready` begins. `spent` 1 frame: the object used up, told by its drawing. `back` 4 to 6 frames, 400 to 700 ms: it returns after a Chin, ends on `ready`. |
-| `<id>-fx.pxo` | 64 x 64 (96 x 64 when it covers the Mano) | `use` 6 to 10 frames, 450 to 700 ms, centred on what it hits. `escudo-fx` also has `block`. |
+| `<id>-fx.pxo` | 64 x 64 (160 x 64 when it covers the Mano: `niebla`, `cerrojo`, `barajar`) | `use` 6 to 10 frames, 450 to 700 ms, centred on what it hits. `escudo-fx` also has `block`; `estocada-fx` marks its contact with `hit`. |
 | `frame.pxo` | 44 x 44, art well 32 x 32 at (6, 6) | `ataque`, `defensa`, `ventaja`, `spent`, 1 frame each. The kind is told by shape as well as colour. Cut as a nine-slice with 6 px edges, so edges tile. |
 
 ids: `estocada escudo ojo cerrojo servicio niebla espejismo barajar`.
@@ -49,8 +49,8 @@ Objects and tag set are the parent's proposal (assumption); the owner edits them
 - [x] **T1** (S1, S2, S5) Exporter with its test, all eight current icons seeded as `.pxo`, and the pilot: `frame`, `estocada`, `estocada-fx`. Route: delegated, Opus 5.6 medium (S4). Accepted: 14 exporter tests, 553 in total, check 0 errors; `design/pixel/shots/powerups/pilot.png`. Committed with this line.
 - [x] **T2** (S1, S2, S5) Art, icon and effect: T2a `cerrojo`, `escudo`; T2b `ojo`, `servicio`. Route: delegated, two artists in parallel (disjoint files).
 - [x] **T3** (S1, S2, S5) Art of `niebla`, `espejismo`, `barajar`, icon and effect. Route: delegated, parallel with T2. One correction round by the parent: `barajar` and `espejismo` redrawn.
-- [ ] **T4** (S1, S2) Runtime: `PowerIcon` and `PowerFx` play the strips from `art.json`; pick, used, spent and recovered on the table; old SVG icons and `fx-*` strips removed. Route: delegated, parallel with T2.
-- [ ] **T5** (S2, S3) Review with impeccable and better-*, fixes, screenshots, files opened in Pixelorama, docs. Route: delegated review, parent seam check.
+- [x] **T4** (S1, S2) Runtime: `PowerIcon` and `PowerFx` play the strips from `art.json`; pick, used, spent and recovered on the table; old SVG icons and `fx-*` strips removed. Route: delegated, parallel with T2.
+- [x] **T5** (S2, S3) Review with impeccable and better-*, fixes, screenshots, files opened in Pixelorama, docs. Route: delegated review, parent seam check.
 
 ## Log
 
@@ -58,3 +58,6 @@ Objects and tag set are the parent's proposal (assumption); the owner edits them
 - **L2** (2026-12-27, parent) The branch lacked 17 commits of the landscape and colour rounds. Merged `feature/landscape-layout`; one conflict in `Table.svelte`, resolved to this branch's effect system. Check 0 errors, 539 tests, build ok.
 - **L3** (2026-12-27, parent) Pilot style, to be copied: 1 px `ink-0` outline, light from the top left, 3 or 4 flat tones per material (steel blue 100/300/500/900, metal gold 100/500/600/700, cloth red 100/500/700/900, glints `bone-100`), exact 45 degree diagonals moved by whole pixels. `pick` 320 ms: pull back 1 px, bright push, held star, light runs down the object. `spent`: broken, limp, unlit, one or two steps down its ramp. `back` 540 ms: colour returns, parts join in a flash, glint, `ready`. Effect 550 ms: anticipation 80+90, contact 40, burst 90, follow-through. Frame: Ataque spikes, Defensa smooth with rivets, Ventaja beads, spent bare slate; edges repeat every 8 px.
 - **L4** (2026-12-27, parent) T2 and T3 accepted from the contact sheets, committed with this line. Only `estocada` turns 180 degrees for the Rival: upside down the bell reads as a bowl and the eye loses its brow.
+- **L5** (2026-12-27, parent) T4 committed at 873943d. Independent review: S1, S2 and S5 held back by two blockers, both fixed in one batch: the smoke was cut by the 96 px canvas (now 160 x 64), and the Estocada's hit was a frame number in code (now the tag `hit`). Also: shield seen on a blocked Chin, countdown tags above the effects, one motion in Barajar, shorter Ojo (550 ms), exporter warns over 700 ms. After it: 587 tests, check 0 errors, build ok.
+- **L6** (2026-12-27, parent) Left alone: the glint of the Rival's Espejismo (a rule told in its help text); `derived_inert` warning in dev and focus lost after using a power up by keyboard (both at the baseline). Not verified: a real phone, Safari, Firefox, a screen reader.
+Risk: item 6 (layering and animation triggers have no DOM test; checked in a headless browser at three sizes).

@@ -14,10 +14,14 @@ import { encodePng, image, NORMAL, PASS_THROUGH, paste, readPxo, tokens } from '
 const SOURCES = fileURLToPath(new URL('../sources/powerups', import.meta.url));
 const EXPORTS = fileURLToPath(new URL('../../../src/assets/pixel/powerups', import.meta.url));
 
+/** What an effect may last: 900 ms in the game, 200 of them for the icon that crosses the table. */
+const FX_MS = 700;
+
 /** What the game expects of a file: the sizes its canvas may have and the tags it must bring. */
 function expected(name) {
   if (name === 'frame') return { sizes: ['44 x 44'], tags: ['ataque', 'defensa', 'ventaja', 'spent'] };
-  if (name.endsWith('-fx')) return { sizes: ['64 x 64', '96 x 64'], tags: name === 'escudo-fx' ? ['use', 'block'] : ['use'] };
+  const more = { 'escudo-fx': ['block'], 'estocada-fx': ['hit'] };
+  if (name.endsWith('-fx')) return { sizes: ['64 x 64', '96 x 64', '160 x 64'], tags: ['use', ...(more[name] ?? [])] };
   return { sizes: ['32 x 32'], tags: ['ready', 'pick', 'spent', 'back'] };
 }
 
@@ -58,6 +62,12 @@ function warnings(name, art, palette) {
     if (art.data[i + 3] && !palette.has(hex)) odd.add(hex);
   }
   if (odd.size) out.push(`${name}: colours that are not in tokens.css: ${[...odd].join(', ')}`);
+  if (name.endsWith('-fx'))
+    for (const tag of ['use', 'block']) {
+      if (!art.tags[tag]) continue;
+      const total = art.ms.slice(art.tags[tag][0], art.tags[tag][1] + 1).reduce((sum, one) => sum + one, 0);
+      if (total > FX_MS) out.push(`${name}: "${tag}" lasts ${total} ms, over the ${FX_MS} an effect has (${total + 200} of 900 with its trip)`);
+    }
   if (art.tags.back && art.tags.ready) {
     const rowOf = (f, y) => Buffer.from(art.data.subarray((y * art.ms.length + f) * art.w * 4, (y * art.ms.length + f + 1) * art.w * 4));
     for (let y = 0; y < art.h; y++)
@@ -82,6 +92,8 @@ export function exportAll(from = SOURCES, to = EXPORTS) {
       if (!want.sizes.includes(`${w} x ${h}`)) errors.push(`${name}: the canvas is ${w} x ${h}, not ${want.sizes.join(' or ')}`);
       const missing = want.tags.filter((t) => !tags[t]);
       if (missing.length) errors.push(`${name}: missing tags: ${missing.join(', ')}`);
+      const { use, hit } = tags;
+      if (use && hit && (hit[0] < use[0] || hit[1] > use[1])) errors.push(`${name}: the tag "hit" is outside "use"`);
       notes.push(...warnings(name, strip, palette));
       art[name] = { w, h, ms, tags };
       files.set(`${name}.png`, encodePng({ w: w * ms.length, h, data }));

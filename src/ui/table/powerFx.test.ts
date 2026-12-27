@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_POWERS } from '../../engine/types';
-import { clip, frameStart } from '../powerStrip';
+import { clip, hitStart } from '../powerStrip';
 import { CHIN_BEATS } from './chin';
-import { chinGuard, FX_TRAVEL_MS, fxClip, fxScale, powerFx, struckPile, type FxInput } from './powerFx';
+import { chinGuard, FX_TRAVEL_MS, fxClip, fxScale, fxTop, powerFx, struckPile, type FxInput } from './powerFx';
 
 const use = (power: FxInput['power'], who: 0 | 1, over: Partial<FxInput> = {}): FxInput => ({
   power,
@@ -91,7 +91,7 @@ describe('what an effect plays', () => {
   });
 
   it('makes the Montón jump when the sword touches it, and nothing else', () => {
-    expect(powerFx(use('estocada', 0))!.strike).toBe(FX_TRAVEL_MS + frameStart(clip('estocada-fx', 'use'), 2));
+    expect(powerFx(use('estocada', 0))!.strike).toBe(FX_TRAVEL_MS + hitStart(clip('estocada-fx', 'use')));
     expect(powerFx(use('estocada', 0, { blocked: true }))!.strike).toBeNull();
     expect(powerFx(use('cerrojo', 0))!.strike).toBeNull();
   });
@@ -99,7 +99,6 @@ describe('what an effect plays', () => {
 
 describe('fxScale', () => {
   const one = { w: 64, h: 64 };
-  const wide = { w: 96, h: 64 };
   /** What the table measures at 844 x 390 and at 1180 x 750. */
   it('is about a card for a square effect, on a Montón or over a whole Mano', () => {
     expect(fxScale(one, { w: 110, h: 112 })).toBe(2);
@@ -113,10 +112,13 @@ describe('fxScale', () => {
     expect(fxScale(one, { w: 612, h: 220 }, 'centre')).toBe(3);
   });
 
-  it('spreads a wide one over the Mano without running far over its height', () => {
-    for (const [w, h, k] of [[394, 112, 3], [284, 81, 2], [754, 220, 5], [543, 158, 4]]) {
-      expect(fxScale(wide, { w, h })).toBe(k);
-      expect(k * wide.h).toBeLessThan(2 * h);
+  /** Manos measured at 844 x 390, 1180 x 750 and 1536 x 729, near and far. */
+  it('covers the four cards of the Mano with a wide one, under twice their height', () => {
+    const mano = { w: 160, h: 64 };
+    for (const [w, h, k] of [[394, 112, 3], [284, 81, 2], [754, 220, 5], [543, 158, 4], [762, 222, 5], [549, 160, 4]]) {
+      expect(fxScale(mano, { w, h })).toBe(k);
+      expect(k * mano.w).toBeGreaterThanOrEqual(w);
+      expect(k * mano.h).toBeLessThan(2 * h);
     }
   });
 
@@ -128,10 +130,22 @@ describe('fxScale', () => {
   });
 });
 
+describe('fxTop', () => {
+  it('centres an effect on what it hits', () => {
+    expect(fxTop({ y: 300, limit: null }, 128)).toBe(236);
+  });
+
+  it('keeps one over a Mano off the row of the Montones, on either side', () => {
+    expect(fxTop({ y: 325, limit: { side: 'near', y: 242 } }, 192)).toBe(242);
+    expect(fxTop({ y: 114, limit: { side: 'far', y: 235 } }, 256)).toBe(-21);
+    expect(fxTop({ y: 61, limit: { side: 'far', y: 130 } }, 128)).toBe(-3);
+  });
+});
+
 describe('chinGuard', () => {
-  it('flashes the Escudo on whoever it saved from the Montones', () => {
-    expect(chinGuard({ shielded: true, taker: 0 })).toMatchObject({ kind: 'guard', who: 1, at: { zone: 'hand', side: 'near' } });
-    expect(chinGuard({ shielded: true, taker: 1 })).toMatchObject({ at: { zone: 'hand', side: 'far' } });
+  it('flashes the Escudo where the glasses were, clear of the plates and of ¡CHIN!', () => {
+    expect(chinGuard({ shielded: true, taker: 0 })).toMatchObject({ kind: 'guard', who: 1, at: { zone: 'toast' } });
+    expect(chinGuard({ shielded: true, taker: 1 })).toMatchObject({ who: 0, at: { zone: 'toast' } });
   });
 
   it('plays the whole block, sooner if that is what it takes to fit', () => {

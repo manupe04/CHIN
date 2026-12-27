@@ -8,13 +8,13 @@
   Props
     fx       the effect (powerFx.ts).
     from     where the icon comes from, in px from the table's top left corner; null when it simply turns up.
-    at       centre and size of what it lands on.
+    at       centre and size of what it lands on, and how far toward the Montones it may reach.
     paused   holds it where it is.
     ondone   it is over.
 -->
 <script lang="ts">
   import { clip, clipFrames, stripStyle } from '../powerStrip';
-  import { fxClip, fxScale, type PowerFx } from './powerFx';
+  import { fxClip, fxScale, fxTop, type FxLimit, type PowerFx } from './powerFx';
 
   type Point = { x: number; y: number };
   let {
@@ -23,7 +23,7 @@
     at,
     paused,
     ondone,
-  }: { fx: PowerFx; from: Point | null; at: Point & { w: number; h: number }; paused: boolean; ondone: () => void } = $props();
+  }: { fx: PowerFx; from: Point | null; at: Point & { w: number; h: number; limit: FxLimit | null }; paused: boolean; ondone: () => void } = $props();
 
   let drawing: HTMLElement;
   let running = $state.raw<Animation>();
@@ -34,9 +34,9 @@
   const thrown = $derived(fx.kind === 'guard' ? 'estocada' : fx.kind);
   const icon = $derived(clip(thrown, 'ready'));
 
-  /** A frame of the art, centred on a point, on whole pixels. */
-  const box = (p: Point, { w, h }: { w: number; h: number }) =>
-    `left:${Math.round(p.x - (w * k) / 2)}px;top:${Math.round(p.y - (h * k) / 2)}px;width:${w * k}px;height:${h * k}px`;
+  /** A frame of the art on what it hits, on whole pixels. */
+  const box = ({ w, h }: { w: number; h: number }) =>
+    `left:${Math.round(at.x - (w * k) / 2)}px;top:${fxTop(at, h * k)}px;width:${w * k}px;height:${h * k}px`;
 
   $effect(() => {
     // Hidden before and after: only the frames themselves can be seen.
@@ -58,10 +58,10 @@
     <span
       class="trip"
       class:turn={thrown === 'estocada' && fx.who === 1}
-      style="{box(at, icon.strip)};{stripStyle(icon.strip, icon.first)};--dx:{Math.round(from.x - at.x)}px;--dy:{Math.round(from.y - at.y)}px;--trip:{fx.trip}ms;--delay:{fx.delay}ms"
+      style="{box(icon.strip)};{stripStyle(icon.strip, icon.first)};--dx:{Math.round(from.x - at.x)}px;--dy:{Math.round(from.y - at.y)}px;--trip:{fx.trip}ms;--delay:{fx.delay}ms"
     ></span>
   {/if}
-  <span class="play" class:turn={fx.turn} bind:this={drawing} style="{box(at, played.strip)};{stripStyle(played.strip, played.first)}"></span>
+  <span class="play" class:turn={fx.turn} bind:this={drawing} style="{box(played.strip)};{stripStyle(played.strip, played.first)}"></span>
 </div>
 
 <style>

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import art from '../assets/pixel/powerups/art.json';
 import { ALL_POWERS, POWER_KINDS } from '../engine/types';
-import { clip, clipFrames, frameStart, framePosition, iconMove, nineSlice, onPress, strip, type Clip } from './powerStrip';
+import { clip, clipFrames, frameStart, framePosition, iconMove, hitStart, nineSlice, onPress, strip, type Clip } from './powerStrip';
 
 /** Three uneven frames in the middle of a strip of five. */
 const uneven: Clip = { strip: { src: 'x.png', w: 32, h: 32, frames: 5, tags: {} }, first: 1, last: 3, ms: [50, 100, 250], total: 400 };
@@ -49,6 +49,25 @@ describe('playback', () => {
     expect(frameStart(uneven, 0)).toBe(0);
     expect(frameStart(uneven, 2)).toBe(150);
     expect(frameStart(uneven, 9)).toBe(150);
+  });
+});
+
+describe('hitStart', () => {
+  const sword = (ms: number[], hit?: number[]): Clip => ({
+    strip: { src: 'x.png', w: 64, h: 64, frames: ms.length + 1, tags: hit && { hit } || {} },
+    first: 1,
+    last: ms.length,
+    ms,
+    total: ms.reduce((a, b) => a + b, 0),
+  });
+
+  it('follows the frame tagged in Pixelorama, so one more frame of wind-up moves the strike', () => {
+    expect(hitStart(sword([80, 90, 40, 90], [3, 3]))).toBe(170);
+    expect(hitStart(sword([80, 60, 90, 40, 90], [4, 4]))).toBe(230);
+  });
+
+  it('is an error where there is no such frame', () => {
+    expect(() => hitStart(sword([80, 90]))).toThrow('hit');
   });
 });
 

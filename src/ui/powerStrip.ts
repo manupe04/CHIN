@@ -66,6 +66,13 @@ export const stripStyle = (from: Strip, frame: number) =>
 export const frameStart = ({ ms }: Clip, index: number) =>
   ms.slice(0, Math.min(index, ms.length - 1)).reduce((sum, one) => sum + one, 0);
 
+/** Milliseconds from the start of a clip to the frame its file tags as `hit`: when it touches what it lands on. */
+export function hitStart(from: Clip): number {
+  const hit = from.strip.tags.hit;
+  if (!hit) throw new Error('power up tag missing: hit');
+  return frameStart(from, hit[0] - from.first);
+}
+
 /** The clip as held keyframes: each frame lasts what it lasts in Pixelorama. */
 export function clipFrames(from: Clip): Keyframe[] {
   const held = (frame: number, offset: number): Keyframe => ({

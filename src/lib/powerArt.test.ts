@@ -167,6 +167,33 @@ describe('what the exporter refuses, naming the file and the layer', () => {
   });
 });
 
+describe('what the exporter asks of an effect', () => {
+  /** Exports one empty effect alone and gives back its warnings. */
+  const effect = (name: string, w: number, ms: number[], tags: object) => {
+    const [from, to] = [mkdtempSync(join(tmp, 'fx-')), mkdtempSync(join(tmp, 'fx-to-'))];
+    const layers = [{ name: 'object', cels: ms.map(() => null) }];
+    writeFileSync(join(from, `${name}.pxo`), pxo.encodePxo({ w, h: 64, ms, layers, tags }));
+    return tool.exportAll(from, to).warnings as string[];
+  };
+
+  it('a canvas as wide as a card or as the Mano', () => {
+    for (const w of [64, 96, 160]) expect(() => effect('niebla-fx', w, [100], { use: [0, 0] }), String(w)).not.toThrow();
+    expect(() => effect('niebla-fx', 128, [100], { use: [0, 0] })).toThrow(/niebla-fx.*128 x 64/);
+  });
+
+  it('the frame where the Estocada hits, inside its use', () => {
+    expect(() => effect('estocada-fx', 64, [80, 40, 90], { use: [0, 2] })).toThrow(/estocada-fx.*hit/);
+    expect(() => effect('estocada-fx', 64, [80, 40, 90], { use: [0, 1], hit: [2, 2] })).toThrow(/estocada-fx.*"hit".*"use"/);
+    expect(effect('estocada-fx', 64, [80, 40, 90], { use: [0, 2], hit: [1, 1] })).toEqual([]);
+  });
+
+  it('700 ms at most for each of its tags, or it warns with the total', () => {
+    const tags = { use: [0, 1], block: [2, 3] };
+    expect(effect('escudo-fx', 64, [350, 350, 300, 400], tags)).toEqual([]);
+    expect(effect('escudo-fx', 64, [350, 350, 300, 410], tags)).toEqual([expect.stringMatching(/escudo-fx: "block" lasts 710 ms/)]);
+  });
+});
+
 describe('the exports the game loads', () => {
   const art = (): Record<string, Strip> => JSON.parse(readFileSync(join(EXPORTS, 'art.json'), 'utf8'));
 
