@@ -46,8 +46,8 @@ Objects and tag set are the parent's proposal (assumption); the owner edits them
 
 ## Tasks
 
-- [ ] **T1** (S1, S2, S5) Exporter with its test, all eight current icons seeded as `.pxo`, and the pilot: `frame`, `estocada`, `estocada-fx`. Route: delegated, Opus 5.6 medium (S4).
-- [ ] **T2** (S1, S2, S5) Art of `cerrojo`, `escudo`, `ojo`, `servicio`, icon and effect. Route: delegated, after T1 is accepted.
+- [x] **T1** (S1, S2, S5) Exporter with its test, all eight current icons seeded as `.pxo`, and the pilot: `frame`, `estocada`, `estocada-fx`. Route: delegated, Opus 5.6 medium (S4). Accepted: 14 exporter tests, 553 in total, check 0 errors; `design/pixel/shots/powerups/pilot.png`. Committed with this line.
+- [ ] **T2** (S1, S2, S5) Art, icon and effect: T2a `cerrojo`, `escudo`; T2b `ojo`, `servicio`. Route: delegated, two artists in parallel (disjoint files).
 - [ ] **T3** (S1, S2, S5) Art of `niebla`, `espejismo`, `barajar`, icon and effect. Route: delegated, parallel with T2.
 - [ ] **T4** (S1, S2) Runtime: `PowerIcon` and `PowerFx` play the strips from `art.json`; pick, used, spent and recovered on the table; old SVG icons and `fx-*` strips removed. Route: delegated, parallel with T2.
 - [ ] **T5** (S2, S3) Review with impeccable and better-*, fixes, screenshots, files opened in Pixelorama, docs. Route: delegated review, parent seam check.
@@ -56,3 +56,4 @@ Objects and tag set are the parent's proposal (assumption); the owner edits them
 
 - **L1** (2026-12-27, owner, verbatim) "La idea es cambiar el diseño de los power ups como sus animaciones al momento de ser seleccionados, usados y demas. La idea es que adoptes el estilo de pixel art que estamos usando en todo el poryecto, para eso puedes fijarte en los ADR que hicimos de desicion para pasar los mismos que estan creados a pixel art. Para crear el diseño nuevo, utiliza las skills de better-*, anti-ai-slop e immpecable en cada caso que las necesites. Obviamente delega cada actividad en subagentes, en opus 5.6 medium effort. El mismo quiero que lo pases a un archivo de pixelorama ya que ahi tengo las cosas hechas de pixel art y puedo editar las cosa sino me gustan"
 - **L2** (2026-12-27, parent) The branch lacked 17 commits of the landscape and colour rounds. Merged `feature/landscape-layout`; one conflict in `Table.svelte`, resolved to this branch's effect system. Check 0 errors, 539 tests, build ok.
+- **L3** (2026-12-27, parent) Pilot style, to be copied: 1 px `ink-0` outline, light from the top left, 3 or 4 flat tones per material (steel blue 100/300/500/900, metal gold 100/500/600/700, cloth red 100/500/700/900, glints `bone-100`), exact 45 degree diagonals moved by whole pixels. `pick` 320 ms: pull back 1 px, bright push, held star, light runs down the object. `spent`: broken, limp, unlit, one or two steps down its ramp. `back` 540 ms: colour returns, parts join in a flash, glint, `ready`. Effect 550 ms: anticipation 80+90, contact 40, burst 90, follow-through. Frame: Ataque spikes, Defensa smooth with rivets, Ventaja beads, spent bare slate; edges repeat every 8 px.
