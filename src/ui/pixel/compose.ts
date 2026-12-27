@@ -1,5 +1,5 @@
 import { CLEAR } from './palette';
-import { CARD_H, CARD_W } from './frame';
+import { CARD_H, CARD_W } from './fields';
 import type { CardLayout, Placement } from './layout';
 import { spriteById } from './sprites';
 
@@ -15,7 +15,7 @@ export function placedPixels(p: Placement): { x: number; y: number; hex: string 
     for (let sx = 0; sx < sw; sx++) {
       const key = g[sy][sx];
       if (key === CLEAR) continue;
-      const [dx, dy] = p.turn === 90 ? [sh - 1 - sy, sx] : p.turn === 180 ? [sw - 1 - sx, sh - 1 - sy] : p.turn === 270 ? [sy, sw - 1 - sx] : [sx, sy];
+      const [dx, dy] = p.turn === 180 ? [sw - 1 - sx, sh - 1 - sy] : [sx, sy];
       out.push({ x: p.x + dx, y: p.y + dy, hex: sprite.palette[key] });
     }
   return out;

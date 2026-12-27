@@ -1,20 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { BACK_COLOURS, CLEAR, PIP_SUITS, paletteFor } from './palette';
-import { INDEX_DIGITS } from './digits';
-import { SUITS } from './suits';
-import { FIGURES } from './figures';
-import { JESTER } from './comodin';
-import { BACK_GRID } from './back';
+import { BACK_COLOURS, CLEAR, PIP_SUITS } from './palette';
+import { CARDS, GRIDS } from './deck';
 import { SPRITES, spriteById } from './sprites';
 import { gridToRects } from './render';
 import { placedPixels } from './compose';
 import { CARD_H, CARD_W, cardLayout, placementTransform, type Placement } from './layout';
-import { ACE_MAX, COUNT_MAX, FIGURE_MAX, INDEX, INDEX_CLEAR, JESTER_MAX, PIP_FIELD } from './fields';
-import { FIGURE_RANKS, PIP_VALUES, type Grid } from './types';
+import { COUNT_MAX, INDEX, INDEX_CLEAR } from './fields';
+import type { Grid } from './types';
 import type { Card } from '../../engine/types';
 
+const INDEX_DIGITS = Array.from({ length: 10 }, (_, d) => GRIDS[`px-di-${d}`]);
+const PIP_VALUES = [2, 3, 4, 5, 6, 7, 8, 9];
+const FIGURE_RANKS = [10, 11, 12];
 const rectangular = (grid: Grid) => grid.length > 0 && grid.every((row) => row.length === grid[0].length && row.length > 0);
-const fits = (grid: Grid, max: { w: number; h: number }) => grid[0].length <= max.w && grid.length <= max.h;
 const card = (v: number, s: Card['s']): Card => ({ id: 1, v, s });
 const joker = card(0, 'comodin');
 
@@ -39,19 +37,16 @@ describe('sprites', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('the ace, the figures and the jester fit their maximum size', () => {
-    for (const s of PIP_SUITS) {
-      expect(fits(SUITS[s].ace, ACE_MAX), `ace ${s}`).toBe(true);
-      for (const v of FIGURE_RANKS) expect(fits(FIGURES[v][s], FIGURE_MAX), `${v} ${s}`).toBe(true);
-    }
-    expect(fits(JESTER, JESTER_MAX)).toBe(true);
+  it('every face and back covers the whole card', () => {
+    const bases = SPRITES.filter((s) => s.group === 'cara' || s.id.startsWith('px-back-'));
+    expect(bases).toHaveLength(8);
+    for (const s of bases) expect(`${s.grid[0].length}x${s.grid.length}`, s.id).toBe(`${CARD_W}x${CARD_H}`);
   });
 
-  it('the three back colourways are one drawing of the whole card, differing only by palette', () => {
-    expect(`${BACK_GRID[0].length}x${BACK_GRID.length}`).toBe(`${CARD_W}x${CARD_H}`);
-    const backs = BACK_COLOURS.map((c) => spriteById(`px-back-${c}`)!);
-    expect(new Set(backs.map((b) => b.grid.join('/'))).size).toBe(1);
-    expect(new Set(BACK_COLOURS.map((c) => paletteFor({ back: c }).R)).size).toBe(3);
+  it('every drawing is placed on some card, and every placed drawing exists', () => {
+    const placed = new Set(Object.values(CARDS).flatMap((ps) => ps.map((p) => p.id)));
+    for (const id of placed) expect(GRIDS[id], id).toBeTruthy();
+    for (const s of SPRITES.filter((s) => s.group !== 'cara' && s.group !== 'indice' && !s.id.startsWith('px-back-'))) expect(placed.has(s.id), s.id).toBe(true);
   });
 });
 
@@ -97,19 +92,11 @@ describe('gridToRects', () => {
 });
 
 describe('suit arrangements', () => {
-  it.each(PIP_SUITS)('%s: each value from 2 to 9 shows that many drawings, inside the pip field, on whole pixels', (s) => {
+  // Los tres garrotes del 3 de basto se cruzan, así que forman un solo dibujo.
+  it.each(PIP_SUITS)('%s: each value from 2 to 9 shows that many drawings', (s) => {
     for (const v of PIP_VALUES) {
       const pips = cardLayout(card(v, s)).parts.filter((p) => p.role === 'pip');
-      expect(pips, `${v} ${s}`).toHaveLength(v);
-      expect(new Set(pips.map((p) => `${p.x},${p.y},${p.id},${p.turn ?? 0}`)).size, `${v} ${s}`).toBe(v);
-      for (const p of pips) {
-        expect(spriteById(p.id), `${v} ${s} ${p.id}`).toBeTruthy();
-        expect(Number.isInteger(p.x) && Number.isInteger(p.y), `${v} ${s}`).toBe(true);
-        expect(
-          p.x >= PIP_FIELD.x && p.y >= PIP_FIELD.y && p.x + p.w <= PIP_FIELD.x + PIP_FIELD.w && p.y + p.h <= PIP_FIELD.y + PIP_FIELD.h,
-          `${v} ${s} ${p.id} at ${p.x},${p.y} (${p.w}x${p.h})`,
-        ).toBe(true);
-      }
+      expect(pips, `${v} ${s}`).toHaveLength(s === 'basto' && v === 3 ? 1 : v);
     }
   });
 });
@@ -155,25 +142,25 @@ describe('cardLayout', () => {
 
   it('the back shows the count centred on a flat patch, up to three digits, or an ornament', () => {
     const back = (count: number | null) => cardLayout(null, { back: true, count });
-    expect(back(null).parts.map((p) => p.id)).toEqual(['px-ornament']);
+    expect(back(null).parts.map((p) => p.id)).toEqual(['px-ornament-rojo']);
     expect(back(150).parts.map((p) => p.id)).toEqual(['px-di-1', 'px-di-5', 'px-di-0']);
     expect(back(7).parts.map((p) => p.id)).toEqual(['px-di-7']);
     expect(cardLayout(null, { back: true, backColour: 'verde' }).base).toBe('px-back-verde');
     // El lugar de la cuenta es de un solo color, para que el número se lea.
     const x0 = Math.round((CARD_W - COUNT_MAX.w) / 2) - 1;
     const y0 = Math.round((CARD_H - COUNT_MAX.h) / 2) - 1;
-    const patch = new Set<string>();
-    for (let y = y0; y < y0 + COUNT_MAX.h + 2; y++) for (let x = x0; x < x0 + COUNT_MAX.w + 2; x++) patch.add(BACK_GRID[y][x]);
-    expect(patch.size).toBe(1);
+    for (const c of BACK_COLOURS) {
+      const patch = new Set<string>();
+      for (let y = y0; y < y0 + COUNT_MAX.h + 2; y++) for (let x = x0; x < x0 + COUNT_MAX.w + 2; x++) patch.add(GRIDS[`px-back-${c}`][y][x]);
+      expect(patch.size, c).toBe(1);
+    }
   });
 });
 
 describe('placementTransform', () => {
-  it('moves a drawing to its box and turns it in quarter steps', () => {
+  it('moves a drawing to its box and turns it upside down', () => {
     const p: Placement = { id: 'x', role: 'pip', x: 10, y: 20, w: 6, h: 14 };
     expect(placementTransform(p)).toBe('translate(10 20)');
-    expect(placementTransform({ ...p, turn: 90 })).toBe('translate(16 20) rotate(90)');
     expect(placementTransform({ ...p, turn: 180 })).toBe('translate(16 34) rotate(180)');
-    expect(placementTransform({ ...p, turn: 270 })).toBe('translate(10 34) rotate(270)');
   });
 });

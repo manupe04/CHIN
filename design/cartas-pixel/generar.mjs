@@ -7,7 +7,9 @@ import { pixel } from './cargar.mjs';
 const { SPRITES } = await pixel('sprites.ts');
 const { toLayers } = await pixel('render.ts');
 const { cardLayout, placementTransform, CARD_W, CARD_H } = await pixel('layout.ts');
-const { PALETTE, BACK_RAMPS, PIP_SUITS, BACK_COLOURS } = await pixel('palette.ts');
+const { PALETTE, PIP_SUITS, BACK_COLOURS } = await pixel('palette.ts');
+
+const { EXTRA_COLOURS } = await pixel('deck.ts');
 
 const SUIT_TITLES = { oro: 'Oros', copa: 'Copas', espada: 'Espadas', basto: 'Bastos' };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -87,11 +89,9 @@ sections.push(
 );
 
 sections.push(
-  `<section><h2>Paleta</h2><p>Tinta sobre hueso: contraste ${contrast(PALETTE.K, PALETTE.F)}:1.</p><h3>Fijos</h3><ul class="pal">${Object.entries(PALETTE)
+  `<section><h2>Paleta</h2><p>Tinta sobre hueso: contraste ${contrast(PALETTE.K, PALETTE.F)}:1.</p><ul class="pal">${Object.entries({ ...PALETTE, ...EXTRA_COLOURS })
     .map(([k, hex]) => swatch(k, hex))
-    .join('')}</ul>${BACK_COLOURS.map(
-    (c) => `<h3>Dorso ${c}</h3><ul class="pal">${BACK_RAMPS[c].map((hex, i) => swatch(`${['brillo', 'base', 'sombra'][i]} (${'rRq'[i]})`, hex)).join('')}</ul>`,
-  ).join('')}</section>`,
+    .join('')}</ul></section>`,
 );
 
 const html = `<!doctype html>

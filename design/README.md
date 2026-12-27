@@ -10,6 +10,24 @@ Todo lo visual del juego, en un solo lugar, listo para llevar a Figma.
 - `pantallas/`: capturas (JPG) de inicio, rivales, preparación, mesa, catálogo de power ups, personalización y tutorial, en escritorio (1440 × 810) y celular (390 × 844).
 - `figma/avatares.svg`: los avatares de los rivales y todas las piezas del generador (peinados, sombreros, accesorios, pieles y fondos). Sale de `src/avatar/avatar.ts`.
 
+## Cartas en Pixelorama
+
+Las cartas del juego se dibujan en `cartas-pixel/pixelorama/`, un proyecto por grupo:
+
+- `oro.pxo`, `copa.pxo`, `espada.pxo`, `basto.pxo`: doce cuadros, uno por carta, del as al rey.
+- `comodin.pxo`: un cuadro. `dorsos.pxo`: rojo, verde y violeta. `numeros.pxo`: los dígitos del 0 al 9.
+
+Capas de una carta: `Dibujo` y `Sombra` se editan; `Cara` y `Numero` vienen bloqueadas.
+
+Después de guardar en Pixelorama, `npm run cartas:importar` pasa los cambios al juego (`src/ui/pixel/deck.ts`) y
+rehace `cartas-pixel/galeria.html`, donde se ven todas las cartas juntas.
+
+- Cada carta es independiente: retocar una moneda del 4 no cambia las del 5.
+- La cara tiene que ser igual en los doce cuadros de un palo. Si no, el importador avisa y no escribe nada.
+- Los números se cambian en `numeros.pxo`; los que se ven en cada carta son una guía.
+- No se admiten píxeles semitransparentes. Un color fuera de la paleta se acepta y se informa.
+- Una capa oculta no se importa.
+
 ## Cómo llevarlo a Figma
 
 1. Abrir el archivo de Figma.
