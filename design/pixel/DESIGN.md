@@ -92,7 +92,8 @@ Component classes (`.sign`, `.panel`, `.panel--chalk`, `.seg`, `.input`, `.tag`,
 | Wall pieces | `design/pixel/sources/wall/` | `src/assets/pixel/scenery/wall/` |
 | CHIN button, toast and spilled glass of a wrong Chin | `design/pixel/sources/table/` | `src/assets/pixel/scenery/table/` |
 | Cards, suits, figures, card back | code in `src/ui/pixel/` | the same code |
-| Avatars, power up icons, bottles, props, lamp | the SVG itself, edited by hand | `src/assets/pixel/` |
+| Power ups: icons, frame, effects | `design/pixel/sources/powerups/` | `src/assets/pixel/powerups/`, written by `npm run powerups` |
+| Avatars, power up badges (`marks.svg`), bottles, props, lamp | the SVG itself, edited by hand | `src/assets/pixel/` |
 
 Wall pieces, native size: `frame-diez`, `frame-copa`, `frame-obelisco` 56 x 72; `frame-fileteado` 88 x 56;
 `pennant-1` to `pennant-4` 32 x 48; `menu-board` 64 x 80; `flag` 48 x 32; `clock` 28 x 28. A missing file renders
@@ -108,6 +109,22 @@ For new or retouched art. Art that is not being touched stays as it is.
 2. Save the `.pxo` under `design/pixel/sources/<group>/`.
 3. Export a PNG at 1x to the matching folder in `src/assets/pixel/`.
 4. If the size changed, update it where the piece is placed (`PIECE` in `BarScene.svelte` for the wall).
+
+### Power ups
+
+Open a file of `design/pixel/sources/powerups/` in Pixelorama, change it, save it and run `npm run powerups`. Drawings,
+number of frames and times reach the game with no code change; `npm run dev` shows them after a reload. The command
+names what it refuses (canvas, missing tag, half transparent pixels, blend modes) and warns about colours outside
+`tokens.css` and effects that run long.
+
+| File | Canvas | Tags |
+| --- | --- | --- |
+| `<id>.pxo` | 32 x 32 | `ready` still; `pick` when chosen or used, 250 to 400 ms; `spent` still; `back` when it returns, 400 to 700 ms, ending on `ready` |
+| `<id>-fx.pxo` | 64 x 64 over a card, 160 x 64 over the whole Mano (96 x 64 also works) | `use`, 450 to 700 ms, centred on what it hits. `escudo-fx` also has `block`; `estocada-fx` also has `hit`, the frame inside `use` where the sword lands and the cards jump |
+| `frame.pxo` | 44 x 44, icon at (6, 6) | `ataque`, `defensa`, `ventaja`, `spent`. Cut as a nine-slice of 6 px edges that repeat every 8 px |
+
+An effect has 900 ms at most: 200 for the icon to cross the table and 700 of drawing. The game draws all of it at
+whole multiples and shows only `ready` and `spent` under "reduce motion".
 
 ## Open for the owner
 

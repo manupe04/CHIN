@@ -69,7 +69,7 @@
       <b>{lines.call}</b>
       {#if recovered}
         <span class="ct-plate__row">
-          {#if recovered.power}<span class="ct-plate__power"><PowerIcon id={recovered.power} size="sm" status="recovered" /></span>{/if}
+          {#if recovered.power}<span class="ct-plate__power"><PowerIcon id={recovered.power} size="sm" status="recovered" wait={CHIN_BEATS.words} /></span>{/if}
           {recovered.text}
         </span>
       {/if}
@@ -269,8 +269,10 @@
     gap: var(--s-8);
     font: 400 var(--fs-body) / 1.1 var(--font-text);
   }
+  /* The small frame at its own size: the drawings never go under 1x. */
   .ct-plate__power {
-    zoom: 0.5;
+    --px: 1px;
+    flex: none;
   }
   /* Where the Montones are going: a stepped arrow toward that edge of the table. */
   .ct-plate--takes::after {
