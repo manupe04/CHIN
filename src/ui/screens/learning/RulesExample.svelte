@@ -157,6 +157,8 @@
   }
   .rx__pair {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     align-items: flex-end;
     gap: var(--s-8);
   }
@@ -176,7 +178,7 @@
     color: var(--bone-100);
     text-align: center;
   }
-  /* Two cards held together, the second over the first, so both calls stand side by side on a narrow phone. */
+  /* Two cards held together, the second over the first, so both calls stand side by side on a narrow sheet. */
   .rx__pair--held {
     gap: 0;
   }
@@ -213,5 +215,16 @@
   .rx__pile--joker .rx__under {
     left: calc(var(--px) * -14);
     top: calc(var(--px) * -8);
+  }
+
+  /* A phone: a thinner tray, so the cards keep their size and still fit across the sheet. */
+  @media (max-height: 560px) {
+    .rx {
+      margin-top: var(--s-8);
+      padding: var(--s-8) var(--s-4);
+    }
+    .rx__pair {
+      gap: var(--s-4);
+    }
   }
 </style>

@@ -70,9 +70,10 @@
     max-height: calc(100% - 24px);
     overflow-y: auto;
     overscroll-behavior: contain;
+    padding-block: var(--s-12);
   }
   .tb-menu h2 {
-    margin: 0 0 var(--s-12);
+    margin: 0 0 var(--s-8);
     font: 400 var(--fs-h1) / var(--lh-h1) var(--font-display);
     color: var(--gold-500);
   }
@@ -86,7 +87,7 @@
   }
   .tb-vol {
     display: block;
-    margin-top: var(--s-12);
+    margin-top: var(--s-8);
     font: 400 var(--fs-h2) / var(--lh-h2) var(--font-display);
     color: var(--c-text);
   }
@@ -139,7 +140,7 @@
   }
   .tb-keys {
     list-style: none;
-    margin: var(--s-12) 0 0;
+    margin: var(--s-8) 0 0;
     padding: 0;
     display: none;
     grid-template-columns: 1fr 1fr;
@@ -166,19 +167,4 @@
     }
   }
 
-  /* Wide canvas (720 x 450): centred on the frame. The mockup only draws the phone overlays. */
-  @media (orientation: landscape) {
-    .tb-menu {
-      --x: 210;
-      --y: 56;
-      padding-block: var(--s-12);
-    }
-    .tb-menu h2 {
-      margin-bottom: var(--s-8);
-    }
-    .tb-vol,
-    .tb-keys {
-      margin-top: var(--s-8);
-    }
-  }
 </style>

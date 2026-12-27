@@ -4,6 +4,12 @@ import type { PowerId } from '../engine/types';
 const es = {
   title: 'CHIN CHIN',
   tagline: '¿Cerramos números, varón?',
+  /* Shown instead of the game while the screen is upright (ui/Rotate.svelte). */
+  rotate: {
+    title: 'Girá la pantalla',
+    text: 'CHIN CHIN se juega en horizontal.',
+    window: 'En la computadora, ensanchá la ventana.',
+  },
   play: 'Jugar',
   mainMenu: 'Menú principal',
   powerUps: 'Power ups',
@@ -12,11 +18,13 @@ const es = {
   kindHelp: { ataque: 'Perjudica al Rival', defensa: 'Te protege', ventaja: 'Te ayuda a vos' },
   /* Power up catalogue (ui/screens/Powers.svelte). */
   catalog: {
-    position: (n: number, total: number) => `${n} de ${total}`,
-    jump: 'Ir a un tipo',
-    pages: 'Otros power ups',
-    view: 'Qué ver',
-    tabs: { effect: 'Efecto', when: 'Cuándo', counters: 'Frenos' },
+    search: 'Buscar power ups',
+    placeholder: 'Nombre, tipo o efecto',
+    clear: 'Borrar búsqueda',
+    list: 'Lista de power ups',
+    found: (n: number) => (n === 1 ? '1 power up' : `${n} power ups`),
+    none: (query: string) => `No hay power ups con “${query}”.`,
+    sheet: (name: string) => `Ficha de ${name}`,
     what: 'Qué hace',
     when: 'Cuándo usarlo',
     blocks: 'Lo frena',
@@ -186,10 +194,6 @@ const es = {
   volume: 'Sonido',
   language: 'Idioma',
   optionsMenu: {
-    customize: 'Nombre y avatar',
-    settings: 'Sonido e idioma',
-    rules: 'Cómo se juega',
-    tutorial: 'Con el Mozo',
     mozoSays: 'El Mozo dice:',
     mozoAsk: '¿Qué se te ofrece?',
   },
@@ -291,10 +295,11 @@ const es = {
   },
   rulesScreen: {
     heading: 'Las reglas',
-    sectionsLabel: 'Secciones de las reglas',
+    listLabel: 'Las reglas, en orden de juego',
+    position: (n: number, total: number) => `${n} de ${total}`,
     recapTitle: 'Para acordarte',
     recap: ['Un número más o menos.', 'El 12 y el 1 se tocan.', 'Mismo número arriba: ¡Chin!', 'El Comodín salta un valor.'],
-    tabs: {
+    titles: {
       table: 'La mesa',
       play: 'La Jugada',
       wheel: 'Regla circular',
@@ -380,7 +385,7 @@ const es = {
     rivalDeck: (n: number) => `Mazo del Rival: ${n} cartas`,
     rivalHand: 'Mano del Rival',
     rivalSeat: (n: string) => `Rival: ${n}`,
-    rivalPowers: (n: string) => `Power ups de ${n}`,
+    stacked: (n: number) => `${n} cartas apiladas`,
     mySeat: 'Tu lugar',
     myPowers: 'Tus power ups',
     myHand: 'Tu mano',
@@ -403,6 +408,11 @@ type Dict = typeof es;
 const en: Dict = {
   title: 'CHIN CHIN',
   tagline: 'Shall we settle up, pal?',
+  rotate: {
+    title: 'Turn your screen',
+    text: 'CHIN CHIN is played in landscape.',
+    window: 'On a computer, make the window wider.',
+  },
   play: 'Play',
   mainMenu: 'Main menu',
   powerUps: 'Power ups',
@@ -411,11 +421,13 @@ const en: Dict = {
   kindHelp: { ataque: 'Hurts the rival', defensa: 'Protects you', ventaja: 'Helps you' },
   /* Power up catalogue (ui/screens/Powers.svelte). */
   catalog: {
-    position: (n: number, total: number) => `${n} of ${total}`,
-    jump: 'Jump to a type',
-    pages: 'Other power ups',
-    view: 'What to show',
-    tabs: { effect: 'Effect', when: 'When', counters: 'Counters' },
+    search: 'Search power ups',
+    placeholder: 'Name, type or effect',
+    clear: 'Clear search',
+    list: 'Power up list',
+    found: (n: number) => (n === 1 ? '1 power up' : `${n} power ups`),
+    none: (query: string) => `No power ups match “${query}”.`,
+    sheet: (name: string) => `About ${name}`,
     what: 'What it does',
     when: 'When to use it',
     blocks: 'What stops it',
@@ -585,10 +597,6 @@ const en: Dict = {
   volume: 'Sound',
   language: 'Language',
   optionsMenu: {
-    customize: 'Name and avatar',
-    settings: 'Sound and language',
-    rules: 'How to play',
-    tutorial: 'With the Mozo',
     mozoSays: 'The Mozo says:',
     mozoAsk: 'What will it be?',
   },
@@ -687,10 +695,11 @@ const en: Dict = {
   },
   rulesScreen: {
     heading: 'The rules',
-    sectionsLabel: 'Rule sections',
+    listLabel: 'The rules, in play order',
+    position: (n: number, total: number) => `${n} of ${total}`,
     recapTitle: 'Remember',
     recap: ['One number up or down.', 'The 12 and the 1 touch.', 'Same number on top: Chin!', 'The joker skips a number.'],
-    tabs: {
+    titles: {
       table: 'The table',
       play: 'The play',
       wheel: 'Circular rule',
@@ -770,7 +779,7 @@ const en: Dict = {
     rivalDeck: (n) => `Rival's deck: ${n} cards`,
     rivalHand: "Rival's hand",
     rivalSeat: (n) => `Rival: ${n}`,
-    rivalPowers: (n) => `${n}'s power ups`,
+    stacked: (n) => `${n} cards stacked`,
     mySeat: 'Your seat',
     myPowers: 'Your power ups',
     myHand: 'Your hand',

@@ -1,16 +1,16 @@
 <!--
-  Panel: a wood plank, or a chalkboard in a wood frame. The look is `.panel` / `.panel--chalk` in
+  Panel: a wine plate, or a chalkboard in a brass frame. The look is `.panel` / `.panel--chalk` in
   src/styles/pixel.css; this component only picks the element and the title.
 
   Props
-    chalk   true = chalkboard (slate and chalk text). Default: wood plank.
+    chalk   true = chalkboard (slate and chalk text). Default: wine plate.
     title   optional gold plaque title (`.panel__title`), rendered as an <h2>.
     tag     the element: 'div' (default), 'section', 'article', 'li', 'p' or 'fieldset'.
     class   extra classes: your own layout class and, on the wall, the placement (`at`, `at--c`).
     label   accessible name (aria-label), for a panel that is a group or a region.
     children  the content.
 
-  Text on wood uses --c-text, never the muted tone (4.4:1 on wood).
+  Text on it uses --c-text, never the muted tone.
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';

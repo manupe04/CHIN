@@ -1,6 +1,7 @@
 /**
  * How the Rules screen splits the dictionary's `rulesBody` (a list of [heading, lines]) into sections that fit a
- * phone screen: which lines each one prints and which worked example follows them.
+ * phone screen: which lines each one prints and which worked example follows them. SECTIONS is in play order, the
+ * order of the Rules list and of its Previous and Next buttons.
  */
 
 /** Which worked example of the rules (RulesExample.svelte). */
@@ -37,6 +38,12 @@ export const SECTIONS: { id: SectionId; parts: Part[] }[] = [
   { id: 'wrong', parts: [{ rule: 4, from: 2, example: 'wrong' }] },
   { id: 'powers', parts: [{ rule: 5 }] },
 ];
+
+/** Where `id` stands in `ids`, with the rules before and after it: the first has no `prev`, the last no `next`. */
+export const neighbours = <T>(ids: readonly T[], id: T): { at: number; prev?: T; next?: T } => {
+  const at = ids.indexOf(id);
+  return { at, prev: ids[at - 1], next: ids[at + 1] };
+};
 
 export const linesOf = (body: [string, string[]][], { rule, from = 0, to }: Part): string[] =>
   body[rule]?.[1].slice(from, to) ?? [];

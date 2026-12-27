@@ -1,6 +1,7 @@
 <!--
   Options: the bar scene (one of the three screens that keep it, S3) with the Mozo asking what will it be and the
-  menu as a short list on the counter, under the thumb. The back button is Shell's.
+  menu as a short list of chalkboards, each with its title only: on the counter, or filling the right half on a phone
+  lying down. The back button is Shell's.
 
   Props
     go          navigate to another screen.
@@ -21,10 +22,10 @@
   const m = $derived(t.optionsMenu);
 
   const rows = $derived([
-    { name: t.customize, desc: m.customize, open: () => go('custom') },
-    { name: t.settings, desc: m.settings, open: () => go('settings') },
-    { name: t.rules, desc: m.rules, open: () => go('rules') },
-    { name: t.tutorial, desc: m.tutorial, open: ontutorial },
+    { name: t.customize, open: () => go('custom') },
+    { name: t.settings, open: () => go('settings') },
+    { name: t.rules, open: () => go('rules') },
+    { name: t.tutorial, open: ontutorial },
   ]);
 </script>
 
@@ -43,7 +44,6 @@
           <li>
             <Btn block onclick={row.open}>
               <span class="opt__name">{row.name}</span>
-              <span class="opt__desc">{row.desc}</span>
               <Icon name="i-chevron" />
             </Btn>
           </li>
@@ -79,43 +79,77 @@
   .opt__list li {
     margin: 0;
   }
-  /* A menu row: the name at the start, what is behind it at the end. The left padding clears Btn's hover arrow. */
+  /* A menu row is a small chalkboard in a brass frame: the title, and a chevron at the end. The left padding clears
+     Btn's hover arrow. */
   .opt__list :global(.btn) {
-    justify-content: flex-start;
+    --btn-face: var(--slate-800);
+    --btn-face-hover: var(--slate-700);
+    --btn-hi: var(--slate-700);
+    --btn-lo: var(--slate-900);
+    --btn-text: var(--chalk);
+    justify-content: space-between;
     padding: 0 var(--s-16) 0 var(--s-24);
+    border: calc(var(--px) * 3) solid var(--c-frame);
     text-align: start;
   }
-  .opt__name {
-    flex: none;
+  .opt__list :global(.btn:focus-visible) {
+    border-color: var(--c-frame-hi);
   }
-  .opt__desc {
-    flex: 1;
+  @media (hover: hover) {
+    .opt__list :global(.btn:hover) {
+      border-color: var(--c-frame-hi);
+    }
+  }
+  .opt__list :global(.btn:active) {
+    border-color: var(--c-frame-lo);
+  }
+  .opt__name {
     min-width: 0;
-    text-align: end;
-    font: 400 var(--fs-small) / var(--lh-small) var(--font-text);
-    color: var(--c-text-muted);
   }
 
-  @media (min-height: 700px) {
-    .opt__title {
-      font-size: var(--fs-display);
-      line-height: var(--lh-display);
-    }
-    .opt__list {
-      gap: var(--s-8);
-    }
-    .opt__list :global(.btn) {
-      min-height: var(--h-ctl-lg);
-    }
-  }
-  /* big screens: the title and the Mozo's board grow as Home's do */
-  @media (min-width: 900px) and (min-height: 880px) {
+  /* A tablet or a computer: the title and the Mozo's board grow as Home's do, and the menu is two by two. */
+  @media (min-width: 1000px) and (min-height: 640px) {
     .opt__title {
       font-size: var(--fs-title);
       line-height: var(--lh-title);
     }
     :global(.opt__say) p {
       font-size: var(--fs-tagline);
+    }
+    .opt__menu {
+      max-width: 46rem;
+    }
+    .opt__list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--s-16) var(--s-24);
+    }
+    .opt__list :global(.btn) {
+      min-height: 76px;
+      padding-inline: var(--s-32) var(--s-24);
+      font-size: var(--fs-h1);
+    }
+  }
+  @media (min-width: 1000px) and (min-height: 640px) and (max-height: 719px) {
+    .opt__list {
+      gap: var(--s-12) var(--s-24);
+    }
+    .opt__list :global(.btn) {
+      min-height: 64px;
+    }
+  }
+  /* A phone lying down: the four boards fill the right half, taller where there is height. */
+  @media (max-height: 560px) {
+    .opt__title {
+      margin: 0;
+    }
+    .opt__menu {
+      max-width: 26rem;
+    }
+    .opt__list {
+      gap: clamp(6px, 3dvh, 16px);
+    }
+    .opt__list :global(.btn) {
+      min-height: clamp(48px, 17dvh, 76px);
     }
   }
 </style>

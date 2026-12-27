@@ -1,7 +1,8 @@
 <!--
   Tutorial welcome and end (S9): the Mozo offers the tutorial, and closes it with what was learned and what to do
-  next. He stands behind the counter (BarScene); his chalkboard and the choices hang right under him, in one
-  column that flows with the length of the text. The lessons themselves are played on the table (Play.svelte).
+  next. He stands behind the counter (BarScene); his chalkboard and the choices hang right under him, or beside
+  him on a phone lying down, where the closing board gets the wider half and scrolls inside itself only if the
+  text cannot fit. The lessons themselves are played on the table (Play.svelte).
   Which lesson is running, and whether the tutorial has ended, is App.svelte's state and comes in as props.
 
   Props
@@ -70,17 +71,19 @@
     {/snippet}
 
     <Say who={x.mozo} tail="up" class="tut__say">
-      <p>{ended ? tx.outro : tx.intro}</p>
-      {#if ended}
-        <h2 class="tut__learnedtitle" id="tut-learned">{x.learnedTitle}</h2>
-        <ul class="tut__learned" aria-labelledby="tut-learned">
-          {#each x.learned as item (item)}
-            <li><Icon name="i-ok" />{item}</li>
-          {/each}
-        </ul>
-      {:else}
-        <p class="tut__note">{x.lessons(count.total, count.basics, count.optional)}</p>
-      {/if}
+      <div class="tut__text">
+        <p>{ended ? tx.outro : tx.intro}</p>
+        {#if ended}
+          <h2 class="tut__learnedtitle" id="tut-learned">{x.learnedTitle}</h2>
+          <ul class="tut__learned" aria-labelledby="tut-learned">
+            {#each x.learned as item (item)}
+              <li><Icon name="i-ok" />{item}</li>
+            {/each}
+          </ul>
+        {:else}
+          <p class="tut__note">{x.lessons(count.total, count.basics, count.optional)}</p>
+        {/if}
+      </div>
     </Say>
 
     {#if ended}
@@ -120,8 +123,14 @@
   .tut__sign--end span {
     display: inline;
   }
-  /* Big screens: the offer's sign has the wall to itself, so it takes the size of the house's title. */
-  @media (min-width: 900px) and (min-height: 880px) {
+  /* The offer's sign takes the size of Options' title, on the same scene. */
+  @media (min-height: 700px) {
+    .tut__sign:not(.tut__sign--end) {
+      font-size: var(--fs-display);
+      line-height: var(--lh-display);
+    }
+  }
+  @media (min-width: 1000px) and (min-height: 640px) {
     .tut__sign:not(.tut__sign--end) {
       font-size: var(--fs-title);
       line-height: var(--lh-title);
@@ -189,38 +198,113 @@
   .tut__acts :global(.btn) {
     padding-inline: var(--s-12);
   }
-  /* The closing screen is the longest one: its choices stay at the bottom while the chalkboard scrolls under. */
-  .tut__acts--end {
-    position: sticky;
-    bottom: 0;
-    padding-block: var(--s-8);
-    background: var(--wall-900);
-  }
-  /* Narrow buttons put "optional" under the name instead of breaking the name in two. */
-  @media (max-width: 479px) {
-    .tut__acts :global(.btn:has(.tut__opt)) {
-      flex-direction: column;
-      gap: 0;
+  @media (min-width: 1100px) and (min-height: 640px) {
+    .tut__acts--end {
+      padding-block: var(--s-8);
     }
   }
-  /* On a wide but not tall screen the small pieces come off the wall, for the same reason. */
-  @media (min-width: 768px) and (min-height: 561px) and (max-height: 1000px) {
+  /* On a tablet or a short window the small pieces come off the wall, so the closing screen fits. */
+  @media (min-height: 561px) and (max-height: 1000px) {
     :global(.bar:has(.tut__sign--end)) :global(.bar__extras) {
       display: none;
     }
   }
-  /* On a phone the closing screen needs the top of the wall for what was learned. */
-  @media (max-width: 767px) {
-    :global(.tut__sign--end) {
-      font-size: var(--fs-h2);
+  /* A phone lying down: the choices stay whole and the board gives way. */
+  @media (max-height: 560px) {
+    .tut__sign {
+      margin: 0;
+    }
+    :global(.bar:has(.tut__sign--end)) {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    }
+    .tut__sign--end {
+      font-size: var(--fs-h1);
+      line-height: var(--lh-h1);
+    }
+    :global(.tut__say) {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      max-width: 30rem;
+    }
+    .tut__text {
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: var(--c-frame) var(--c-frame-lo);
+    }
+    .tut__acts {
+      flex: none;
+      gap: var(--s-8);
+      max-width: 30rem;
+    }
+    .tut__row {
+      gap: var(--s-8);
+    }
+    .tut__acts :global(.btn) {
+      padding-inline: var(--s-8);
+    }
+    .tut__learnedtitle {
+      margin: var(--s-4) 0 var(--s-2);
+      font-size: var(--fs-body);
     }
     .tut__learned {
-      gap: var(--s-2);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--s-2) var(--s-8);
+      line-height: 1.1;
     }
-    :global(.bar:has(.tut__sign--end)) :global(.bar__string),
-    :global(.bar:has(.tut__sign--end)) :global(.bar__extras),
-    :global(.bar:has(.tut__sign--end)) :global(.bar__lamp) {
-      display: none;
+    .tut__learned li {
+      gap: var(--s-4);
+    }
+    .tut__learned :global(svg) {
+      margin-top: 0;
+    }
+    /* "optional" stays beside the name: the button that carries it takes the width it needs */
+    .tut__row > :global(.btn:has(.tut__opt)) {
+      flex: 1 0 auto;
+      white-space: nowrap;
+    }
+    :global(.say:has(.tut__learned)) .tut__text > p:first-child {
+      font-size: var(--fs-small);
+      line-height: 1.15;
+    }
+  }
+  /* The smallest phones: the three closing choices share one row, so the board keeps its height. */
+  @media (max-height: 360px), (max-width: 700px) and (max-height: 400px) {
+    .tut__acts--end {
+      display: flex;
+    }
+    .tut__acts--end .tut__row {
+      display: contents;
+    }
+    .tut__acts--end > :global(.btn) {
+      flex: 1.2 1 0;
+      width: auto;
+      min-width: 0;
+      font-size: var(--fs-h2);
+    }
+    .tut__acts--end .tut__row > :global(.btn:has(.tut__opt)) {
+      flex: 1 1 0;
+      flex-direction: column;
+      gap: 0;
+    }
+  }
+  /* The smallest phones: the Mozo's lines go down a step. */
+  @media (max-height: 360px) {
+    .tut__text > p {
+      font-size: var(--fs-small);
+      line-height: 1.2;
+    }
+  }
+  /* A narrow half: the long closing sign does not fit beside the back button, so it goes under it. */
+  @media (max-height: 560px) {
+    @container (max-width: 319px) {
+      :global(.shell--back .bar .bar__head) .tut__sign.tut__sign--end {
+        margin: var(--h-ctl) var(--s-4) 0;
+        font-size: var(--fs-h2);
+        line-height: var(--lh-h2);
+      }
     }
   }
 </style>

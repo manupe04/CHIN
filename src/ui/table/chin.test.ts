@@ -21,24 +21,49 @@ const MATCH = [
   ['10c', '7b'],
 ];
 
+const fooled = (piles: string[][]) => {
+  const state = table(piles);
+  state.players[0].mirage = { pile: 0, until: 5000 };
+  return state;
+};
+const NO_MATCH = [
+  ['2o', '7e'],
+  ['10c', '8b'],
+];
+
 describe('the lit Chin button', () => {
-  it("does not give a match away: without the Ojo del Timbero it stays at rest", () => {
-    expect(chinLit(table(MATCH), 0)).toBe(false);
+  it('lights up whenever the two Montones show the same value', () => {
+    expect(chinLit(table(MATCH), 0)).toBe(true);
   });
 
-  it('lights up under the Ojo del Timbero while the Montones match', () => {
+  it('stays at rest while they do not match', () => {
+    expect(chinLit(table(NO_MATCH), 0)).toBe(false);
+  });
+
+  it('stays at rest while there are too few cards on the Montones to call', () => {
+    expect(chinLit(table([['7e'], ['10c', '7b']]), 0)).toBe(false);
+  });
+
+  it('stays at rest with two jokers on top', () => {
+    expect(chinLit(table([['2o', 'J'], ['10c', 'J']]), 0)).toBe(false);
+  });
+
+  it('falls for an Espejismo, like the person looking at the Montones', () => {
+    expect(chinLit(fooled(NO_MATCH), 0)).toBe(true);
+  });
+
+  it('is not fooled under the Ojo del Timbero, which only answers to a real match', () => {
+    const lie = fooled(NO_MATCH);
+    lie.players[0].eyeUntil = 5000;
+    expect(chinLit(lie, 10)).toBe(false);
+    const real = table(MATCH);
+    real.players[0].eyeUntil = 5000;
+    expect(chinLit(real, 10)).toBe(true);
+  });
+
+  it('stays at rest once the Chin has been called', () => {
     const state = table(MATCH);
-    step(state, { t: 10, type: 'power', p: 0, index: 0 });
-    expect(chinLit(state, 10)).toBe(true);
-    expect(chinLit(state, 10 + TIMING.eye)).toBe(false);
-  });
-
-  it('stays at rest under the Ojo while they do not match', () => {
-    const state = table([
-      ['2o', '7e'],
-      ['10c', '8b'],
-    ]);
-    step(state, { t: 10, type: 'power', p: 0, index: 0 });
+    step(state, { t: 10, type: 'chin', p: 0 });
     expect(chinLit(state, 10)).toBe(false);
   });
 });
@@ -75,6 +100,17 @@ describe('the beats of the cinematic', () => {
     expect(shout).toBeLessThan(words);
     expect(words).toBeLessThan(sweep);
     expect(sweep + sweepMs).toBeLessThanOrEqual(total);
+  });
+
+  it('spills the glass of a wrong Chin fast: the words land with the wine, and it is over before the Montones leave', () => {
+    const { spillHit, spill, spillFrames, words, sweep, total } = CHIN_BEATS;
+    // A whole number of frames, and the hit falls on one of them.
+    expect(spill % spillFrames).toBe(0);
+    expect(spillHit % (spill / spillFrames)).toBe(0);
+    expect(spillHit).toBeLessThan(words);
+    expect(words).toBeLessThan(spill);
+    expect(spill).toBeLessThan(sweep);
+    expect(sweep).toBeLessThan(total);
   });
 
   it('keeps the rule: the Montones change hands when the pause ends, not before', () => {

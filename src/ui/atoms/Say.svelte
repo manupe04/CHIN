@@ -7,7 +7,8 @@
   Props
     who       name on the gold tag ("El Mozo"). Screen readers hear it before the line. Optional.
     tail      true = draw the tail on the left edge, pointing at a portrait standing to the left.
-              'up' = on the top edge, centred, pointing at whoever stands above. Default false.
+              'up' = on the top edge, centred, pointing at whoever stands above; on a phone lying down (up to
+              560 px tall) he stands to the left, so it turns to the left edge. Default false.
     live      true = announce new text politely (a coach bubble whose line changes). Default false.
     class     extra classes: the placement (`at`) and your own class for --x / --y / width.
     children  what is said: one or more <p>.
@@ -46,7 +47,7 @@
     margin: 0;
     z-index: 2;
   }
-  /* Tail pointing at the portrait: four stepped columns in wood, one ink outline behind them (a 1 ap larger copy). */
+  /* Tail pointing at the portrait: four stepped columns in brass, one ink outline behind them (a 1 ap larger copy). */
   .say--tail::before,
   .say--tail::after {
     content: '';
@@ -61,8 +62,8 @@
     width: calc(var(--px) * 12);
     height: calc(var(--px) * 16);
     background-image:
-      linear-gradient(var(--wood-500), var(--wood-500)), linear-gradient(var(--wood-500), var(--wood-500)),
-      linear-gradient(var(--wood-500), var(--wood-500)), linear-gradient(var(--wood-500), var(--wood-500));
+      linear-gradient(var(--c-frame), var(--c-frame)), linear-gradient(var(--c-frame), var(--c-frame)),
+      linear-gradient(var(--c-frame), var(--c-frame)), linear-gradient(var(--c-frame), var(--c-frame));
     background-size:
       calc(var(--px) * 3) calc(var(--px) * 4),
       calc(var(--px) * 3) calc(var(--px) * 8),
@@ -102,7 +103,7 @@
     top: calc(var(--px) * -13);
     width: calc(var(--px) * 18);
     height: calc(var(--px) * 10);
-    background: var(--wood-500);
+    background: var(--c-frame);
     clip-path: polygon(
       0 100%, 0 80%, 16.6% 80%, 16.6% 60%, 33.3% 60%, 33.3% 20%, 44.4% 20%, 44.4% 0, 55.6% 0, 55.6% 20%,
       66.7% 20%, 66.7% 60%, 83.4% 60%, 83.4% 80%, 100% 80%, 100% 100%
@@ -111,5 +112,12 @@
   }
   .say--up .say__who {
     left: calc(var(--px) * 8);
+  }
+  @media (max-height: 560px) {
+    .say--up::before {
+      left: calc(var(--px) * -15);
+      top: calc(50% - var(--px) * 5);
+      rotate: -90deg;
+    }
   }
 </style>

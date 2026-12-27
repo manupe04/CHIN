@@ -1,7 +1,8 @@
 <!--
   ChinToast: the cinematic of a Chin. Called well, two flutes come in from the sides, clink over the middle of the
   table with a splash and ¡CHIN! lands from the side of whoever called; then they leave so the Montones can be seen
-  going to whoever takes them (the table moves those). Called wrong, there is no toast: only a stamp.
+  going to whoever takes them (the table moves those). Called wrong, there is no toast: one of those flutes tips over
+  on the same spot, the wine runs out over the table and the words land under it as it hits.
 
   Who called and who takes is said on a plate lying on that side's own cards. With "reduce motion" a single still
   card says the same. It only draws; the beats are in chin.ts and the words are also announced by the table.
@@ -27,9 +28,6 @@
     y,
     farY,
     nearY,
-    outside,
-    stampX,
-    stampY,
     title,
     lines,
     who,
@@ -43,13 +41,9 @@
     /** The middle of the Montones. */
     x: number;
     y: number;
-    /** Where each side's plate lies: beyond its hand, or over it when the screen has no room there. */
+    /** Where each side's plate lies: over its hand. */
     farY: number;
     nearY: number;
-    outside: boolean;
-    /** Where a wrong call is stamped: on the caller's side, clear of the Montones. */
-    stampX: number;
-    stampY: number;
     /** The words of a wrong call, stamped. */
     title: string;
     /** What is said about who called and about who takes the Montones. */
@@ -61,8 +55,12 @@
   /** The plate of the taker; the Escudo del Mozo leaves it across from the caller. */
   const taker = $derived<Side>(scene.to ?? (scene.caller === 'near' ? 'far' : 'near'));
   const sides = $derived<Side[]>(taker === scene.caller ? [scene.caller] : [scene.caller, taker]);
-  const beats = `--clink:${CHIN_BEATS.clink}ms;--shout:${CHIN_BEATS.shout}ms;--words:${CHIN_BEATS.words}ms;--sweep:${CHIN_BEATS.sweep}ms`;
+  const beats = `--clink:${CHIN_BEATS.clink}ms;--shout:${CHIN_BEATS.shout}ms;--words:${CHIN_BEATS.words}ms;--sweep:${CHIN_BEATS.sweep}ms;--spill-hit:${CHIN_BEATS.spillHit}ms;--spill:${CHIN_BEATS.spill}ms;--spill-frames:${CHIN_BEATS.spillFrames}`;
 </script>
+
+{#snippet spilled()}
+  <span class="ct-spill"><span class="ct-spill__wine"></span><span class="ct-spill__glass"></span></span>
+{/snippet}
 
 {#snippet said(side: Side)}
   <Portrait recipe={who[side].recipe} photo={who[side].photo} size="sm" />
@@ -84,8 +82,8 @@
   <div class="ct-veil"></div>
 
   {#if still}
-    <div class="ct-card" style="top:{y}px">
-      {#if scene.ok}<span class="ct-shout"></span>{:else}<span class="ct-stamp">{title}</span>{/if}
+    <div class="ct-card" style="left:{x}px;top:{y}px">
+      {#if scene.ok}<span class="ct-shout"></span>{:else}{@render spilled()}<span class="ct-stamp"><Icon name="i-error" />{title}</span>{/if}
       {#each sides as side (side)}
         <div class="ct-plate">{@render said(side)}</div>
       {/each}
@@ -101,12 +99,13 @@
         <span class="ct-shout ct-shout--{scene.caller}"></span>
       </div>
     {:else}
-      <div class="ct-at" style="left:{stampX}px;top:{stampY}px">
-        <span class="ct-stamp"><Icon name="i-error" />{title}</span>
+      <div class="ct-at" style="left:{x}px;top:{y}px">{@render spilled()}</div>
+      <div class="ct-at" style="left:{x}px;top:{y + 19 * k}px">
+        <span class="ct-stamp ct-stamp--{scene.caller}"><Icon name="i-error" />{title}</span>
       </div>
     {/if}
     {#each sides as side (side)}
-      <div class="ct-plate ct-plate--{side}" class:ct-plate--outside={outside} class:ct-plate--takes={side === taker && !!scene.to} style="top:{side === 'near' ? nearY : farY}px">
+      <div class="ct-plate ct-plate--{side}" class:ct-plate--takes={side === taker && !!scene.to} style="left:{x}px;top:{side === 'near' ? nearY : farY}px">
         {@render said(side)}
       </div>
     {/each}
@@ -117,13 +116,13 @@
   .ct {
     position: absolute;
     inset: 0;
-    overflow: hidden;
     pointer-events: none;
   }
   /* The hands step back into the dark; the Montones stay above it (see Table.svelte). */
+  /* it runs past the safe areas to the edges of the screen, where the table clips it */
   .ct-veil {
     position: absolute;
-    inset: 0;
+    inset: -100px;
     z-index: 5;
     background: rgba(12, 6, 4, 0.6);
   }
@@ -174,17 +173,43 @@
     background: url('../../assets/pixel/scenery/table/chin-shout.png') 0 0 / 100% 100% no-repeat;
     filter: drop-shadow(0 calc(3px * var(--k)) 0 var(--c-shadow));
   }
+  /*
+    The flute that tips over, frames of 120 x 88: the glass with what pours from it, over the wine on the table. The
+    lying glass is centred on the Montones. At rest both show the last frame of the spill, the still of reduce motion.
+  */
+  .ct-spill {
+    position: absolute;
+    left: calc(-60px * var(--k));
+    top: calc(-70px * var(--k));
+    width: calc(120px * var(--k));
+    height: calc(88px * var(--k));
+  }
+  .ct-spill__wine,
+  .ct-spill__glass {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: calc(88px * var(--k));
+    background: url('../../assets/pixel/scenery/table/chin-spill-wine.png') calc(-1080px * var(--k)) 0 / calc(1440px * var(--k)) 100% no-repeat;
+    image-rendering: pixelated;
+  }
+  .ct-spill__glass {
+    background-image: url('../../assets/pixel/scenery/table/chin-spill.png');
+    background-size: calc(1200px * var(--k)) 100%;
+    filter: drop-shadow(calc(2px * var(--k)) calc(3px * var(--k)) 0 var(--c-shadow));
+  }
   .ct-stamp {
     box-sizing: border-box;
     position: absolute;
     left: 0;
-    top: 0;
-    translate: -50% -50%;
+    top: 11px;
+    translate: -50% 0;
     display: flex;
-    flex-direction: column;
     align-items: center;
+    gap: var(--s-12);
     width: max-content;
-    max-width: 200px;
+    max-width: calc(100vw - 48px);
     padding: var(--s-4) var(--s-16);
     text-align: center;
     text-wrap: balance;
@@ -206,7 +231,6 @@
     box-sizing: border-box;
     position: absolute;
     z-index: 9;
-    left: 50%;
     translate: -50% -50%;
     display: flex;
     align-items: center;
@@ -226,13 +250,6 @@
       0 0 0 3px var(--red-500),
       0 0 0 6px var(--ink-0),
       0 8px 0 6px var(--c-shadow);
-  }
-  /* Beyond the hands, so the Mazo the Montones go to stays in sight. */
-  .ct-plate--far.ct-plate--outside {
-    translate: -50% -100%;
-  }
-  .ct-plate--near.ct-plate--outside {
-    translate: -50% 0;
   }
   .ct-plate__text {
     display: flex;
@@ -276,7 +293,6 @@
   .ct-card {
     position: absolute;
     z-index: 9;
-    left: 50%;
     translate: -50% -50%;
     display: flex;
     flex-direction: column;
@@ -285,10 +301,21 @@
     width: max-content;
     max-width: 100%;
   }
+  /* Only the part of the frame the lying glass takes. */
+  .ct-card .ct-spill {
+    position: relative;
+    left: 0;
+    top: 0;
+    height: calc(36px * var(--k));
+  }
   .ct-card .ct-shout,
   .ct-card .ct-stamp {
     position: static;
     translate: 0 0;
+  }
+  /* Clear of its own frame, which is drawn outside the box. */
+  .ct-card .ct-stamp {
+    margin-block: var(--s-12);
   }
   .ct-card .ct-plate {
     position: static;
@@ -386,16 +413,68 @@
         filter: brightness(1.6) drop-shadow(0 calc(3px * var(--k)) 0 var(--c-shadow));
       }
     }
+    /* Over at once, then held; the glass is taken away and the puddle dries as the Montones start to leave. */
+    .ct:not(.ct--still) .ct-spill__glass {
+      animation:
+        ct-spill var(--spill) steps(var(--spill-frames), jump-none) both,
+        ct-spill-out 180ms cubic-bezier(0.5, 0, 1, 0.6) calc(var(--sweep) - 120ms) forwards;
+    }
+    .ct:not(.ct--still) .ct-spill__wine {
+      animation:
+        ct-spill var(--spill) steps(var(--spill-frames), jump-none) both,
+        ct-spill-dry 180ms steps(3, start) calc(var(--sweep) - 120ms) forwards;
+    }
+    @keyframes ct-spill {
+      from {
+        background-position-x: 0;
+      }
+      to {
+        background-position-x: calc(-1080px * var(--k));
+      }
+    }
+    @keyframes ct-spill-out {
+      to {
+        translate: calc(-50vw - 70px * var(--k)) 0;
+      }
+    }
+    @keyframes ct-spill-dry {
+      from {
+        background-position-x: calc(-1080px * var(--k));
+      }
+      to {
+        background-position-x: calc(-1440px * var(--k));
+      }
+    }
+    /* From the side of whoever called, like the good one: it is in place on the frame where the wine hits. */
+    .ct-stamp--near {
+      --from: 1;
+    }
+    .ct-stamp--far {
+      --from: -1;
+    }
     .ct:not(.ct--still) .ct-stamp {
-      animation: ct-stamp 220ms steps(4, end) 60ms both;
+      animation:
+        ct-stamp 200ms cubic-bezier(0.3, 0, 0.3, 1) calc(var(--spill-hit) - 120ms) both,
+        ct-stamp-flash 120ms steps(1, end) var(--spill-hit);
     }
     @keyframes ct-stamp {
       0% {
         opacity: 0;
-        translate: -50% calc(-50% - 56px);
+        translate: -50% calc(var(--from) * 40px * var(--k));
       }
-      25% {
+      15% {
         opacity: 1;
+      }
+      60% {
+        translate: -50% calc(var(--from) * -4px * var(--k));
+      }
+      100% {
+        translate: -50% 0;
+      }
+    }
+    @keyframes ct-stamp-flash {
+      0% {
+        filter: brightness(1.4);
       }
     }
     .ct:not(.ct--still) .ct-plate {

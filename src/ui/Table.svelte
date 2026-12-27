@@ -1,6 +1,6 @@
 <!--
   Table: the Partida on a wooden table seen in perspective (S17). It fills whatever room it is given: the table
-  surface is drawn by table/Surface.svelte, and table/layout.ts says where each card lies on it for that size. The
+  surface is drawn by table/Surface.svelte, and table/layout.ts says where each card lies on it for that size (a screen lying down: the game is landscape only). The
   person's Mano is nearest and largest, the Rival's far away and face up, and every card's sides run to the same
   vanishing point. It goes inside a fluid Shell (see screens/Play.svelte).
 
@@ -45,7 +45,7 @@
   import ChinToast from './table/ChinToast.svelte';
   import { carry, fly, offset, place, snap } from './table/flight';
   import { actionFor, HAND_KEYS, keyLabel, noticeSide, POWER_KEYS } from './table/keys';
-  import { faceMatrix, STACK, tableLayout, type Lying, type Place } from './table/layout';
+  import { faceMatrix, outline, pileFan, stackLift, stackRise, tableLayout, type Lying, type Place } from './table/layout';
   import Surface from './table/Surface.svelte';
   import cloud from './table/humo-cloud.svg';
 
@@ -243,7 +243,9 @@
     view.piles.map((pile) => (pile.length && isJoker(pile[pile.length - 1]) ? neededValues(pile) : undefined)),
   );
   const eyeOn = $derived(now < me.eyeUntil);
-  const glow = $derived(chinLit(view, now));
+  /** The button turns gold on a match; the Montones themselves only light up under the Ojo del Timbero. */
+  const lit = $derived(chinLit(view, now));
+  const glow = $derived(eyeOn && lit);
 
   /* --- the Chin in course: what the cinematic says and where the Montones go --- */
   const call = $derived(view.phase === 'chin' ? session.chin : null);
@@ -378,9 +380,9 @@
     void fullH;
     return (root && Number(getComputedStyle(root).getPropertyValue('--art'))) || 1;
   });
-  const lay = $derived(tableLayout({ w: safeW || 390, h: safeH || 844, art, reserve }));
-  /* Plates beyond the hands on a phone; over them on a wide screen or under the lesson guide, which has that room. */
-  const plateBeside = $derived(!lay.wide && !reserve);
+  const lay = $derived(
+    tableLayout({ w: safeW || 844, h: safeH || 390, art, reserve, powers: me.powers.length, big: !!session.tutor }),
+  );
   const inset = $derived.by(() => {
     void safeW;
     void safeH;
@@ -395,9 +397,21 @@
   const myArea = $derived(around(lay.hand));
   const foeArea = $derived(around(lay.foeHand));
   const centre = $derived(around(lay.piles));
+  /** The middle of the table, where what is said over it goes: not always the middle of the screen. */
+  const axis = $derived(lay.vp.x);
 
   const box = (p: Place, origin: { x: number; y: number } = { x: 0, y: 0 }) =>
     `left:${p.x - origin.x}px;top:${p.y - origin.y}px;width:${p.w}px;height:${p.h}px`;
+
+  /** The count under a Mazo: a narrow one only has room for the number, its accessible name says the rest. */
+  const deckTag = (count: number, p: Place) => (p.w < 64 ? count : extra.deck(count));
+
+  /** The Rival's hand, and how many cards lie on each of its stacks: its picture hides them from a screen reader. */
+  const foeHandLabel = $derived(
+    [extra.rivalHand, ...foe.under.filter((u) => u.length).map((u) => extra.stacked(u.length + 1))].join('. '),
+  );
+  /** A card `k` of a position with `under` cards beneath its top one (which is `k === under`). */
+  const lifted = (k: number, under: number, p: Place) => (k < under ? -snap(stackLift(k, under, p.h)) : 0);
 
   /** The card art, drawn at a whole multiple of its own size and then laid on the table. */
   function face(p: Lying) {
@@ -407,13 +421,31 @@
   }
 </script>
 
+<!-- From three cards on a position, the edges are too thin to count: the number is written on the stack. -->
+{#snippet stackCount(under: number, p: Lying)}
+  {#if under > 1}
+    <span
+      class="tag tb-tag tb-stackn"
+      role="img"
+      aria-label={extra.stacked(under + 1)}
+      style="top:{-snap(stackRise(under, p.h))}px;right:{p.w - p.tr + 2}px">x{under + 1}</span
+    >
+  {/if}
+{/snippet}
+
+<!-- Where a card is missing: its outline on the table, dashed in art pixels. -->
+{#snippet gapShape(p: Lying)}
+  <svg width={p.w} height={p.h} aria-hidden="true" shape-rendering="crispEdges">
+    <polygon points={outline(p, 4 * art).map((c) => `${c.x},${c.y}`).join(' ')} />
+  </svg>
+{/snippet}
+
 <svelte:window onkeydown={key} />
 <svelte:document onvisibilitychange={autoPause} />
 
 <div
   class="tb"
   class:tb--tutor={!!session.tutor}
-  class:tb--wide={lay.wide}
   class:is-chin={!!scene}
   class:is-paused={session.paused}
   bind:this={root}
@@ -429,8 +461,11 @@
     {art}
   />
   <!-- Two things left on the table, far from anything to tap: only where a wide screen has bare wood to spare. -->
-  {#if lay.wide && fullW >= 1100}
-    <img class="tb-prop tb-prop--left" src={chopp} alt="" />
+  {#if fullW >= 1100}
+    <!-- The left one only where the power ups stand far enough in to leave it its place. -->
+    {#if !lay.rail || lay.rail.x > Math.max(128, fullW * 0.12) + 136}
+      <img class="tb-prop tb-prop--left" src={chopp} alt="" />
+    {/if}
     <img class="tb-prop tb-prop--right" src={ashtray} alt="" />
   {/if}
 
@@ -438,43 +473,35 @@
     <h1 class="sr-only">{extra.matchVs(session.rival.name)}</h1>
 
     <section aria-label={extra.rivalSeat(session.rival.name)}>
-      <!-- Top strip: who the Rival is and their slots on the left, pause on the right. -->
-      <div class="tb-rival tb-hud">
+      <!-- Top strip: who the Rival is on the left, pause on the right. Their power ups are theirs to know. -->
+      <div class="tb-rival tb-hud" style:max-width="{foeArea.x - 16}px">
         <div class="tb-chip plate foe">
           <Portrait recipe={session.rival.avatar} size="sm" />
           <span class="tb-name">{session.rival.name}</span>
         </div>
-        {#if foe.powers.length}
-          <div class="tb-rpu" role="group" aria-label={extra.rivalPowers(session.rival.name)}>
-            {#each foe.powers as pw, index (index)}
-              <span role="img" aria-label="{powerName(pw.id)}: {pw.used ? extra.spent : extra.ready}">
-                <PowerIcon id={pw.id} size="sm" status={pw.used ? 'spent' : 'ready'} />
-              </span>
-            {/each}
-          </div>
-        {/if}
       </div>
 
-      <div class="tb-zone hand foehand" class:mix={mixed === 1} style={box(foeArea)} role="img" aria-label={extra.rivalHand}>
+      <div class="tb-zone hand foehand" class:mix={mixed === 1} style={box(foeArea)} role="img" aria-label={foeHandLabel}>
         {#each foe.hand as card, slot (slot)}
           {@const p = lay.foeHand[slot]}
           <div class="slot" style="{box(p, foeArea)};--i:{slot}">
             {#each card ? [...foe.under[slot], card] : [] as c, k (c.id)}
               <div
                 class="mover"
-                style:top="{-(foe.under[slot].length - k) * STACK * p.h}px"
+                style:top="{lifted(k, foe.under[slot].length, p)}px"
                 in:receive={{ key: c.id, delay: view.phase === 'countdown' ? slot * 70 : 0 }}
                 out:send={{ key: c.id }}
               >
                 <div class="face" style={face(p)}><Card card={c} back={foeFogged} /></div>
               </div>
             {/each}
+            {@render stackCount(foe.under[slot].length, p)}
           </div>
         {/each}
       </div>
       <div class="deck foedeck" style={box(lay.foeDeck)} role="img" aria-label={extra.rivalDeck(foe.deck.length)}>
         {#if foe.deck.length}<div class="mover"><div class="face face--pack" style={face(lay.foeDeck)}><Card back /></div></div>{/if}
-        <span class="tag tb-tag tb-count-tag">{extra.deck(foe.deck.length)}</span>
+        <span class="tag tb-tag tb-count-tag">{deckTag(foe.deck.length, lay.foeDeck)}</span>
       </div>
       {#if foe.shield || foeLocked || foeFogged}
         <div class="tb-status tb-status--foe" style="top:{foeArea.y}px;left:{foeArea.x + foeArea.w / 2}px">
@@ -512,12 +539,13 @@
           >
             {#each stacks[i] as card, k (card.id)}
               {@const depth = stacks[i].length - 1 - k}
+              {@const fan = pileFan(i ? 1 : -1, depth, p.w)}
               <div
                 class="mover stacked"
                 class:top={depth === 0}
                 class:fake={card.id < 0}
-                style:left="{(-3 * depth * p.w) / 72}px"
-                style:top="{(-2 * depth * p.w) / 72}px"
+                style:left="{fan.x}px"
+                style:top="{fan.y}px"
                 in:receive={{ key: card.id }}
                 out:leave
               >
@@ -530,10 +558,10 @@
           </button>
         {/each}
       </div>
-      <div class="tb-chin chinbtn" class:glow style={box(lay.chin)}>
-        <ChinButton lit={glow} onclick={() => session.send({ type: 'chin' })} />
-        <!-- Said as well as shown: what the Ojo del Timbero points out. -->
-        <span class="sr-only" role="status">{glow ? extra.chinMatch : ''}</span>
+      <div class="tb-chin chinbtn" class:glow={lit} style={box(lay.chin)}>
+        <ChinButton {lit} onclick={() => session.send({ type: 'chin' })} />
+        <!-- Said as well as shown: the Montones match. -->
+        <span class="sr-only" role="status">{lit ? extra.chinMatch : ''}</span>
       </div>
     </section>
 
@@ -549,39 +577,42 @@
         {#if me.deck.length}
           <span class="face face--pack" style={face(lay.myDeck)}><Card back /></span>
         {:else}
-          <span class="tb-gap"></span>
+          <span class="tb-gap">{@render gapShape(lay.myDeck)}</span>
         {/if}
-        <span class="tag tb-tag tb-count-tag">{extra.deck(me.deck.length)}</span>
+        <span class="tag tb-tag tb-count-tag">{deckTag(me.deck.length, lay.myDeck)}</span>
       </button>
-      <div class="tb-seat" style:top={lay.wide ? null : `${lay.seat}px`}>
-        <div class="tb-chip plate mine">
-          <Portrait recipe={app.settings.avatar} photo={app.photo} size="sm" />
-          <span class="tb-name">{app.name}</span>
-        </div>
-        {#if me.powers.length}
-          <div class="tb-mypu powers" role="group" aria-label={extra.myPowers}>
-            {#each me.powers as pw, index (index)}
-              <div class="tb-pw">
-                <button
-                  class="power"
-                  class:used={pw.used}
-                  class:fresh={fresh === index && !pw.used}
-                  data-id={pw.id}
-                  disabled={pw.used}
-                  title={powerName(pw.id) + ': ' + i18n.power(pw.id).short}
-                  aria-label="{powerName(pw.id)}, {t.kinds[POWER_KIND[pw.id]]}: {pw.used ? extra.spent : extra.ready}"
-                  aria-keyshortcuts={keyLabel(POWER_KEYS[index])}
-                  onclick={() => session.send({ type: 'power', index })}
-                >
-                  <PowerIcon id={pw.id} size="sm" status={pw.used ? 'spent' : fresh === index ? 'recovered' : 'ready'} />
-                </button>
-                <kbd class="tb-cap tb-cap--pw" aria-hidden="true">{keyLabel(POWER_KEYS[index])}</kbd>
-                <span class="tb-st" aria-hidden="true">{pw.used ? extra.spent : extra.ready}</span>
-              </div>
-            {/each}
-          </div>
-        {/if}
+      <div class="tb-chip plate mine tb-me" style:max-width="{myArea.x - 16}px">
+        <Portrait recipe={app.settings.avatar} photo={app.photo} size="sm" />
+        <span class="tb-name">{app.name}</span>
       </div>
+      {#if lay.rail}
+        <div
+          class="tb-mypu powers"
+          role="group"
+          aria-label={extra.myPowers}
+          style="{box(lay.rail)};--px:{art * lay.power.zoom}px;grid-template-columns:repeat({lay.power.cols},auto)"
+        >
+          {#each me.powers as pw, index (index)}
+            <div class="tb-pw">
+              <button
+                class="power"
+                class:used={pw.used}
+                class:fresh={fresh === index && !pw.used}
+                data-id={pw.id}
+                disabled={pw.used}
+                title={powerName(pw.id) + ': ' + i18n.power(pw.id).short}
+                aria-label="{powerName(pw.id)}, {t.kinds[POWER_KIND[pw.id]]}: {pw.used ? extra.spent : extra.ready}"
+                aria-keyshortcuts={keyLabel(POWER_KEYS[index])}
+                onclick={() => session.send({ type: 'power', index })}
+              >
+                <PowerIcon id={pw.id} size="sm" status={pw.used ? 'spent' : fresh === index ? 'recovered' : 'ready'} />
+              </button>
+              <kbd class="tb-cap tb-cap--pw" aria-hidden="true">{keyLabel(POWER_KEYS[index])}</kbd>
+              <span class="tb-st" aria-hidden="true">{pw.used ? extra.spent : extra.ready}</span>
+            </div>
+          {/each}
+        </div>
+      {/if}
       {#if me.shield || eyeOn || haze}
         <div class="tb-status" style="top:{myArea.y}px;left:{myArea.x + myArea.w / 2}px">
           {#if me.shield}<span class="tag tag--blue tb-tag">{powerName('escudo')}</span>{/if}
@@ -597,10 +628,13 @@
             data-slot={slot}
             class:selected={selected === slot}
             class:shake={shake === slot}
-            style="{box(p, myArea)};--i:{slot};--rise:{me.under[slot].length * STACK * p.h}px"
+            style="{box(p, myArea)};--i:{slot};--rise:{stackRise(me.under[slot].length, p.h)}px"
           >
             {#if !card}
-              <span class="tb-gap" role="img" aria-label={extra.emptySlot}>{manual && me.deck.length ? extra.tapDeck : ''}</span>
+              <span class="tb-gap" role="img" aria-label={extra.emptySlot}>
+                {@render gapShape(p)}
+                {#if manual && me.deck.length}<span class="tb-gap__word">{extra.tapDeck}</span>{/if}
+              </span>
             {/if}
             {#each card ? [...me.under[slot], card] : [] as c, k (c.id)}
               {@const held = drag?.id === c.id && drag.moved}
@@ -608,7 +642,7 @@
                 class="mover mine"
                 class:dragging={held && !drag!.done}
                 class:dropped={held && drag!.done}
-                style:top="{-(me.under[slot].length - k) * STACK * p.h}px"
+                style:top="{lifted(k, me.under[slot].length, p)}px"
                 style:translate={held ? `${drag!.x}px ${drag!.y}px` : null}
                 role="button"
                 tabindex="-1"
@@ -622,6 +656,7 @@
                 <div class="face" style={face(p)}><Card card={c} back={fogged} /></div>
               </div>
             {/each}
+            {@render stackCount(me.under[slot].length, p)}
             <kbd class="tb-cap tb-cap--slot" aria-hidden="true">{keyLabel(HAND_KEYS[slot])}</kbd>
           </div>
         {/each}
@@ -630,20 +665,20 @@
 
     <!-- Cerrojo on me: a word over the hand; the pop-up says who did it. -->
     {#if locked}
-      <span class="tag tag--red tb-tag tb-locktag tb-over" role="status" style="top:{myArea.y + 8}px">
+      <span class="tag tag--red tb-tag tb-locktag tb-over" role="status" style="top:{myArea.y + 8}px;left:{axis}px">
         <Icon name="i-warn" />{extra.noPlay(count(me.lockedUntil))}
       </span>
     {/if}
     <!-- Humo del Salón on me: a cloud over the hand, which is face down, and the seconds left. -->
     {#if fogged}
-      <img class="tb-cloud" src={cloud} alt="" width="390" height="170" style="top:{myArea.y - 24 * art}px" />
-      <div class="panel panel--chalk tb-seconds tb-over" role="status" aria-label={extra.secondsLeft(count(me.fogUntil))} style="top:{myArea.y + myArea.h / 2}px">
+      <img class="tb-cloud" src={cloud} alt="" width="390" height="170" style="top:{myArea.y - 24 * art}px;left:{axis}px" />
+      <div class="panel panel--chalk tb-seconds tb-over" role="status" aria-label={extra.secondsLeft(count(me.fogUntil))} style="top:{myArea.y + myArea.h / 2}px;left:{axis}px">
         {count(me.fogUntil)}
       </div>
     {/if}
 
     {#if view.phase === 'playing' && view.stallUntil}
-      <div class="panel panel--chalk tb-plaque tb-over" role="status" style="top:{centre.y}px">
+      <div class="panel panel--chalk tb-plaque tb-over" role="status" style="top:{centre.y}px;left:{axis}px">
         <b>{t.stall}</b><span>{extra.newCardIn(count(view.stallUntil))}</span>
       </div>
     {/if}
@@ -657,7 +692,10 @@
         {@const side = noticeSide(toast.who)}
         <div
           class="tb-pop tb-pop--{side}"
-          style="top:{lay.notice.y}px;width:{lay.notice.w}px"
+          class:tb-pop--strip={side === 'left' || lay.notice.top}
+          style={toast.who === 0
+            ? `top:${lay.notice.near}px;width:${lay.notice.w}px`
+            : `top:${lay.notice.far}px;max-width:${lay.notice.farW}px`}
           aria-hidden="true"
           in:popup={{ side }}
           out:popup={{ side }}
@@ -675,7 +713,7 @@
     {#if view.phase === 'countdown' && session.running}
       {@const left = count(view.phaseUntil)}
       <div class="tb-veil"></div>
-      <div class="panel panel--chalk tb-count tb-over" role="status" aria-label="{extra.startsIn} {left}" style="top:{centre.y}px">
+      <div class="panel panel--chalk tb-count tb-over" role="status" aria-label="{extra.startsIn} {left}" style="top:{centre.y + centre.h / 2}px;left:{axis}px">
         <p class="t-body t-chalk">{extra.startsIn}</p>
         <p class="tb-bignum">{left}</p>
         <div class="tb-pips" aria-hidden="true">
@@ -692,18 +730,11 @@
         {lines}
         {recovered}
         still={still()}
-        k={lay.wide && fullH < 560 ? 2 : art + 2}
+        k={fullH < 560 ? 2 : art + 2}
         x={centre.x + centre.w / 2}
         y={centre.y + centre.h / 2}
-        farY={plateBeside ? Math.max(foeArea.y - 10, 92) : foeArea.y + foeArea.h / 2}
-        nearY={plateBeside ? Math.min(myArea.y + myArea.h + 12, safeH - 84) : myArea.y + myArea.h / 2}
-        outside={plateBeside}
-        stampX={lay.wide || call!.p === 0 ? lay.chin.x + lay.chin.w / 2 : centre.x + centre.w / 2}
-        stampY={lay.wide
-          ? lay.chin.y + lay.chin.h / 2
-          : call!.p === 0
-            ? lay.chin.y + lay.chin.h / 2
-            : (foeArea.y + foeArea.h + centre.y) / 2}
+        farY={foeArea.y + foeArea.h / 2}
+        nearY={myArea.y + myArea.h / 2}
         title={extra.chinBad}
         who={{ near: { recipe: app.settings.avatar, photo: app.photo }, far: { recipe: session.rival.avatar } }}
       />
@@ -734,12 +765,37 @@
     min-height: 0;
     overflow: hidden;
   }
+  /* A laptop has the height for twice the art; the shell only goes there on a taller screen. */
+  @media (min-width: 900px) and (min-height: 640px) {
+    .tb {
+      --art: 2;
+    }
+    .tb-chip {
+      --px: calc(1px * var(--art));
+    }
+    .tb-name {
+      padding-right: var(--s-6);
+      font-size: var(--fs-h2);
+    }
+    .tb-cap {
+      min-width: 32px;
+      height: 32px;
+    }
+    .tb-st,
+    .tb-cap {
+      font-size: var(--fs-lead);
+    }
+  }
   .tb-safe {
     position: absolute;
     top: env(safe-area-inset-top, 0px);
     right: env(safe-area-inset-right, 0px);
     bottom: env(safe-area-inset-bottom, 0px);
     left: env(safe-area-inset-left, 0px);
+  }
+  /* The lesson guide lies under the table and keeps the bottom inset itself. */
+  .tb--tutor .tb-safe {
+    bottom: 0;
   }
   .tb-safe *,
   .tb-safe *::before {
@@ -769,14 +825,18 @@
     filter: brightness(0.8) drop-shadow(6px 8px 0 var(--c-shadow));
   }
   .tb-prop--left {
-    left: 4%;
+    left: max(12%, 128px);
     top: 40%;
     width: calc(20px * 6);
     height: calc(20px * 6);
   }
+  /* A lesson draws the power up twice as big, over the left one's place. */
+  .tb--tutor .tb-prop--left {
+    display: none;
+  }
   .tb-prop--right {
-    right: 4%;
-    top: 7%;
+    right: 2%;
+    top: 16%;
     width: calc(28px * 5);
     height: calc(24px * 5);
   }
@@ -804,16 +864,13 @@
   .tb-chip :global(.avatar-frame) {
     box-shadow: none;
   }
-  /* A long name takes two short lines before it is cut. */
+  /* A name stays on one line, cut only where there is no room for it. */
   .tb-name {
     min-width: 0;
     overflow: hidden;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     line-height: 1;
-    overflow-wrap: break-word;
   }
 
   /* --- top strip --- */
@@ -823,18 +880,6 @@
     left: var(--s-8);
     max-width: calc(100% - 76px);
     display: flex;
-    align-items: center;
-    gap: var(--s-8);
-  }
-  .tb--wide .tb-rival {
-    flex-direction: column;
-    align-items: flex-start;
-    max-width: calc(50% - 160px);
-  }
-  .tb-rpu {
-    flex: none;
-    display: flex;
-    gap: var(--s-4);
   }
   .tb-pause {
     position: absolute;
@@ -937,33 +982,32 @@
   .slot.selected::after {
     top: calc(-28px - var(--rise, 0px));
   }
-  /* Empty position: a dashed frame, and a word while there is something to refill it with. */
+  /* Empty position: the card's outline in dashes, and a word while there is something to refill it with. The box
+     around it stays the drop target. */
   .tb-gap {
     position: absolute;
     inset: 0;
-    box-sizing: border-box;
     display: flex;
     align-items: center;
     justify-content: center;
     text-align: center;
-    padding: var(--s-4);
     font: 400 var(--fs-body) / 1.1 var(--font-text);
     color: var(--bone-100);
-    background-color: rgba(26, 16, 12, 0.45);
-    background-image:
-      linear-gradient(90deg, var(--wood-300) 50%, transparent 0), linear-gradient(90deg, var(--wood-300) 50%, transparent 0),
-      linear-gradient(0deg, var(--wood-300) 50%, transparent 0), linear-gradient(0deg, var(--wood-300) 50%, transparent 0);
-    background-size:
-      calc(var(--px) * 8) var(--s-2),
-      calc(var(--px) * 8) var(--s-2),
-      var(--s-2) calc(var(--px) * 8),
-      var(--s-2) calc(var(--px) * 8);
-    background-position:
-      left top,
-      left bottom,
-      left top,
-      right top;
-    background-repeat: repeat-x, repeat-x, repeat-y, repeat-y;
+  }
+  .tb-gap svg {
+    position: absolute;
+    inset: 0;
+  }
+  .tb-gap polygon {
+    fill: rgba(26, 16, 12, 0.45);
+    stroke: var(--wood-300);
+    stroke-width: 2px;
+    stroke-dasharray: 8px 6px;
+  }
+  .tb-gap__word {
+    position: relative;
+    font-size: var(--fs-small);
+    line-height: 1;
   }
 
   /* --- Montones: the top card and up to three underneath, dimmed with a checker --- */
@@ -976,7 +1020,7 @@
   .tb-pile::after {
     content: '';
     position: absolute;
-    inset: -10px;
+    inset: -8px;
   }
   .tb-pile.armed {
     cursor: pointer;
@@ -992,7 +1036,7 @@
     position: absolute;
     z-index: 2;
     left: 50%;
-    top: calc(100% + 6px);
+    top: calc(100% + 3px);
     translate: -50% 0;
   }
 
@@ -1023,32 +1067,28 @@
     container-type: size;
   }
 
-  /* --- my side: name and power ups under the hand, or in the bottom left corner of a wide screen --- */
-  .tb-seat {
+  /* The number on a tall stack, on its top right corner; it moves up with the chosen cards. */
+  .tb-stackn {
     position: absolute;
-    left: var(--s-8);
-    right: var(--s-8);
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--s-8);
     pointer-events: none;
   }
-  .tb--wide .tb-seat {
-    right: auto;
+  .slot.selected .tb-stackn {
+    margin-top: -10px;
+  }
+
+  /* --- my side: the name in its corner, the power ups beside the cards (table/layout.ts places them) --- */
+  .tb-me {
+    position: absolute;
+    left: var(--s-8);
     bottom: var(--s-8);
-    flex-direction: column;
-    flex-wrap: nowrap;
-    max-width: calc(50% - 170px);
   }
-  .tb-seat > * {
-    pointer-events: auto;
-  }
+  /* `--px` comes with the element: the art's factor, twice it in the lesson of the power ups. */
   .tb-mypu {
-    --px: calc(1px * var(--art));
-    display: flex;
-    gap: var(--s-8);
+    position: absolute;
+    display: grid;
+    gap: 8px;
+    justify-items: center;
+    align-content: start;
   }
   .tb-pw {
     position: relative;
@@ -1209,11 +1249,26 @@
   .tb-pop__blocked {
     font: 400 var(--fs-small) / 1.1 var(--font-text);
   }
+  /* The Rival's lies over their own chip, which has no height to spare, and mine on the narrowest phones has no
+     room beside the Montones: a low strip. */
+  .tb-pop--right.tb-pop--strip {
+    right: 64px;
+  }
+  .tb-pop--strip {
+    flex-direction: row;
+    gap: var(--s-8);
+    padding: var(--s-4) var(--s-12);
+    text-align: start;
+  }
+  .tb-pop--strip b {
+    font-size: var(--fs-body);
+  }
 
   /* --- overlays --- */
+  /* past the safe areas, to the edges of the screen: the table clips it */
   .tb-veil {
     position: absolute;
-    inset: 0;
+    inset: -100px;
     z-index: 6;
     background-color: rgba(26, 16, 12, 0.4);
     background-image: conic-gradient(rgba(26, 16, 12, 0.5) 25%, transparent 0 50%, rgba(26, 16, 12, 0.5) 0 75%, transparent 0);
@@ -1226,7 +1281,7 @@
   }
   .tb-count {
     width: 224px;
-    translate: -50% -30px;
+    translate: -50% -50%;
     text-align: center;
     padding: var(--s-8) var(--s-16) var(--s-12);
   }

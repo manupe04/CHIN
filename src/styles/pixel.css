@@ -137,19 +137,19 @@
       inset 0 calc(var(--px) * 7) 0 0 var(--wood-900);
   }
 
-  /* 8. Panels. .panel = plain wood (no lines behind text). .panel--chalk = chalkboard in a wood frame. .panel__title = gold plaque title. */
+  /* 8. Panels. .panel = plain wine plate (no lines behind text). .panel--chalk = chalkboard in a brass frame. .panel__title = gold plaque title. */
   .panel {
     position: relative; box-sizing: border-box; padding: var(--s-16); color: var(--c-text);
-    background-color: var(--wood-700);
+    background-color: var(--c-surface);
     --ol-c: var(--c-line);
     box-shadow: var(--pix-outline),
-      inset 0 var(--px) 0 0 var(--wood-500), inset var(--px) 0 0 0 var(--wood-500),
-      inset 0 calc(var(--px) * -2) 0 0 var(--wood-900), inset calc(var(--px) * -1) 0 0 0 var(--wood-900),
+      inset 0 var(--px) 0 0 var(--c-surface-hi), inset var(--px) 0 0 0 var(--c-surface-hi),
+      inset 0 calc(var(--px) * -2) 0 0 var(--c-surface-lo), inset calc(var(--px) * -1) 0 0 0 var(--c-surface-lo),
       calc(var(--px) * 4) calc(var(--px) * 4) 0 0 var(--c-shadow);
   }
   .panel--chalk {
     color: var(--chalk); background-color: var(--slate-800);
-    border: calc(var(--px) * 3) solid var(--wood-500);
+    border: calc(var(--px) * 3) solid var(--c-frame);
     box-shadow: var(--pix-outline),
       inset 0 0 0 var(--px) var(--ink-0), inset 0 calc(var(--px) * 4) 0 0 rgba(0, 0, 0, 0.25),
       calc(var(--px) * 4) calc(var(--px) * 4) 0 0 var(--c-shadow);
@@ -165,8 +165,8 @@
     position: relative; flex: 1 1 auto; min-height: var(--h-ctl); padding: 0 var(--s-16); display: inline-flex; align-items: center; justify-content: center;
     font: 400 var(--fs-h2) / var(--lh-h2) var(--font-display); color: var(--bone-300); background: transparent; border: 0; border-radius: 0; cursor: pointer;
   }
-  .seg__opt + .seg__opt { box-shadow: inset var(--px) 0 0 0 var(--wood-800); }
-  .seg__opt:hover { color: var(--bone-100); background: var(--wood-900); }
+  .seg__opt + .seg__opt { box-shadow: inset var(--px) 0 0 0 var(--teal-800); }
+  .seg__opt:hover { color: var(--bone-100); background: var(--teal-900); }
   .seg__opt[aria-checked="true"], .seg__opt.is-on {
     background: var(--gold-500); color: var(--ink); box-shadow: inset 0 var(--px) 0 0 var(--gold-100), inset 0 calc(var(--px) * -3) 0 0 var(--gold-600);
   }
@@ -178,22 +178,22 @@
     box-sizing: border-box; width: 100%; min-height: var(--h-ctl); padding: 0 var(--s-12); margin: 0; border: 0; border-radius: 0;
     font: 400 var(--fs-h2) / var(--lh-h2) var(--font-display); color: var(--bone-100); background: var(--c-sunk); caret-color: var(--gold-500);
     user-select: text; -webkit-user-select: text;
-    --ol-c: var(--wood-300);
+    --ol-c: var(--c-frame);
     box-shadow: var(--pix-outline), inset 0 calc(var(--px) * 3) 0 0 #000;
   }
   .input::placeholder { color: var(--bone-400); opacity: 1; }
   .input:focus-visible, .input.is-focus { outline: calc(var(--px) * 2) solid var(--c-focus); outline-offset: calc(var(--px) * 3); }
   .input[aria-invalid="true"] { --ol-c: var(--red-500); box-shadow: var(--pix-outline), inset 0 calc(var(--px) * 3) 0 0 #000, inset calc(var(--px) * 4) 0 0 0 var(--red-500); }
-  .input[disabled] { color: var(--bone-400); --ol-c: var(--wood-800); background-image: conic-gradient(rgba(87, 48, 26, 0.6) 25%, transparent 0 50%, rgba(87, 48, 26, 0.6) 0 75%, transparent 0); background-size: calc(var(--px) * 2) calc(var(--px) * 2); cursor: not-allowed; }
+  .input[disabled] { color: var(--bone-400); --ol-c: var(--c-frame-lo); background-image: conic-gradient(rgba(94, 64, 20, 0.6) 25%, transparent 0 50%, rgba(94, 64, 20, 0.6) 0 75%, transparent 0); background-size: calc(var(--px) * 2) calc(var(--px) * 2); cursor: not-allowed; }
   .field__label { display: block; margin-bottom: var(--s-6); font: 400 var(--fs-h2) / var(--lh-h2) var(--font-display); color: var(--c-text); }
   .field__hint { margin: var(--s-6) 0 0; font: 400 var(--fs-body) / var(--lh-body) var(--font-text); color: var(--c-text-muted); }
   .field__hint--error { color: var(--red-100); }
-  /* A group of controls under one label (the bare version of prep, rivals and result; customize and settings add their wood rule). */
+  /* A group of controls under one label (the bare version of prep, rivals and result; customize and settings add their rule). */
   fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
   .set { display: block; }
   .set > legend { padding: 0; display: block; width: 100%; }
 
-  /* Copy on wood must use --c-text, never the muted tone (4.4:1 on wood). */
+  /* Copy on a panel must use --c-text, never the muted tone (4.4:1 on a panel). */
   .note { margin: var(--s-4) 0 0; color: var(--c-text); font: 400 var(--fs-body) / var(--lh-body) var(--font-text); }
   .panel > .note:first-child { margin-top: 0; }
   /* Error chip: ink well, 4 ap red bar, icon and a message that starts with a word. red-100 on ink = 9:1. */
@@ -204,14 +204,14 @@
   /* 11. Tag: .tag + --gold | --red | --green | --blue | --plain. Always a word, never only a colour. */
   .tag {
     display: inline-flex; align-items: center; gap: var(--s-4); box-sizing: border-box; min-height: calc(var(--px) * 24); padding: 0 var(--s-8);
-    font: 400 var(--fs-body) / var(--lh-h2) var(--font-text); color: var(--bone-100); background: var(--wood-800);
+    font: 400 var(--fs-body) / var(--lh-h2) var(--font-text); color: var(--bone-100); background: var(--teal-800);
     --ol-c: var(--c-line); box-shadow: var(--pix-outline), inset 0 var(--px) 0 0 rgba(255, 255, 255, 0.14);
   }
   .tag--gold { background: var(--gold-500); color: var(--ink); }
   .tag--red { background: var(--red-700); }
   .tag--green { background: var(--green-900); color: var(--bone-100); }
   .tag--blue { background: var(--blue-900); }
-  .tag--plain { background: transparent; color: var(--c-text-muted); --ol-c: var(--wood-500); box-shadow: var(--pix-outline); }
+  .tag--plain { background: transparent; color: var(--c-text-muted); --ol-c: var(--c-frame); box-shadow: var(--pix-outline); }
   .panel .tag--plain { color: var(--c-text); }
   /* Record: tags with words (Ganaste N, Perdiste N), never colour only. */
   .tag-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-6); margin: 0; }
@@ -221,16 +221,16 @@
    *     Portrait.svelte renders frame and picture together. The picture goes in .avatar-frame__art and fills it square,
    *     whatever Avatar.svelte draws around itself. .avatar-frame--empty = free slot. */
   .avatar-frame { --av: 48; position: relative; display: block; box-sizing: border-box; flex: none; padding: var(--s-4);
-    width: calc(var(--px) * (var(--av) + 8)); height: calc(var(--px) * (var(--av) + 8)); background: var(--wood-500); --ol-c: var(--c-line);
-    box-shadow: var(--pix-outline), inset 0 var(--px) 0 0 var(--wood-300), inset 0 calc(var(--px) * -1) 0 0 var(--wood-900), calc(var(--px) * 3) calc(var(--px) * 3) 0 0 var(--c-shadow); }
+    width: calc(var(--px) * (var(--av) + 8)); height: calc(var(--px) * (var(--av) + 8)); background: var(--c-frame); --ol-c: var(--c-line);
+    box-shadow: var(--pix-outline), inset 0 var(--px) 0 0 var(--c-frame-hi), inset 0 calc(var(--px) * -1) 0 0 var(--c-frame-lo), calc(var(--px) * 3) calc(var(--px) * 3) 0 0 var(--c-shadow); }
   .avatar-frame--sm { --av: 32; } .avatar-frame--md { --av: 48; } .avatar-frame--lg { --av: 64; } .avatar-frame--xl { --av: 96; } .avatar-frame--hero { --av: 128; }
   .avatar-frame__art { display: block; width: calc(var(--px) * var(--av)); height: calc(var(--px) * var(--av)); background: var(--wall-700); box-shadow: 0 0 0 var(--px) var(--ink-0); overflow: hidden; }
   .avatar-frame .avatar-frame__art.avatar-frame__art > * { display: block; width: 100%; height: 100%; border: 0; border-radius: 0; outline: 0; box-shadow: none; }
   .avatar-frame__art svg, .avatar-frame__art img { display: block; width: 100%; height: 100%; shape-rendering: crispEdges; image-rendering: pixelated; }
   .avatar-frame--empty { background: transparent; box-shadow: none;
     background-image:
-      linear-gradient(90deg, var(--wood-500) 50%, transparent 0), linear-gradient(90deg, var(--wood-500) 50%, transparent 0),
-      linear-gradient(0deg, var(--wood-500) 50%, transparent 0), linear-gradient(0deg, var(--wood-500) 50%, transparent 0);
+      linear-gradient(90deg, var(--c-frame) 50%, transparent 0), linear-gradient(90deg, var(--c-frame) 50%, transparent 0),
+      linear-gradient(0deg, var(--c-frame) 50%, transparent 0), linear-gradient(0deg, var(--c-frame) 50%, transparent 0);
     background-size: calc(var(--px) * 8) var(--s-2), calc(var(--px) * 8) var(--s-2), var(--s-2) calc(var(--px) * 8), var(--s-2) calc(var(--px) * 8);
     background-position: left top, left bottom, left top, right top; background-repeat: repeat-x, repeat-x, repeat-y, repeat-y; }
   .avatar-frame--empty .avatar-frame__art { background: var(--wall-900); opacity: 0.85; }

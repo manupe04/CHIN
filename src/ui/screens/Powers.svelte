@@ -1,187 +1,176 @@
 <!--
-  Power up catalogue: one power up per page on the plain background. The three kind rectangles jump to the first
-  of each kind and mark the one in view; previous and next, centred at the bottom, go round the eight. The arrow
-  keys do the same as those two buttons.
+  Power up catalogue: the search bar on the row of the back button, then the full list and the chalkboard of the
+  chosen one side by side. On a phone the list takes two columns, so the eight are in view at once.
 
   Props
     onback   leave the catalogue.
 -->
 <script lang="ts">
-  import { POWER_KIND, POWER_KINDS } from '../../engine/types';
+  import type { PowerId } from '../../engine/types';
   import { i18n } from '../../lib/i18n.svelte';
-  import Icon from '../atoms/Icon.svelte';
   import Btn from '../Btn.svelte';
   import Shell from '../scene/Shell.svelte';
-  import KindTag from './powers/KindTag.svelte';
-  import { firstOfKind, PAGES, positionOf, step } from './powers/pager';
-  import PowerDetail, { type DetailView } from './powers/PowerDetail.svelte';
+  import PowerDetail from './powers/PowerDetail.svelte';
+  import PowerList from './powers/PowerList.svelte';
+  import { ORDER, powerWords, searchPowers } from './powers/search';
+  import SearchBar from './powers/SearchBar.svelte';
 
   let { onback }: { onback: () => void } = $props();
 
   const t = $derived(i18n.t);
 
-  let id = $state(PAGES[0]);
-  let view = $state<DetailView>('effect');
+  let query = $state('');
+  let picked = $state<PowerId>(ORDER[0]);
 
-  /** Every page opens on what the power up does. */
-  function show(next: typeof id) {
-    id = next;
-    view = 'effect';
-  }
+  const results = $derived(searchPowers(query, powerWords));
+  /* A search that hides the chosen one shows its first result; clearing it brings the choice back. */
+  const shown = $derived(results.includes(picked) || !results.length ? picked : results[0]);
 
-  function onkeydown(e: KeyboardEvent) {
-    // A focused radio group takes the arrows first; with a modifier they belong to the browser.
-    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-    e.preventDefault();
-    show(step(id, e.key === 'ArrowLeft' ? -1 : 1));
-  }
+  let list = $state<PowerList>();
+  let search = $state<SearchBar>();
 </script>
 
-<svelte:window {onkeydown} />
-
-<Shell label={t.powerUps} width="wide" {onback}>
-  <div class="pw">
-    <h1 class="pw__sign">{t.powerUps}</h1>
-
-    <nav class="pw__kinds" aria-label={t.catalog.jump}>
-      {#each POWER_KINDS as kind (kind)}
-        <button type="button" aria-current={POWER_KIND[id] === kind} onclick={() => show(firstOfKind(kind))}>
-          <KindTag {kind} block />
-        </button>
-      {/each}
-    </nav>
-
-    <PowerDetail {id} bind:view />
+{#snippet bar()}
+  <h1 class="sign pw__sign">{t.powerUps}</h1>
+  <div class="pw__find">
+    <SearchBar bind:this={search} bind:value={query} ondown={() => list?.focus()} />
+    <p class="sr-only" role="status">{t.catalog.found(results.length)}</p>
   </div>
+{/snippet}
 
-  {#snippet foot()}
-    <nav class="pw__pages" aria-label={t.catalog.pages}>
-      <p class="pw__count" role="status">
-        <span class="sr-only">{i18n.power(id).name}, </span>{t.catalog.position(positionOf(id), PAGES.length)}
-      </p>
-      <Btn onclick={() => show(step(id, -1))}><Icon name="i-chevron" class="pw__flip" />{t.prev}</Btn>
-      <Btn onclick={() => show(step(id, 1))}>{t.next}<Icon name="i-chevron" /></Btn>
-    </nav>
-  {/snippet}
+<Shell label={t.powerUps} width="wide" {onback} top={bar}>
+  <div class="pw">
+    <div class="pw__in">
+      <div class="pw__scroll">
+        {#if results.length}
+          <PowerList bind:this={list} ids={results} chosen={shown} onmove={(id) => (picked = id)} onpick={(id) => (picked = id)} />
+        {:else}
+          <div class="pw__none">
+            <p>{t.catalog.none(query.trim())}</p>
+            <Btn onclick={() => search?.clear()}>{t.catalog.clear}</Btn>
+          </div>
+        {/if}
+      </div>
+
+      <section class="pw__board" aria-label={t.catalog.sheet(i18n.power(shown).name)}>
+        <PowerDetail id={shown} />
+      </section>
+    </div>
+  </div>
 </Shell>
 
 <style>
+  /* The catalogue uses the whole window of a laptop, wider than the shell's usual wide column. */
+  :global(.shell:has(.pw)) {
+    --content-wide: 80rem;
+  }
+  /* The screen is exactly the height that is left: the list or the board scroll, never the page. */
   .pw {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: var(--s-12);
+    --art: 2;
+    position: relative;
     flex: 1;
-    width: 100%;
-    max-width: var(--content-narrow);
-    margin-inline: auto;
+  }
+  .pw__in {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: 25rem minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    column-gap: var(--s-24);
+  }
+  /* The field ends where the list under it ends. The row after the back button is 100% wide, so what the button
+     takes is the screen less its gutters less that; the rest of the sum is the list's right edge from the left
+     gutter. */
+  .pw__find {
+    display: flex;
+    justify-content: flex-end;
+    width: calc(100% - (100vw - 2 * var(--gutter)) + 25rem + max(0px, 50vw - 40rem - var(--gutter)));
+  }
+  .pw__find > :global(.search) {
+    flex: 0 1 25rem;
   }
   /* The sign only where there is height to spare; screen readers always get it. */
   .pw__sign {
-    margin: 0;
-    font: 400 var(--fs-h1) / var(--lh-h1) var(--font-display);
-    text-align: center;
-    color: var(--gold-500);
-    text-shadow: 0 var(--s-3) 0 var(--ink-0);
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
   }
-  .pw__kinds {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--s-12);
-  }
-  .pw__kinds button {
-    display: block;
+  /* Room around the rows for their focus ring. */
+  .pw__scroll {
+    --row-min: 56px;
     min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--c-frame) var(--c-frame-lo);
+    margin: calc(var(--s-4) * -1);
+    padding: var(--s-4);
   }
-  .pw__kinds :global(.kind) {
-    box-sizing: border-box;
+  .pw__board {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
   }
-  /* The kind in view: a bone frame with an ink gap, so it shows on the gold tag too. */
-  .pw__kinds button[aria-current='true'] {
-    outline: var(--s-3) solid var(--bone-100);
-    outline-offset: var(--s-3);
+  .pw__board > :global(.power-box) {
+    flex: 1;
+    /* the hard shadow of the board */
+    margin: 0 var(--s-4) var(--s-4) 0;
   }
-  .pw__kinds button:focus-visible {
-    outline: var(--s-2) solid var(--c-focus);
-    outline-offset: var(--s-6);
-  }
-
-  .pw__pages {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 10rem));
-    justify-content: center;
-    gap: var(--s-4) var(--s-12);
-    width: 100%;
-  }
-  .pw__count {
-    grid-column: 1 / -1;
-    margin: 0;
+  .pw__none {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--s-16);
+    padding-block: var(--s-32);
     text-align: center;
-    font-variant-numeric: tabular-nums;
-    color: var(--bone-100);
   }
-  .pw__pages :global(.btn) {
-    padding-inline: var(--s-16);
-  }
-  .pw__pages :global(.pw__flip) {
-    transform: scaleX(-1);
+  .pw__none p {
+    margin: 0;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
   }
 
-  @media (min-height: 700px) {
+  /* A tall window: the sign in the middle of the top row, taller rows, and a set that does not stretch. */
+  @media (min-width: 1100px) and (min-height: 850px) {
+    .pw__in {
+      bottom: max(0px, 100% - 52rem);
+    }
+    .pw__scroll {
+      --row-max: 72px;
+    }
     .pw__sign {
-      position: static;
+      top: 50%;
+      left: 50%;
+      translate: -50% -50%;
       width: auto;
       height: auto;
+      margin: 0;
       overflow: visible;
       clip-path: none;
-      margin: 0 0 var(--s-8);
+      font-size: var(--fs-h1);
+      line-height: var(--lh-h1);
     }
   }
 
-  @media (max-height: 700px) {
+  /* A phone: the list wide enough for its two columns, the rest for the board. */
+  @media (max-height: 560px) {
     .pw {
-      gap: var(--s-8);
+      --art: 1;
     }
-  }
-
-  /* A phone on its side: previous, the counter and next share one row. */
-  @media (orientation: landscape) and (max-height: 560px) {
-    .pw {
-      max-width: none;
-      gap: var(--s-6);
+    .pw__in {
+      grid-template-columns: minmax(20rem, 1fr) minmax(0, 1fr);
+      column-gap: var(--s-12);
     }
-    .pw__kinds :global(.kind) {
-      height: 44px;
+    /* a phone: the whole rest of the row, to the edge of the board */
+    .pw__find {
+      width: auto;
     }
-    .pw__pages {
-      grid-template-columns: 10rem 6rem 10rem;
-      align-items: center;
-    }
-    .pw__count {
-      grid-column: 2;
-      grid-row: 1;
-    }
-    .pw__pages :global(.btn:first-of-type) {
-      grid-column: 1;
-      grid-row: 1;
-    }
-  }
-
-  @media (min-width: 768px) and (min-height: 600px) {
-    .pw {
-      max-width: 56rem;
-      gap: var(--s-24);
-    }
-    .pw__kinds {
-      width: 100%;
-      max-width: var(--content-narrow);
-      margin-inline: auto;
+    .pw__find > :global(.search) {
+      flex-basis: 100%;
     }
   }
 </style>

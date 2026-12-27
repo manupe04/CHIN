@@ -1,7 +1,8 @@
 <!--
-  Customize: the name and the portrait of the person playing, on one phone screen. The name, the preview with its
-  two actions, the choice between a built Avatar and an own picture and, for a built Avatar, a tab per piece with
-  the options of the chosen piece under them. Every choice applies and is saved at once: there is nothing to confirm.
+  Customize: the name and the portrait of the person playing, in two columns. On the left the name, the preview with
+  its two actions and the choice between a built Avatar and an own picture; on the right, for a built Avatar, a tab
+  per piece with the options of the chosen piece under them. Every choice applies and is saved at once: there is
+  nothing to confirm. It fits a phone lying down without scrolling and grows on a tablet.
 
   It is the content of src/ui/screens/Custom.svelte. It takes no props: it reads and writes the saved settings.
 
@@ -301,12 +302,15 @@
 </div>
 
 <style>
-  /* Phone first: one column. --tile is the side of the option art, always a whole multiple of its 24 art pixels. */
+  /* The portrait on the left, its pieces on the right. --tile is the side of the option art, always a whole
+     multiple of its 24 art pixels; --av (on the portrait) a whole multiple of its 32. */
   .cz {
-    --tile: 48px;
-    display: flex;
-    flex-direction: column;
-    gap: var(--s-12);
+    --tile: 72px;
+    display: grid;
+    grid-template-columns: minmax(0, 20rem) minmax(0, 26rem);
+    justify-content: center;
+    align-items: start;
+    gap: var(--s-12) var(--s-32);
   }
   .cz__you,
   .cz__pick {
@@ -335,14 +339,19 @@
 
   .look {
     display: flex;
+    flex-direction: column;
     align-items: center;
     gap: var(--s-16);
   }
   .look__acts {
-    flex: 1 1 0;
+    align-self: stretch;
     min-width: 0;
     display: grid;
+    grid-template-columns: 1.4fr 1fr;
     gap: var(--s-12);
+  }
+  .cz :global(.cz__portrait) {
+    --av: 192;
   }
   .look__acts :global(.btn) {
     margin: 0 0 var(--s-4);
@@ -355,9 +364,7 @@
     opacity: 0;
     pointer-events: none;
   }
-  /* The note is worth a line only where there is one to spare. */
   .autosave {
-    display: none;
     margin: 0;
     text-align: center;
     font: 400 var(--fs-small) / var(--lh-small) var(--font-text);
@@ -427,13 +434,13 @@
     place-items: center;
     min-width: 0;
     height: calc(var(--tile) + var(--s-8));
-    background: var(--wood-900);
+    background: var(--teal-900);
     box-shadow: inset 0 0 0 var(--px) var(--ink-0);
     -webkit-tap-highlight-color: transparent;
   }
   @media (hover: hover) {
     .tile:hover {
-      background: var(--wood-800);
+      background: var(--teal-800);
     }
   }
   .tile__art {
@@ -489,56 +496,7 @@
     color: var(--blue-300);
   }
 
-  /* 360 x 640: tighter, so the six options of a piece still fit without scrolling. */
-  @media (max-height: 699px) {
-    .cz,
-    .cz__you,
-    .cz__pick,
-    .options,
-    .tiles {
-      gap: var(--s-8);
-    }
-    .options {
-      padding: var(--s-8);
-    }
-    .tile {
-      height: calc(var(--tile) + var(--s-4));
-    }
-  }
-
-  @media (min-height: 700px) {
-    .cz {
-      --tile: 72px;
-    }
-    .autosave {
-      display: block;
-    }
-  }
-
-  /* Two columns where the width allows: the portrait on the left, its pieces on the right. */
-  @media (min-width: 768px), (orientation: landscape) and (max-height: 560px) {
-    .cz {
-      display: grid;
-      grid-template-columns: minmax(0, 20rem) minmax(0, 26rem);
-      justify-content: center;
-      align-items: start;
-      column-gap: var(--s-32);
-    }
-  }
-  @media (min-width: 768px) and (min-height: 700px) {
-    .look {
-      flex-direction: column;
-    }
-    .look__acts {
-      flex: none;
-      align-self: stretch;
-      grid-template-columns: 1.4fr 1fr;
-    }
-    .cz :global(.cz__portrait) {
-      --av: 192;
-    }
-  }
-  @media (min-width: 900px) and (min-height: 880px) {
+  @media (min-height: 880px) {
     .cz {
       --tile: 96px;
       grid-template-columns: minmax(0, 22rem) minmax(0, 28rem);
@@ -547,6 +505,108 @@
     }
     .cz :global(.cz__portrait) {
       --av: 256;
+    }
+  }
+  /* A tablet: the biggest portrait and options, in the middle of the height. */
+  @media (min-height: 561px) and (max-width: 1399px) {
+    .cz {
+      --tile: 96px;
+      grid-template-columns: minmax(0, 22rem) minmax(0, 28rem);
+      column-gap: var(--s-48);
+      margin-block: auto;
+    }
+    .cz :global(.cz__portrait) {
+      --av: 256;
+    }
+  }
+
+  /* A phone lying down: the actions beside a smaller portrait, and no line for the autosave note. */
+  @media (max-height: 560px) {
+    .cz {
+      --tile: 48px;
+      grid-template-columns: minmax(0, 17rem) minmax(0, 24rem);
+      column-gap: var(--s-16);
+      margin-block: auto;
+    }
+    .cz,
+    .cz__you,
+    .cz__pick {
+      row-gap: var(--s-8);
+    }
+    .look {
+      flex-direction: row;
+      gap: var(--s-12);
+    }
+    .look__acts {
+      flex: 1 1 0;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--s-12);
+    }
+    .cz__pick {
+      gap: var(--s-4);
+    }
+    .options {
+      gap: var(--s-4);
+      padding: var(--s-4) var(--s-8) var(--s-8);
+    }
+    .tiles {
+      gap: var(--s-8);
+    }
+    .tile {
+      height: var(--tile);
+    }
+    .cz :global(.cz__portrait) {
+      --av: 96;
+    }
+    .autosave {
+      display: none;
+    }
+    /* With the name error showing, the portrait gives it its place until there is a name again. */
+    .cz__you:has(.err) .look :global(.cz__portrait) {
+      display: none;
+    }
+    .cz__you:has(.err) .look__acts {
+      grid-template-columns: 1.4fr 1fr;
+    }
+  }
+  /* The bigger phones: wider columns, and the biggest portrait and options that fit the height. */
+  @media (min-width: 800px) and (min-height: 380px) and (max-height: 560px) {
+    .cz {
+      --tile: 72px;
+      grid-template-columns: minmax(0, 24rem) minmax(0, 30rem);
+    }
+    .tile {
+      height: var(--tile);
+    }
+    .cz :global(.cz__portrait) {
+      --av: 160;
+    }
+  }
+  @media (min-width: 800px) and (min-height: 420px) and (max-height: 560px) {
+    .cz,
+    .cz__you,
+    .cz__pick {
+      row-gap: var(--s-12);
+    }
+    .tile {
+      height: calc(var(--tile) + var(--s-8));
+    }
+    .tab {
+      min-height: 50px;
+    }
+    .cz :global(.cz__portrait) {
+      --av: 192;
+    }
+  }
+  /* The shortest phones: the portrait already shows the choice, so its name is only heard. */
+  @media (max-height: 360px) {
+    .options__name {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
   }
 </style>

@@ -5,7 +5,9 @@ mockups, drawn on a fixed canvas. Where they differ from this file or from `src/
 
 ## Identity
 
-- Name: CHIN CHIN. World: a Buenos Aires bodegón at night, dark wood, warm lamp, chalkboards, painted signs.
+- Name: CHIN CHIN. World: a Buenos Aires bodegón at night: wine walls, a tin counter over petrol and
+  bone tiles, brass frames, a checkered tablecloth, warm lamp, chalkboards, painted signs. Brown wood belongs to the match
+  table only, so that nothing outside a Partida looks like it.
 - Tagline: "¿Cerramos números, varón?".
 - One theme, pixel art. Vocabulary comes from `GLOSSARY.md`.
 
@@ -18,6 +20,8 @@ the whole width, phone first, and on desktop the content grows to a maximum widt
 - `(min-width: 768px)`: wide layout.
 - `(orientation: landscape) and (max-height: 560px)`: short landscape, two columns.
 - `(min-width: 900px) and (min-height: 880px)`: big screen, art at 2x.
+- Laptops are shorter than that (1920x1080 at 125% leaves about 1536x729): the bar scene raises `--art` to 2 on its own root
+  from 1100x640, the table and the catalogue from 900x640. Always check 1536x729 and 474x642.
 
 Add a breakpoint only when the content needs it. Check every screen on a small phone, a large phone and a desktop, in
 Spanish and English.
@@ -56,6 +60,10 @@ lays it in perspective with `matrix3d` (`src/ui/table/layout.ts`).
 
 ## Tokens
 
+Colour by role: `--wall-*` wine for walls and panels, `--teal-*` petrol enamel for buttons, `--brass-*` (as `--c-frame`)
+for frames, thumbs and scrollbars, `--slate-*` for boards and rows of a list, `--red-*` for the primary action, `--gold-*`
+for selected and focus, `--wood-*` for the match table, skin and hair.
+
 In `src/styles/tokens.css`. Components read role tokens (`--c-*`), not hex values.
 
 - Type, in rem: `--fs-small`, `--fs-body`, `--fs-lead`, `--fs-h2`, `--fs-h1`, `--fs-display`, `--fs-title`,
@@ -82,7 +90,7 @@ Component classes (`.sign`, `.panel`, `.panel--chalk`, `.seg`, `.input`, `.tag`,
 | --- | --- | --- |
 | Logo (240 x 84) | `design/pixel/sources/brand/` | `src/assets/pixel/brand/` |
 | Wall pieces | `design/pixel/sources/wall/` | `src/assets/pixel/scenery/wall/` |
-| CHIN button and toast | `design/pixel/sources/table/` | `src/assets/pixel/scenery/table/` |
+| CHIN button, toast and spilled glass of a wrong Chin | `design/pixel/sources/table/` | `src/assets/pixel/scenery/table/` |
 | Cards, suits, figures, card back | code in `src/ui/pixel/` | the same code |
 | Avatars, power up icons, bottles, props, lamp | the SVG itself, edited by hand | `src/assets/pixel/` |
 

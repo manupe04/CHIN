@@ -1,6 +1,6 @@
 <!--
-  Tutor: the Mozo guiding a lesson over the table. At every moment there is one thing to do: the table dims except
-  for it (tutor/Spotlight.svelte), a big arrow points at it, and the Mozo says why in a box that stays at the bottom,
+  Tutor: the Mozo guiding a lesson over the table. At every moment there is one thing to do: the table dims around
+  it (tutor/Spotlight.svelte), one frame and a big arrow mark it, and the Mozo says why in a box that stays at the bottom,
   under the table, so it covers nothing.
 
   It is mounted after Table.svelte in the same column and finds the pieces by the classes of that file's selector
@@ -21,7 +21,7 @@
   import Portrait from './atoms/Portrait.svelte';
   import { MOZO } from './mozo';
   import { actionFor } from './table/keys';
-  import { litFor, moveAt, nextSelected } from './tutor/guide';
+  import { afterDrop, isPicked, litFor, moveAt, nextSelected } from './tutor/guide';
   import Spotlight from './tutor/Spotlight.svelte';
 
   let { index, total, onnext, onexit }: { index: number; total: number; onnext: () => void; onexit: () => void } = $props();
@@ -36,7 +36,7 @@
 
   /** The chosen card of the Mano, and the press in course on one, both as the table sees them. */
   let selected = $state<number | null>(null);
-  let press = $state.raw<{ slot: number; x: number; y: number; moved: boolean } | null>(null);
+  let press = $state.raw<{ slot: number; x: number; y: number; moved: boolean; at?: { x: number; y: number } } | null>(null);
   const stepKey = $derived(`${tu.lesson.id}:${tu.step}`);
   $effect(() => {
     void stepKey;
@@ -54,7 +54,8 @@
     press = { slot: Number(slot), x: e.clientX, y: e.clientY, moved: false };
   }
   function move(e: PointerEvent) {
-    if (press && !press.moved && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) press = { ...press, moved: true };
+    if (!press || (!press.moved && Math.hypot(e.clientX - press.x, e.clientY - press.y) <= 10)) return;
+    press = { ...press, moved: true, at: { x: e.clientX, y: e.clientY } };
   }
   function up(e: PointerEvent) {
     if (!press) return;
@@ -64,12 +65,11 @@
       selected = nextSelected(selected, slot, me);
       return;
     }
-    // Dropped on a Montón or on another card: the table lets go of the chosen one.
     const onto = document.elementsFromPoint(e.clientX, e.clientY).some((el) => {
       const other = slotOf(el);
       return el.closest('.pile') || (other !== undefined && Number(other) !== slot);
     });
-    if (onto) selected = null;
+    selected = afterDrop(selected, onto);
   }
   function click(e: MouseEvent) {
     if ((e.target as Element).closest?.('.pile')) selected = null;
@@ -81,9 +81,11 @@
     else if (action?.type === 'play') selected = null;
   }
 
-  const picked = $derived(cue?.kind === 'drag' && (selected === cue.from || (!!press?.moved && press.slot === cue.from)));
+  /** The slot of the card being dragged. */
+  const dragged = $derived(press?.moved ? press.slot : null);
+  const picked = $derived(isPicked(cue, selected, dragged));
   const now = $derived(moveAt(tu.lesson.steps, tu.step, picked));
-  const lit = $derived(cue && !session.paused ? litFor(cue, now.part, me) : []);
+  const lit = $derived(cue && !session.paused ? litFor(cue, now.part, me, session.view!.piles) : []);
   const action = $derived.by(() => {
     if (!cue) return '';
     const say = t.tutor;
@@ -127,7 +129,7 @@
 />
 
 <div class="over" style:bottom="{boxHeight}px">
-  <Spotlight {lit} label={action} moved={session.view} soft={!!press?.moved} />
+  <Spotlight {lit} label={action} moved={session.view} drag={press?.moved ? press : null} />
 </div>
 
 <p class="sr-only" role="status">{progress}. {action ? `${action}. ` : ''}{said}</p>
@@ -163,26 +165,26 @@
     pointer-events: none;
   }
 
-  /* The box sits under the table at a fixed height, so neither it nor the cards move between steps. */
+  /* The box sits under the table at a fixed height, so neither it nor the cards move between steps. It is one
+     strip, so the table keeps its height. */
   .dock {
     flex: none;
     display: flex;
     justify-content: center;
-    padding: 8px 8px calc(env(safe-area-inset-bottom, 0px) + 8px);
+    padding: 8px max(8px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 8px)
+      max(8px, env(safe-area-inset-left, 0px));
     background: var(--wall-900);
   }
   .coach {
     box-sizing: border-box;
     width: 100%;
-    max-width: 30rem;
+    max-width: 62rem;
     margin: 0;
     padding: 6px 10px;
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas:
-      'av who exit'
-      'say say say';
-    gap: 4px 8px;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: 'av who say exit';
+    gap: 4px 12px;
     align-items: center;
   }
   .coach :global(.coach__av) {
@@ -191,6 +193,7 @@
   .coach__who {
     grid-area: who;
     min-width: 0;
+    max-width: 14rem;
   }
   .coach__title {
     margin: 0;
@@ -219,15 +222,17 @@
   .coach__say {
     grid-area: say;
     min-width: 0;
-    height: 6.5rem;
+    height: 5rem;
     overflow-y: auto;
     display: flex;
-    flex-direction: column;
-    gap: 6px;
+    align-items: center;
+    gap: 12px;
+    padding-inline: 8px;
     font-size: var(--fs-small);
     line-height: 1.2;
   }
   .line {
+    flex: 1 1 0;
     margin: 0;
     color: var(--c-chalk);
     text-wrap: pretty;
@@ -246,33 +251,28 @@
     margin: 0 0 4px;
   }
 
-  @media (min-height: 720px) {
-    .coach__say {
-      height: 7rem;
-      font-size: var(--fs-body);
+  /* A phone: the strip takes no more of the table than its words need. */
+  @media (max-height: 560px) {
+    .dock {
+      padding-top: 4px;
+      padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 4px);
     }
-  }
-
-  /* Wider screens, and a phone on its side: one strip, so the table keeps its height. */
-  @media (min-width: 768px), (orientation: landscape) and (max-height: 560px) {
     .coach {
-      max-width: 62rem;
-      grid-template-columns: auto auto minmax(0, 1fr) auto;
-      grid-template-areas: 'av who say exit';
-      column-gap: 12px;
+      padding-block: 2px;
+      column-gap: 8px;
     }
     .coach__who {
-      max-width: 14rem;
+      max-width: 11rem;
     }
     .coach__say {
-      height: 5rem;
-      flex-direction: row;
-      align-items: center;
-      gap: 12px;
-      padding-inline: 8px;
+      height: 4rem;
+      line-height: 1.1;
+      padding-inline: 4px;
     }
-    .coach__say .line {
-      flex: 1 1 0;
+  }
+  @media (min-height: 720px) {
+    .coach__say {
+      font-size: var(--fs-body);
     }
   }
 </style>

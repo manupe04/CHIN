@@ -52,13 +52,24 @@
 :root {
   --ink-0: #1a100c; /* deepest outline and hard shadow */
   --ink: #2a1c16; /* card ink, text on light faces */
-  /* wall: wine-brown plaster */
-  --wall-900: #24120f;
-  --wall-800: #331a15;
-  --wall-joint: #3a1d17;
-  --wall-700: #442219;
-  --wall-600: #572b1f;
-  /* wood (card wood ramp + two in-betweens) */
+  /* wall: red wine plaster */
+  --wall-900: #2a0c1b;
+  --wall-800: #48162e;
+  --wall-joint: #531b37;
+  --wall-700: #632240;
+  --wall-600: #823354;
+  /* petrol enamel, the painted metal of the buttons */
+  --teal-900: #0b2a30;
+  --teal-800: #124149;
+  --teal-700: #1a5a61;
+  --teal-600: #22737a;
+  --teal-500: #41a09f;
+  /* brass: frames, slider thumbs, scrollbars */
+  --brass-900: #5e4014;
+  --brass-500: #c2923c;
+  --brass-300: #e8c878;
+  --brass-100: #faeabb;
+  /* wood (card wood ramp + two in-betweens): the match table, skin and hair, nothing else */
   --wood-900: #40220f;
   --wood-800: #57301a;
   --wood-700: #6e3f22;
@@ -99,26 +110,29 @@
   /* surfaces */
   --c-room: var(--wall-800); /* wall behind everything */
   --c-room-deep: var(--wall-900);
-  --c-surface: var(--wood-700); /* wood panels, table top */
-  --c-surface-hi: var(--wood-500); /* bevel light */
-  --c-surface-lo: var(--wood-900); /* bevel shade */
+  --c-surface: var(--wall-700); /* panels */
+  --c-surface-hi: var(--wall-600); /* bevel light */
+  --c-surface-lo: var(--wall-900); /* bevel shade */
   --c-sunk: var(--ink-0); /* inputs, wells */
   --c-card-face: var(--bone-200);
   --c-line: var(--ink-0); /* outlines */
   --c-shadow: var(--ink-0); /* hard drop shadows */
   /* text */
-  --c-text: var(--bone-100); /* 15.5:1 on wall-800, 8.4:1 on wood-700 */
+  --c-text: var(--bone-100); /* 14:1 on wall-800, 7.4:1 on teal-700 */
   --c-text-strong: var(--bone-100);
-  --c-text-muted: var(--bone-200); /* 13.4:1 on wall-800, 7.2:1 on wood-700 */
+  --c-text-muted: var(--bone-200); /* over 9:1 on wall-700 */
   --c-text-on-light: var(--ink);
   --c-chalk: var(--chalk);
   /* accents by function */
   --c-action: var(--red-700); /* primary action: Jugar, confirm */
   --c-action-hi: var(--red-500);
   --c-action-lo: var(--red-900);
-  --c-secondary: var(--wood-700); /* secondary action */
+  --c-secondary: var(--teal-700); /* secondary action */
+  --c-frame: var(--brass-500); /* the frame of a board or a portrait */
+  --c-frame-hi: var(--brass-300);
+  --c-frame-lo: var(--brass-900);
   --c-selected: var(--gold-500); /* selected option, highlight, focus */
-  --c-focus: var(--gold-500); /* 10.2:1 on wall-800, 5.5:1 on wood-700 */
+  --c-focus: var(--gold-500); /* over 8:1 on wall-800, 4.9:1 on teal-700 */
   /* suits (card palette) */
   --c-oro: var(--gold-500);
   --c-copa: var(--red-500);
@@ -185,6 +199,25 @@
     --fs-title: 4.6667rem; /* 4U */
     --fs-tagline: 2.6667rem;
     --gutter: 1.5rem;
+  }
+}
+
+/* A phone lying down (320 to 560 px tall): height is what is scarce, so type and controls go down one step. Every
+ * screen that needs its own rule for it uses this same query. */
+@media (max-height: 560px) {
+  .shell {
+    --h-ctl: 44px;
+    --h-ctl-lg: 52px;
+    --fs-small: 1rem;
+    --fs-body: 1.125rem;
+    --fs-lead: 1.25rem;
+    --fs-h2: 1.3125rem;
+    --fs-h1: 1.875rem;
+    --fs-display: 2.5rem;
+    --fs-btn-lg: 1.75rem;
+    --fs-tagline: 1.5rem;
+    --lh-body: 1.3;
+    --gutter: 0.75rem;
   }
 }
 
