@@ -157,6 +157,11 @@ function drawInto(pl: PlayerState, slot: number, p: PlayerIndex, events: GameEve
   events.push({ type: 'draw', p, slot, card });
 }
 
+/** Repone todos los huecos de la mano, hasta donde alcance el mazo. */
+function fillHand(pl: PlayerState, p: PlayerIndex, events: GameEvent[]) {
+  pl.hand.forEach((c, slot) => !c && drawInto(pl, slot, p, events));
+}
+
 /** Premio del Chin bien cantado: uno de los power ups ya gastados, al azar, vuelve a estar disponible. */
 function recoverPower(state: GameState, p: PlayerIndex, events: GameEvent[]) {
   const powers = state.players[p].powers;
@@ -189,6 +194,7 @@ function usePower(
         foe.deck.unshift(...shuffle(state, taken));
         events.push({ type: 'power', p, id, blocked });
         events.push({ type: 'take', p: other(p), count: taken.length, reason: 'estocada' });
+        fillHand(foe, other(p), events);
         return true;
       }
       break;
@@ -206,7 +212,7 @@ function usePower(
     case 'servicio': {
       if (!me.deck.length || !me.hand.includes(null)) return false;
       events.push({ type: 'power', p, id, blocked });
-      me.hand.forEach((c, slot) => !c && drawInto(me, slot, p, events));
+      fillHand(me, p, events);
       return true;
     }
     case 'niebla':
@@ -262,6 +268,8 @@ function resolveChin(state: GameState, events: GameEvent[]) {
   }
   state.phase = 'playing';
   flipCenter(state, 'chin', events);
+  // Después de voltear, para que la carta del centro salga del mazo propio.
+  if (!shielded) fillHand(state.players[taker], taker, events);
 }
 
 /** Cada jugador voltea una carta de su mazo a su montón, con las reglas de mazos vacíos. */
@@ -290,6 +298,8 @@ function flipCenter(state: GameState, reason: 'start' | 'chin' | 'stall', events
     }
   }
   events.push({ type: 'flip', reason, cards: flipped });
+  // Un mazo reciclado puede encontrar huecos viejos en la mano.
+  if (state.options.refill === 'auto') for (const i of [0, 1] as const) fillHand(state.players[i], i, events);
 }
 
 /** Tras cada cambio: detecta al ganador y arma o desarma el bloqueo. */

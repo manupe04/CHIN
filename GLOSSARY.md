@@ -71,7 +71,7 @@ _Avoid_: Robar, reponer mano, draw
 Modo de **Partida** en el que cada **Reposición** ocurre sola apenas queda un hueco en la **Mano**.
 
 **Reposición manual**:
-Modo de **Partida** en el que el **Jugador** debe tocar su **Mazo** para cada **Reposición**, una carta por toque.
+Modo de **Partida** en el que el **Jugador** debe tocar su **Mazo** para cada **Reposición**, una carta por toque. La excepción es recibir un montón (por **Llevarse los montones** o por una Estocada): ahí se llenan solos todos los huecos.
 _Avoid_: Servicio express (ese nombre es solo del **Power up**)
 
 **Bloqueo**:
@@ -87,7 +87,7 @@ Un **Chin** cantado cuando los **Montones** no coinciden o todavía suman menos 
 _Avoid_: Chin falso, error de chin
 
 **Llevarse los montones**:
-Recibir todas las cartas de ambos **Montones**, que pasan mezcladas debajo del **Mazo** propio.
+Recibir todas las cartas de ambos **Montones**, que pasan mezcladas debajo del **Mazo** propio. Si había huecos en la **Mano**, se reponen todos, hasta donde alcance el **Mazo**.
 _Avoid_: Absorber, comerse el pozo
 
 ### Modalidades
