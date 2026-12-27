@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CHIN CHIN: Preparación</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+/* ===== Shared by rivals, prep and result. PROPOSED for tokens.css: "long scene", .sign, .note, .err, .rec, .cuenta, .tag-row ===== */
+body { background: var(--ink-0); }
+.page { --room-h: 392; --cut-top: 18; --cut-front: 60; --sw: 390; --tab-h: 452; --tab-img: url("assets/scenery/scene-phone-table.svg"); }
+.long__top, .long__front { display: none; }
+.page__body { position: relative; z-index: 2; }
+
+/* Long scene (the page grows with its content). Phone: room layer on top (392 ap), a flat plank table, the front edge of the table
+   layer cropped to its last rows. Desktop: the same with the 214 ap room. Crops are whole art pixels, nothing is scaled. */
+.page--long .scene__frame, .page--long-phone .scene__frame { height: auto; min-height: calc(var(--px) * var(--sh)); }
+@media (max-width: 899px) {
+  .page--long .scene__table, .page--long-phone .scene__table { bottom: auto; top: calc(var(--px) * var(--room-h)); height: calc(var(--px) * var(--cut-top)); background-size: calc(var(--px) * var(--sw)) calc(var(--px) * var(--tab-h)); background-position: 0 0; }
+  .page--long .long__top, .page--long-phone .long__top, .page--long .long__front, .page--long-phone .long__front { display: block; }
+  .page--long .page__body, .page--long-phone .page__body { padding: calc(var(--px) * 424) var(--s-12) calc(var(--px) * 80); display: flex; flex-direction: column; gap: var(--s-12); }
+}
+@media (min-width: 900px) {
+  .page { --room-h: 214; --cut-top: 12; --cut-front: 52; --sw: 720; --tab-h: 236; --tab-img: url("assets/scenery/scene-wide-table.svg"); }
+  .page--long .scene__table { bottom: auto; top: calc(var(--px) * var(--room-h)); height: calc(var(--px) * var(--cut-top)); background-size: calc(var(--px) * var(--sw)) calc(var(--px) * var(--tab-h)); background-position: 0 0; }
+  .page--long .long__top, .page--long .long__front { display: block; }
+}
+.long__top { position: absolute; z-index: 0; left: 0; right: 0; top: calc(var(--px) * (var(--room-h) + var(--cut-top))); bottom: calc(var(--px) * var(--cut-front));
+  background-color: var(--wood-700);
+  background-image:
+    repeating-linear-gradient(90deg, transparent 0 calc(var(--px) * 61), rgba(26, 16, 12, 0.5) 0 calc(var(--px) * 62)),
+    repeating-linear-gradient(0deg, transparent 0 calc(var(--px) * 95), rgba(26, 16, 12, 0.3) 0 calc(var(--px) * 96)),
+    repeating-linear-gradient(90deg, rgba(255, 210, 140, 0.07) 0 calc(var(--px) * 31), transparent 0 calc(var(--px) * 62));
+  box-shadow: 0 calc(var(--px) * -1) 0 0 var(--ink-0), inset 0 calc(var(--px) * 2) 0 0 var(--wood-300), inset 0 calc(var(--px) * 6) 0 0 var(--wood-500), inset 0 calc(var(--px) * 7) 0 0 var(--wood-900),
+    inset calc(var(--px) * 6) 0 0 0 rgba(26, 16, 12, 0.3), inset calc(var(--px) * -6) 0 0 0 rgba(26, 16, 12, 0.3); }
+.long__front { position: absolute; z-index: 0; left: 0; right: 0; bottom: 0; height: calc(var(--px) * var(--cut-front)); background-image: var(--tab-img); background-repeat: no-repeat;
+  background-size: calc(var(--px) * var(--sw)) calc(var(--px) * var(--tab-h)); background-position: 0 100%; image-rendering: pixelated; pointer-events: none; }
+
+/* Title on the wall: bone letters, ink outline, red extrusion (home.html sign, one size smaller). */
+.sign { margin-block: 0; z-index: 3; white-space: nowrap; text-align: center; font: 400 var(--fs-h1)/var(--lh-h1) var(--font-display); color: var(--bone-100);
+  text-shadow:
+    calc(var(--px) * -2) 0 0 var(--ink-0), calc(var(--px) * 2) 0 0 var(--ink-0), 0 calc(var(--px) * -2) 0 var(--ink-0), 0 calc(var(--px) * 2) 0 var(--ink-0),
+    calc(var(--px) * -2) calc(var(--px) * -2) 0 var(--ink-0), calc(var(--px) * 2) calc(var(--px) * -2) 0 var(--ink-0), calc(var(--px) * -2) calc(var(--px) * 2) 0 var(--ink-0),
+    calc(var(--px) * 1) calc(var(--px) * 2) 0 var(--ex, var(--red-700)), calc(var(--px) * 2) calc(var(--px) * 3) 0 var(--ex, var(--red-700)), calc(var(--px) * 3) calc(var(--px) * 4) 0 var(--ex, var(--red-700)),
+    calc(var(--px) * 2) calc(var(--px) * 5) 0 var(--ink-0), calc(var(--px) * 3) calc(var(--px) * 5) 0 var(--ink-0), calc(var(--px) * 4) calc(var(--px) * 5) 0 var(--ink-0), calc(var(--px) * 4) calc(var(--px) * 4) 0 var(--ink-0), calc(var(--px) * 5) calc(var(--px) * 4) 0 var(--ink-0); }
+.sign--gold { color: var(--gold-500); }
+.sign--xl { font-size: var(--fs-display); line-height: var(--lh-display); }
+
+/* Copy on wood must use --c-text, never the muted tone (4.4:1 on wood). */
+.note { margin: var(--s-4) 0 0; color: var(--c-text); font: 400 var(--fs-body)/var(--lh-body) var(--font-text); }
+.panel > .note:first-child { margin-top: 0; }
+/* Error chip: ink well, 4 ap red bar, icon and a message that starts with a word. red-100 on ink = 9:1 (on wood it is only 4.3:1). */
+.err { display: flex; align-items: flex-start; gap: var(--s-6); margin: var(--s-6) 0 0; padding: var(--s-4) var(--s-8); color: var(--red-100); background: var(--ink-0);
+  box-shadow: inset calc(var(--px) * 4) 0 0 0 var(--red-500); padding-inline-start: calc(var(--px) * 12); font: 400 var(--fs-body)/var(--lh-body) var(--font-text); }
+.err svg { flex: none; width: calc(var(--px) * 16); height: calc(var(--px) * 16); margin-top: var(--s-4); }
+/* Record: tags with words (Ganaste N, Perdiste N), never colour only. */
+.tag-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-6); margin: 0; }
+.tag-row .tag { min-height: calc(var(--px) * 24); }
+
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.set { display: block; }
+.set > legend { padding: 0; display: block; width: 100%; }
+.seg--full { display: flex; width: 100%; }
+.seg--full .seg__opt { padding: 0 var(--s-8); white-space: nowrap; }
+.sec-gap { margin-top: var(--s-12); }
+.panel .tag--plain { color: var(--c-text); }
+.page--long, .page--long-phone { min-height: 0; }
+@media (min-width: 900px) { .page--long-phone { min-height: 100vh; min-height: 100dvh; } }
+
+
+/* Verbatim from avatars.html (star and rival helpers). */
+  .rival__nick { font: 400 var(--fs-body)/var(--lh-body) var(--font-text); color: var(--gold-100); }
+  .rival__stars { display: flex; align-items: center; gap: var(--s-2); height: calc(var(--px) * 16); margin: var(--s-4) 0 var(--s-4); }
+  .rival__score { margin-left: var(--s-6); color: var(--c-text-strong); }
+  .star { display: block; width: calc(var(--px) * 11); height: calc(var(--px) * 11); shape-rendering: crispEdges; }
+/* Verbatim from powerups-icons.html (PROPOSED .pu states). */
+/* --- PROPOSED: .pu button reset, interaction, kind mark, states --- */
+button.pu { border: 0; font: inherit; color: inherit; cursor: pointer; appearance: none; }
+.pu { transition: none; }
+button.pu:hover { transform: translateY(calc(var(--px) * -2)); }
+.pu:focus-visible { outline: var(--s-2) solid var(--c-focus); outline-offset: var(--s-4); }
+.pu__art { position: relative; }
+/* kind mark along the bottom edge, 3 ap tall: spikes (Ataque), solid bar (Defensa), studs (Ventaja). Ink on the kind colour. */
+.pu::before { content: ""; position: absolute; left: var(--s-6); width: calc(var(--px) * var(--av)); bottom: var(--s-3); height: var(--s-3); background-repeat: repeat-x; }
+.pu--ataque::before {
+  background-image: linear-gradient(90deg, transparent var(--s-2), var(--ink-0) 0 var(--s-4), transparent 0), linear-gradient(90deg, transparent var(--s-1), var(--ink-0) 0 calc(var(--px) * 5), transparent 0), linear-gradient(var(--ink-0), var(--ink-0));
+  background-size: var(--s-6) var(--s-1), var(--s-6) var(--s-1), 100% var(--s-1); background-position: 0 0, 0 var(--s-1), 0 var(--s-2); }
+.pu--defensa::before { background: var(--ink-0); }
+.pu--ventaja::before {
+  background-image: linear-gradient(90deg, transparent var(--s-2), var(--ink-0) 0 var(--s-4), transparent 0), linear-gradient(90deg, transparent var(--s-2), var(--ink-0) 0 var(--s-4), transparent 0);
+  background-size: var(--s-6) var(--s-1), var(--s-6) var(--s-1); background-position: 0 var(--s-1), 0 var(--s-2); }
+.pu__recover { position: absolute; left: calc(var(--px) * -5); bottom: calc(var(--px) * -5); width: calc(var(--px) * 14); height: calc(var(--px) * 14); shape-rendering: crispEdges; }
+/* armed: raised, gold ring, arrow above */
+.pu.is-armed { transform: translateY(calc(var(--px) * -4)); }
+.pu.is-armed { box-shadow: var(--pix-outline), 0 0 0 var(--s-3) var(--c-focus), inset 0 var(--px) 0 0 rgba(255,255,255,.35), inset 0 calc(var(--px) * -2) 0 0 rgba(0,0,0,.4), calc(var(--px) * 3) calc(var(--px) * 7) 0 0 var(--c-shadow); }
+.pu.is-armed::after { content: ""; position: absolute; left: calc(50% - var(--px) * 4); top: calc(var(--px) * -14); width: calc(var(--px) * 8); height: calc(var(--px) * 8);
+  background: linear-gradient(var(--c-focus), var(--c-focus)) 0 0 / calc(var(--px) * 8) calc(var(--px) * 2) no-repeat,
+              linear-gradient(var(--c-focus), var(--c-focus)) calc(var(--px) * 1) calc(var(--px) * 2) / calc(var(--px) * 6) calc(var(--px) * 2) no-repeat,
+              linear-gradient(var(--c-focus), var(--c-focus)) calc(var(--px) * 2) calc(var(--px) * 4) / calc(var(--px) * 4) calc(var(--px) * 2) no-repeat,
+              linear-gradient(var(--c-focus), var(--c-focus)) calc(var(--px) * 3) calc(var(--px) * 6) / calc(var(--px) * 2) calc(var(--px) * 2) no-repeat; }
+/* spent: sunk, brown frame, half of the art pixels switched off with a 1 ap checker */
+.pu.is-spent { --pu-c: var(--wood-800); transform: translateY(var(--s-2)); cursor: default;
+  box-shadow: var(--pix-outline), inset 0 calc(var(--px) * 2) 0 0 rgba(0,0,0,.5); }
+.pu.is-spent .pu__art::after { content: ""; position: absolute; inset: 0;
+  background: conic-gradient(var(--ink-0) 25%, transparent 0 50%, var(--ink-0) 0 75%, transparent 0) 0 0 / var(--s-2) var(--s-2); }
+/* recovered: spark on the corner and the green plus mark (markup .pu__recover) */
+.pu.is-recovered::after { content: ""; position: absolute; left: calc(var(--px) * -6); top: calc(var(--px) * -6); width: var(--px); height: var(--px); background: var(--gold-100);
+  box-shadow: var(--px) 0 0 0 var(--gold-500), calc(var(--px) * -1) 0 0 0 var(--gold-500), 0 var(--px) 0 0 var(--gold-500), 0 calc(var(--px) * -1) 0 0 var(--gold-500),
+              calc(var(--px) * 2) 0 0 0 var(--gold-500), calc(var(--px) * -2) 0 0 0 var(--gold-500), 0 calc(var(--px) * 2) 0 0 var(--gold-500), 0 calc(var(--px) * -2) 0 0 var(--gold-500),
+              calc(var(--px) * 3) 0 0 0 var(--gold-100), calc(var(--px) * -3) 0 0 0 var(--gold-100), 0 calc(var(--px) * 3) 0 0 var(--gold-100), 0 calc(var(--px) * -3) 0 0 var(--gold-100); }
+
+
+/* ---- Preparation page ---- */
+.pp-sign { --y: 90; }
+.versus { --y: 140; --x: 12; width: calc(var(--px) * 366); box-sizing: border-box; display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; column-gap: var(--s-6); padding: var(--s-8); margin: 0; }
+.vs__side { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--s-4); min-width: 0; }
+.vs__name { margin: 0; color: var(--c-text-strong); overflow-wrap: anywhere; }
+.vs__mid { align-self: center; margin: 0; color: var(--gold-500); }
+.prep { padding: var(--s-16); display: flex; flex-direction: column; gap: var(--s-12); }
+.prep .panel__title { margin: 0; }
+.prep .set + .set { margin-top: 0; }
+.dealt { margin-top: var(--s-4); }
+.plist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-8); }
+.prow { display: flex; align-items: center; gap: var(--s-12); }
+.prow .pu { margin: 0 var(--s-4) var(--s-4) 0; }
+.prow__tx { min-width: 0; }
+.prow__tx > * { margin: 0; }
+.prow__name strong { font: 400 var(--fs-h2)/var(--lh-h2) var(--font-display); color: var(--chalk); margin-right: var(--s-4); }
+.prow__name .tag { min-height: calc(var(--px) * 20); font-size: var(--fs-body); line-height: calc(var(--px) * 20); }
+.prow__fx { color: var(--chalk); }
+.dealt--classic p { margin: 0; text-align: center; }
+.actions { display: grid; gap: var(--s-12); grid-template-columns: 1fr; }
+.actions .btn { margin: 0 0 var(--s-4); }
+.actions .btn--secondary { order: 2; }
+.states { max-width: calc(var(--px) * 366); margin: 0 auto; padding: var(--s-24) var(--s-12) var(--s-32); display: flex; flex-direction: column; gap: var(--s-16); }
+.states__h { margin: 0; color: var(--c-text-strong); }
+.states .t-body { color: var(--c-text); }
+.states .t-body, .states .panel { max-width: none; }
+@media (min-width: 900px) {
+  .pp-sign { --y: 44; }
+  .versus { --x: 160; --y: 98; width: calc(var(--px) * 400); grid-template-columns: auto auto auto; justify-content: space-between; align-items: center; padding: var(--s-8) var(--s-12); }
+  .vs__side { flex-direction: row; gap: var(--s-8); }
+  .vs__side--rv { flex-direction: row-reverse; }
+  .page--prep .page__body { width: calc(var(--px) * 640); margin: 0 auto; padding: calc(var(--px) * 206) 0 calc(var(--px) * 72); display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--px) * 280); gap: var(--s-12); align-items: start; }
+  .prep { grid-column: 1; }
+  .prep--side { grid-column: 2; padding: 0; background: none; box-shadow: none; gap: var(--s-12); }
+  .states { max-width: calc(var(--px) * 640); flex-direction: row; flex-wrap: wrap; align-items: flex-start; }
+  .states > .states__h, .states > .t-body { flex: 1 1 100%; }
+  .states > .panel { flex: 1 1 calc(var(--px) * 300); }
+}
+
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" shape-rendering="crispEdges"><symbol id="star-full" viewBox="0 0 11 11"><path fill="var(--ink-0)" d="M5 0h1v1h-1zM4 1h1v1h-1zM6 1h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM1 3h3v1h-3zM7 3h3v1h-3zM0 4h1v1h-1zM10 4h1v1h-1zM1 5h1v1h-1zM9 5h1v1h-1zM2 6h1v1h-1zM8 6h1v1h-1zM2 7h1v1h-1zM8 7h1v1h-1zM2 8h1v1h-1zM5 8h1v1h-1zM8 8h1v1h-1zM3 9h2v1h-2zM6 9h2v1h-2z"/><path fill="var(--gold-500)" d="M5 1h1v1h-1zM5 2h1v1h-1zM5 3h2v1h-2zM5 4h5v1h-5zM2 5h7v1h-7zM3 6h5v1h-5z"/><path fill="var(--gold-100)" d="M4 3h1v1h-1zM1 4h4v1h-4z"/><path fill="var(--gold-600)" d="M3 7h5v1h-5zM3 8h2v1h-2zM6 8h2v1h-2z"/></symbol><symbol id="star-half" viewBox="0 0 11 11"><path fill="var(--ink-0)" d="M5 0h1v1h-1zM4 1h1v1h-1zM6 1h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM1 3h3v1h-3zM7 3h3v1h-3zM0 4h1v1h-1zM10 4h1v1h-1zM1 5h1v1h-1zM9 5h1v1h-1zM2 6h1v1h-1zM8 6h1v1h-1zM2 7h1v1h-1zM8 7h1v1h-1zM2 8h1v1h-1zM5 8h1v1h-1zM8 8h1v1h-1zM3 9h2v1h-2zM6 9h2v1h-2z"/><path fill="var(--gold-500)" d="M5 1h1v1h-1zM5 2h1v1h-1zM5 3h1v1h-1zM5 4h1v1h-1zM2 5h4v1h-4zM3 6h3v1h-3z"/><path fill="var(--gold-100)" d="M4 3h1v1h-1zM1 4h4v1h-4z"/><path fill="var(--wood-800)" d="M6 3h1v1h-1zM6 4h4v1h-4zM6 5h3v1h-3zM6 6h2v1h-2zM6 7h2v1h-2zM6 8h2v1h-2z"/><path fill="var(--gold-600)" d="M3 7h3v1h-3zM3 8h2v1h-2z"/></symbol><symbol id="star-empty" viewBox="0 0 11 11"><path fill="var(--ink-0)" d="M5 0h1v1h-1zM4 1h1v1h-1zM6 1h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM1 3h3v1h-3zM7 3h3v1h-3zM0 4h1v1h-1zM10 4h1v1h-1zM1 5h1v1h-1zM9 5h1v1h-1zM2 6h1v1h-1zM8 6h1v1h-1zM2 7h1v1h-1zM8 7h1v1h-1zM2 8h1v1h-1zM5 8h1v1h-1zM8 8h1v1h-1zM3 9h2v1h-2zM6 9h2v1h-2z"/><path fill="var(--wood-800)" d="M5 1h1v1h-1zM5 2h1v1h-1zM4 3h3v1h-3zM1 4h9v1h-9zM2 5h7v1h-7zM3 6h5v1h-5zM3 7h5v1h-5zM3 8h2v1h-2zM6 8h2v1h-2z"/></symbol><symbol id="i-ok" viewBox="0 0 16 16"><path fill="currentColor" d="M14 3h2v1h-2zM13 4h3v1h-3zM12 5h3v1h-3zM2 6h2v1h-2zM11 6h3v1h-3zM2 7h3v1h-3zM10 7h3v1h-3zM3 8h3v1h-3zM9 8h3v1h-3zM4 9h3v1h-3zM8 9h3v1h-3zM5 10h5v1h-5zM6 11h3v1h-3zM7 12h1v1h-1z"/></symbol><symbol id="i-error" viewBox="0 0 16 16"><path fill="currentColor" d="M2 2h2v1h-2zM12 2h2v1h-2zM2 3h3v1h-3zM11 3h3v1h-3zM3 4h3v1h-3zM10 4h3v1h-3zM4 5h3v1h-3zM9 5h3v1h-3zM5 6h6v1h-6zM6 7h4v1h-4zM6 8h4v1h-4zM5 9h6v1h-6zM4 10h3v1h-3zM9 10h3v1h-3zM3 11h3v1h-3zM10 11h3v1h-3zM2 12h3v1h-3zM11 12h3v1h-3zM2 13h2v1h-2zM12 13h2v1h-2z"/></symbol><symbol id="b-ataque" viewBox="0 0 14 14"><path fill="#1a100c" d="M0 0h14v1h-14zM0 1h1v1h-1zM13 1h1v1h-1zM0 2h1v1h-1zM8 2h1v1h-1zM13 2h1v1h-1zM0 3h1v1h-1zM7 3h3v1h-3zM13 3h1v1h-1zM0 4h1v1h-1zM6 4h5v1h-5zM13 4h1v1h-1zM0 5h1v1h-1zM5 5h2v1h-2zM8 5h4v1h-4zM13 5h1v1h-1zM0 6h1v1h-1zM4 6h2v1h-2zM9 6h3v1h-3zM13 6h1v1h-1zM0 7h1v1h-1zM3 7h2v1h-2zM10 7h4v1h-4zM0 8h1v1h-1zM7 8h1v1h-1zM13 8h1v1h-1zM0 9h1v1h-1zM7 9h1v1h-1zM13 9h1v1h-1zM0 10h1v1h-1zM7 10h1v1h-1zM13 10h1v1h-1zM0 11h1v1h-1zM13 11h1v1h-1zM0 12h1v1h-1zM13 12h1v1h-1zM0 13h14v1h-14z"/><path fill="#e23b34" d="M1 1h12v1h-12zM1 2h7v1h-7zM9 2h4v1h-4zM1 3h6v1h-6zM10 3h3v1h-3zM1 4h5v1h-5zM11 4h2v1h-2zM1 5h4v1h-4zM7 5h1v1h-1zM12 5h1v1h-1zM1 6h3v1h-3zM6 6h3v1h-3zM12 6h1v1h-1zM1 7h2v1h-2zM5 7h5v1h-5zM1 8h6v1h-6zM8 8h5v1h-5zM1 9h6v1h-6zM8 9h5v1h-5zM1 10h6v1h-6zM8 10h5v1h-5zM1 11h12v1h-12zM1 12h12v1h-12z"/></symbol><symbol id="b-defensa" viewBox="0 0 14 14"><path fill="#1a100c" d="M0 0h14v1h-14zM0 1h1v1h-1zM13 1h1v1h-1zM0 2h1v1h-1zM3 2h8v1h-8zM13 2h1v1h-1zM0 3h1v1h-1zM3 3h1v1h-1zM10 3h1v1h-1zM13 3h1v1h-1zM0 4h1v1h-1zM3 4h1v1h-1zM10 4h1v1h-1zM13 4h1v1h-1zM0 5h1v1h-1zM3 5h1v1h-1zM10 5h1v1h-1zM13 5h1v1h-1zM0 6h1v1h-1zM3 6h1v1h-1zM10 6h1v1h-1zM13 6h1v1h-1zM0 7h1v1h-1zM4 7h1v1h-1zM9 7h1v1h-1zM13 7h1v1h-1zM0 8h1v1h-1zM4 8h1v1h-1zM9 8h1v1h-1zM13 8h1v1h-1zM0 9h1v1h-1zM5 9h1v1h-1zM8 9h1v1h-1zM13 9h1v1h-1zM0 10h1v1h-1zM6 10h2v1h-2zM13 10h1v1h-1zM0 11h1v1h-1zM13 11h1v1h-1zM0 12h1v1h-1zM13 12h1v1h-1zM0 13h14v1h-14z"/><path fill="#3a86c8" d="M1 1h12v1h-12zM1 2h2v1h-2zM11 2h2v1h-2zM1 3h2v1h-2zM4 3h6v1h-6zM11 3h2v1h-2zM1 4h2v1h-2zM4 4h6v1h-6zM11 4h2v1h-2zM1 5h2v1h-2zM4 5h6v1h-6zM11 5h2v1h-2zM1 6h2v1h-2zM4 6h6v1h-6zM11 6h2v1h-2zM1 7h3v1h-3zM5 7h4v1h-4zM10 7h3v1h-3zM1 8h3v1h-3zM5 8h4v1h-4zM10 8h3v1h-3zM1 9h4v1h-4zM6 9h2v1h-2zM9 9h4v1h-4zM1 10h5v1h-5zM8 10h5v1h-5zM1 11h12v1h-12zM1 12h12v1h-12z"/></symbol><symbol id="b-ventaja" viewBox="0 0 14 14"><path fill="#1a100c" d="M0 0h14v1h-14zM0 1h1v1h-1zM13 1h1v1h-1zM0 2h1v1h-1zM6 2h2v1h-2zM13 2h1v1h-1zM0 3h1v1h-1zM6 3h2v1h-2zM13 3h1v1h-1zM0 4h1v1h-1zM6 4h2v1h-2zM13 4h1v1h-1zM0 5h1v1h-1zM3 5h8v1h-8zM13 5h1v1h-1zM0 6h1v1h-1zM3 6h8v1h-8zM13 6h1v1h-1zM0 7h1v1h-1zM6 7h2v1h-2zM13 7h1v1h-1zM0 8h1v1h-1zM6 8h2v1h-2zM13 8h1v1h-1zM0 9h1v1h-1zM6 9h2v1h-2zM13 9h1v1h-1zM0 10h1v1h-1zM13 10h1v1h-1zM0 11h1v1h-1zM13 11h1v1h-1zM0 12h1v1h-1zM13 12h1v1h-1zM0 13h14v1h-14z"/><path fill="#f6c83a" d="M1 1h12v1h-12zM1 2h5v1h-5zM8 2h5v1h-5zM1 3h5v1h-5zM8 3h5v1h-5zM1 4h5v1h-5zM8 4h5v1h-5zM1 5h2v1h-2zM11 5h2v1h-2zM1 6h2v1h-2zM11 6h2v1h-2zM1 7h5v1h-5zM8 7h5v1h-5zM1 8h5v1h-5zM8 8h5v1h-5zM1 9h5v1h-5zM8 9h5v1h-5zM1 10h12v1h-12zM1 11h12v1h-12zM1 12h12v1h-12z"/></symbol></svg>
+<main class="scene page page--long page--prep" id="preparacion">
+  <div class="scene__frame">
+    <div class="scene__room" aria-hidden="true"></div>
+    <div class="scene__table" aria-hidden="true"></div>
+    <div class="long__top" aria-hidden="true"></div>
+    <div class="long__front" aria-hidden="true"></div>
+
+    <h1 class="sign pp-sign at at--c">Preparación</h1>
+    <div class="versus panel panel--chalk at" role="group" aria-label="Parroquiano contra Cami Peralta">
+      <div class="vs__side"><span class="avatar avatar--md"><span class="avatar__art"><img src="assets/avatars/parroquiano.svg" alt=""></span></span><p class="vs__name t-h2">Parroquiano</p></div>
+      <p class="vs__mid t-h2">contra</p>
+      <div class="vs__side vs__side--rv"><span class="avatar avatar--md"><span class="avatar__art"><img src="assets/avatars/rival-cami.svg" alt=""></span></span><p class="vs__name t-h2">Cami Peralta</p></div>
+    </div>
+
+    <div class="page__body">
+      <form class="prep panel" onsubmit="return false" aria-label="Ajustes de la Partida">
+        <div class="set">
+            <label class="field__label" for="name1">Tu nombre</label>
+            <input class="input" id="name1" type="text" maxlength="16" value="Parroquiano" placeholder="Parroquiano" autocomplete="nickname" aria-describedby="nh1">
+            <p class="note" id="nh1">Como te llama el Rival. Hasta 16 letras.</p>
+            
+          </div>
+        <fieldset class="set">
+          <legend class="field__label" id="l-pu">Power ups</legend>
+          <div class="seg seg--full" role="radiogroup" aria-labelledby="l-pu"><button type="button" class="seg__opt" role="radio" aria-checked="true">Con power ups</button><button type="button" class="seg__opt" role="radio" aria-checked="false">Partida clásica</button></div>
+          <p class="note" aria-live="polite">Cada uno recibe 3 power ups para usar en la mesa.</p>
+        </fieldset>
+        <fieldset class="set">
+          <legend class="field__label" id="l-rf">Reposición</legend>
+          <div class="seg seg--full" role="radiogroup" aria-labelledby="l-rf"><button type="button" class="seg__opt" role="radio" aria-checked="true">Automática</button><button type="button" class="seg__opt" role="radio" aria-checked="false">Manual</button></div>
+          <p class="note" aria-live="polite">La carta se repone sola al jugar.</p>
+        </fieldset>
+        <fieldset class="set">
+          <legend class="field__label" id="l-dk">Barajas</legend>
+          <div class="seg seg--full" role="radiogroup" aria-labelledby="l-dk"><button type="button" class="seg__opt" role="radio" aria-checked="false">1</button><button type="button" class="seg__opt" role="radio" aria-checked="true">2</button><button type="button" class="seg__opt" role="radio" aria-checked="false">3</button></div>
+          <p class="note" aria-live="polite">2 barajas: 100 cartas en total, 50 por jugador.</p>
+        </fieldset>
+      </form>
+
+      <div class="prep prep--side">
+        <section class="panel panel--chalk dealt" aria-labelledby="dealt-h">
+          <h2 class="panel__title" id="dealt-h">Tus power ups de esta partida</h2>
+          <ul class="plist">
+            <li class="prow">
+              <span class="pu pu--sm pu--ataque"><span class="pu__art"><img class="px-img" src="assets/powerups/estocada.svg" alt=""></span><svg class="pu__badge" viewBox="0 0 14 14" aria-hidden="true"><use href="#b-ataque"/></svg></span>
+              <div class="prow__tx"><p class="prow__name"><strong>Estocada</strong> <span class="tag tag--red">Ataque</span></p><p class="prow__fx">El Rival se lleva el Montón más grande, menos la carta de arriba.</p></div>
+            </li>
+            <li class="prow">
+              <span class="pu pu--sm pu--defensa"><span class="pu__art"><img class="px-img" src="assets/powerups/escudo.svg" alt=""></span><svg class="pu__badge" viewBox="0 0 14 14" aria-hidden="true"><use href="#b-defensa"/></svg></span>
+              <div class="prow__tx"><p class="prow__name"><strong>Escudo del Mozo</strong> <span class="tag tag--blue">Defensa</span></p><p class="prow__fx">Anula el próximo Montón que el Rival te hace llevar.</p></div>
+            </li>
+            <li class="prow">
+              <span class="pu pu--sm pu--ventaja"><span class="pu__art"><img class="px-img" src="assets/powerups/ojo.svg" alt=""></span><svg class="pu__badge" viewBox="0 0 14 14" aria-hidden="true"><use href="#b-ventaja"/></svg></span>
+              <div class="prow__tx"><p class="prow__name"><strong>Ojo del Timbero</strong> <span class="tag tag--gold">Ventaja</span></p><p class="prow__fx">Durante 10 segundos, los Montones se iluminan al coincidir de verdad.</p></div>
+            </li>
+          </ul>
+        </section>
+        <div class="actions">
+          <a class="btn btn--primary btn--lg" href="#mesa">Empezar</a>
+          <a class="btn btn--secondary" href="rivals.html">Volver a los Rivales</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<section class="states" aria-labelledby="states-h">
+  <h2 class="t-h1 states__h" id="states-h">Estados del nombre y de la Partida clásica</h2>
+  <p class="t-body">Mismo formulario, segundo cuadro: el nombre vacío, el nombre demasiado largo y el área de power ups cuando se elige Partida clásica.</p>
+  <div class="panel prep">
+    <div class="set">
+            <label class="field__label" for="name2">Tu nombre</label>
+            <input class="input" id="name2" type="text" maxlength="16" value="" placeholder="Parroquiano" autocomplete="nickname" aria-describedby="nh2 ne2" aria-invalid="true">
+            <p class="note" id="nh2">Como te llama el Rival. Hasta 16 letras.</p>
+            <p class="err" id="ne2"><svg viewBox="0 0 16 16" aria-hidden="true" style="color:var(--red-500)"><use href="#i-error"/></svg><span>Falta el nombre. Escribí al menos una letra.</span></p>
+          </div>
+  </div>
+  <div class="panel prep">
+    <div class="set">
+            <label class="field__label" for="name3">Tu nombre</label>
+            <input class="input" id="name3" type="text" maxlength="16" value="Parroquiano de la esquina" placeholder="Parroquiano" autocomplete="nickname" aria-describedby="nh3 ne3" aria-invalid="true">
+            <p class="note" id="nh3">Como te llama el Rival. Hasta 16 letras.</p>
+            <p class="err" id="ne3"><svg viewBox="0 0 16 16" aria-hidden="true" style="color:var(--red-500)"><use href="#i-error"/></svg><span>Nombre muy largo. Son 16 letras como máximo: sobran 9.</span></p>
+          </div>
+  </div>
+  <div class="panel prep">
+    <fieldset class="set">
+      <legend class="field__label" id="l-pu2">Power ups</legend>
+      <div class="seg seg--full" role="radiogroup" aria-labelledby="l-pu2"><button type="button" class="seg__opt" role="radio" aria-checked="false">Con power ups</button><button type="button" class="seg__opt" role="radio" aria-checked="true">Partida clásica</button></div>
+      <p class="note" aria-live="polite">Solo cartas y reflejos, sin power ups.</p>
+    </fieldset>
+    <div class="panel panel--chalk dealt dealt--classic">
+      <p class="prow__fx">Esta Partida se juega sin power ups.</p>
+    </div>
+  </div>
+</section>
+</body>
+</html>

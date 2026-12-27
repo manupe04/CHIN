@@ -1,17 +1,56 @@
+<!--
+  Table: the Partida on a wooden table seen in perspective (S17). It fills whatever room it is given: the table
+  surface is drawn by table/Surface.svelte, and table/layout.ts says where each card lies on it for that size (a screen lying down: the game is landscape only). The
+  person's Mano is nearest and largest, the Rival's far away and face up, and every card's sides run to the same
+  vanishing point. It goes inside a fluid Shell (see screens/Play.svelte).
+
+  The engine drives everything through the session (src/game/session.svelte.ts): this file only draws the view,
+  turns pointer and keyboard input into orders, and animates what changed.
+
+  Selector contract. The lesson guide (Tutor.svelte) and the flights look pieces up by class, so these names stay:
+    .mydeck .foedeck          the two Mazos
+    .myhand .foehand          the two hands; `.myhand .slot[data-slot]` is each position of yours (a drop target)
+    .center                   the box around the two Montones; `.pile[data-pile]` is each one (a drop target)
+    .plate.mine .plate.foe    who is who (name and portrait)
+    .chinbtn                  the Chin button
+    .power[data-id]           each of your power ups
+
+  Every one of those is a flat box on screen, so it measures where it looks. Only the drawing inside (`.face`) is
+  bent onto the table, and it takes the pointer on its real outline.
+
+  Props
+    onquit    leave the Partida (from the pause menu).
+    reserve   CSS px to keep free at the top, for the lesson guide.
+-->
 <script lang="ts">
-  import { crossfade, fade, fly, scale, type TransitionConfig } from 'svelte/transition';
-  import { backOut, cubicIn, cubicOut } from 'svelte/easing';
-  import { canStack, isChin, isJoker, neededValues, visibleTops } from '../engine/rules';
-  import { TIMING, type Card as CardT, type PowerId } from '../engine/types';
+  import { untrack } from 'svelte';
+  import type { TransitionConfig } from 'svelte/transition';
+  import { canStack, isJoker, neededValues, visibleTops } from '../engine/rules';
+  import { POWER_KIND, TIMING, type Card as CardT, type PowerId } from '../engine/types';
   import { app, session } from '../game/session.svelte';
   import { i18n } from '../lib/i18n.svelte';
   import Btn from './Btn.svelte';
   import Card from './Card.svelte';
-  import Avatar from './Avatar.svelte';
   import PowerIcon from './PowerIcon.svelte';
-  import { clamp, tilt } from './juice';
+  import { preloadArt, reducedMotion as still } from './powerStrip';
+  import Icon from './atoms/Icon.svelte';
+  import Portrait from './atoms/Portrait.svelte';
+  import chopp from '../assets/pixel/scenery/props/chopp.svg';
+  import ashtray from '../assets/pixel/scenery/props/cenicero.svg';
+  import PauseMenu from './table/PauseMenu.svelte';
+  import PowerFx from './table/PowerFx.svelte';
+  import { chinGuard, powerFx, type FxLimit, type PowerFx as Fx } from './table/powerFx';
+  import { PAUSE_ICON } from './table/art';
+  import { CHIN_BEATS, chinLit, chinScene } from './table/chin';
+  import ChinButton from './table/ChinButton.svelte';
+  import ChinToast from './table/ChinToast.svelte';
+  import { carry, fly, offset, place, snap } from './table/flight';
+  import { actionFor, HAND_KEYS, keyLabel, noticeSide, POWER_KEYS } from './table/keys';
+  import { faceMatrix, outline, pileFan, stackLift, stackRise, tableLayout, type Lying, type Place } from './table/layout';
+  import Surface from './table/Surface.svelte';
+  import cloud from './table/humo-cloud.svg';
 
-  let { onquit }: { onquit: () => void } = $props();
+  let { onquit, reserve = 0 }: { onquit: () => void; reserve?: number } = $props();
 
   const t = $derived(i18n.t);
   const view = $derived(session.view!);
@@ -20,120 +59,116 @@
   const now = $derived(session.now);
   const manual = $derived(view.options.refill === 'manual');
 
-  /** Diferencia entre el centro de dos elementos, y cuánto más grande es el primero. */
-  function gap(from: Element, to: Element) {
-    const a = from.getBoundingClientRect();
-    const b = to.getBoundingClientRect();
-    return { dx: a.left + a.width / 2 - b.left - b.width / 2, dy: a.top + a.height / 2 - b.top - b.height / 2, s: a.width / b.width };
-  }
+  const extra = $derived(t.table);
+
+  /** With "reduce motion" (`still`) nothing travels: cards and banners are simply there. */
+  const NONE: TransitionConfig = { duration: 0 };
+
   const deckOf = (who: 0 | 1) => document.querySelector(who === 0 ? '.mydeck' : '.foedeck');
 
-  /** Una carta que aparece sin venir de otra parte de la mesa sale del mazo de su dueño. */
+  /** A card that shows up without coming from another part of the table comes out of its owner's Mazo. */
   function deal(node: Element, params: { delay?: number }, intro: boolean): TransitionConfig {
-    // La carta falsa del Espejismo no viaja: se da vuelta en el lugar (ver `mirage` en los estilos).
-    if (node.classList.contains('fake')) return { duration: 0 };
+    // The fake card of the Espejismo does not travel: it turns up in place (see `.fake` in the styles).
+    if (!intro || still() || node.classList.contains('fake')) return NONE;
     const pile = (node.closest('.pile') as HTMLElement | null)?.dataset.pile;
-    const deck = intro ? deckOf(pile ? (Number(pile) as 0 | 1) : node.closest('.myhand') ? 0 : 1) : null;
-    if (!deck) return scale(node, { duration: 160, start: 0.7 });
-    const { dx, dy, s } = gap(deck, node);
-    return {
-      delay: params.delay ?? 0,
-      duration: 320,
-      easing: cubicOut,
-      css: (t, u) => `translate: ${u * dx}px ${u * dy}px; scale: ${1 + (s - 1) * u}; opacity: ${Math.min(1, t * 4)}`,
-    };
+    const deck = deckOf(pile ? (Number(pile) as 0 | 1) : node.closest('.myhand') ? 0 : 1);
+    if (!deck) return NONE;
+    const { dx, dy, scale } = offset(deck, node);
+    return fly(dx, dy, { scale, delay: params.delay });
   }
-  const [send, receive] = crossfade({
-    duration: (d) => Math.min(300, 150 + d * 0.2),
-    easing: cubicOut,
-    fallback: deal,
-  });
+  const [carryOut, carryIn] = carry(deal);
+  /** A Barajar that just landed: its effect shows the cards crossing, so the cards themselves only change places. */
+  const shuffling = () => session.notice?.power === 'barajar' && session.notice.n !== seen;
+  /** Hand to Montón, hand to hand (Apilar): the card flies from where it was. */
+  const send = (node: Element, params: { key: number }) => (still() || shuffling() ? NONE : carryOut(node, params));
+  const receive = (node: Element, params: { key: number; delay?: number }) =>
+    still() || shuffling() ? NONE : carryIn(node, params);
 
-  /** Quién se lleva los montones del Chin en curso: las cartas vuelan a su mazo. */
+  /** Who takes the cards of a Montón that leave it for a Mazo. */
   let taker: 0 | 1 | null = null;
+  /** The Montones of a Chin have already gone, with the cinematic: their cards just leave. */
+  let swept = false;
   $effect(() => {
-    const c = session.chin;
-    if (c) taker = c.shielded ? null : c.taker;
+    if (session.chin) swept = true;
   });
   function leave(node: Element): TransitionConfig {
-    // Una Estocada recién clavada: las cartas del montón vuelan al mazo de quien las recibe.
+    // An Estocada that just landed: the cards of the Montón fly to the Mazo of whoever gets them.
     const n = session.notice;
-    if (n && n.n !== seen && n.power === 'estocada' && !n.blocked) taker = n.who === 0 ? 1 : 0;
-    const deck = taker === null ? null : deckOf(taker);
-    setTimeout(() => (taker = null));
-    if (!deck && node.classList.contains('fake')) {
-      // El Espejismo se deshace con un destello, para que se note que la carta nunca estuvo.
-      return { duration: 260, css: (t, u) => `opacity: ${t}; filter: brightness(${1 + u * 1.8})` };
+    let delay = 0;
+    if (n && n.n !== seen && n.power === 'estocada' && !n.blocked) {
+      taker = n.who === 0 ? 1 : 0;
+      // They stay until the sword reaches them.
+      delay = powerFx({ power: n.power, who: n.who, blocked: false, piles: sizes, mirage: null })?.strike ?? 0;
     }
-    if (!deck) return fade(node, { duration: 120 });
-    const { dx, dy, s } = gap(deck, node);
+    const deck = taker === null ? null : deckOf(taker);
+    const gone = swept;
+    setTimeout(() => {
+      taker = null;
+      swept = false;
+    });
+    if (gone || still()) return NONE;
+    if (!deck && node.classList.contains('fake')) {
+      // The Espejismo goes out with a blink, so it shows that the card was never there.
+      return { duration: 240, css: (t) => `opacity: ${Math.floor(t * 4) % 2 ? 0 : 1}` };
+    }
+    if (!deck) return NONE;
+    const { dx, dy, scale } = offset(deck, node);
+    return fly(dx, dy, { scale, delay, duration: 280, arc: false });
+  }
+  /** A power up pop-up comes in from its side of the table and leaves the same way, in held frames. */
+  function popup(node: Element, { side }: { side: 'left' | 'right' }): TransitionConfig {
+    if (still()) return NONE;
+    const way = side === 'left' ? -1 : 1;
     return {
-      duration: 380,
-      easing: cubicIn,
-      css: (t, u) => `translate: ${u * dx}px ${u * dy}px; scale: ${1 + (s - 1) * u}; opacity: ${Math.min(1, t * 3)}`,
+      duration: 220,
+      css: (t) => `translate: ${snap(way * (1 - Math.floor(t * 5 + 0.001) / 5) * node.getBoundingClientRect().width)}px -50%`,
     };
   }
 
   let selected = $state<number | null>(null);
-  let drag = $state<{
-    id: number;
-    slot: number;
-    sx: number;
-    sy: number;
-    x: number;
-    y: number;
-    rot: number;
-    moved: boolean;
-    done: boolean;
-  } | null>(null);
+  /** The card being dragged: where the pointer went down and how far the card has moved since. */
+  let drag = $state<{ id: number; slot: number; sx: number; sy: number; x: number; y: number; moved: boolean; done: boolean } | null>(null);
   let over = $state<number | null>(null);
-  let settle = 0;
   let shake = $state<number | null>(null);
   let confirmQuit = $state(false);
   let toast = $state<typeof session.notice>(null);
   let root = $state<HTMLElement>();
-  /** El power up recién usado, que cruza la mesa desde quien lo usó hasta donde pega. */
-  let fx = $state<{ n: number; power: PowerId; who: 0 | 1; blocked: boolean; x0: number; y0: number; x1: number; y1: number } | null>(
-    null,
-  );
-  /** La mano que se acaba de mezclar con Barajar. */
-  let mixed = $state<0 | 1 | null>(null);
-  /** Mi power up recién recuperado con un Chin: vuelve a encenderse cuando se despeja la mesa. */
+  /** The effect of the power up just used, and the Escudo del Mozo stopping a Chin (table/PowerFx.svelte). */
+  type Shown = { n: number; fx: Fx; from: Point | null; at: Point & { w: number; h: number; limit: FxLimit | null } };
+  type Point = { x: number; y: number };
+  let shot = $state<Shown | null>(null);
+  let guard = $state<Shown | null>(null);
+  /** My power up just recovered with a Chin: it shows its mark until the table is cleared. */
   let fresh = $state<number | null>(null);
   let seen = 0;
+  /** Cards on each Montón before the last change: what an Estocada looked at to choose one. */
+  let sizes: [number, number] = [0, 0];
 
-  /** Dónde pega cada power up: en quien lo sufre, en quien lo usa o en el centro de la mesa. */
-  function aim(n: NonNullable<typeof session.notice>): Element | null {
-    const victim = n.who === 0 ? 1 : 0;
-    const plate = (who: 0 | 1) => root!.querySelector(who === 0 ? '.plate.mine' : '.plate.foe');
-    if (n.blocked) return plate(victim);
-    switch (n.power) {
-      case 'escudo':
-        return plate(n.who);
-      case 'servicio':
-        return deckOf(n.who);
-      case 'cerrojo':
-      case 'niebla':
-      case 'barajar':
-        return root!.querySelector(victim === 0 ? '.myhand' : '.foehand');
-      default:
-        return root!.querySelector('.center');
-    }
-  }
-  /** La niebla se disipa: se abre y se desvanece. */
-  function lift(_: Element): TransitionConfig {
-    return { duration: 520, easing: cubicOut, css: (t, u) => `opacity: ${t}; scale: ${1 + u * 0.3}` };
-  }
-  /**
-   * Textura de humo: ruido fractal convertido en transparencia, que se repite sin costura.
-   * El navegador la dibuja una sola vez; la niebla se mueve desplazando la imagen, no recalculándola.
-   */
-  const smoke = (seed: number, freq: string, gain: number, cut: number) =>
-    `url("data:image/svg+xml,${encodeURIComponent(
-      `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320"><filter id="f" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="${freq}" numOctaves="4" seed="${seed}" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.9  0 0 0 0 0.94  0 0 0 0 0.98  ${gain} 0 0 0 ${cut}"/></filter><rect width="100%" height="100%" filter="url(#f)"/></svg>`,
-    )}")`;
-  const SMOKE = [smoke(4, '0.005 0.011', 2.3, -0.8), smoke(11, '0.009 0.018', 1.9, -0.72), smoke(23, '0.016 0.028', 1.5, -0.62)];
+  const handOf = (side: 'near' | 'far') => (side === 'near' ? '.myhand' : '.foehand');
 
+  /** Measures what an effect touches. Nothing to show under "reduce motion": the pop-up and the tags say it. */
+  function stage(n: number, fx: Fx | null, from: string | null): Shown | null {
+    if (!fx || !root || still()) return null;
+    const find = (selector: string) => root!.querySelector(selector);
+    const spot = fx.at;
+    const target = find(
+      spot.zone === 'hand' ? handOf(spot.side)
+        : spot.zone === 'deck' ? (spot.side === 'near' ? '.mydeck' : '.foedeck')
+          : spot.zone === 'pile' ? `.pile[data-pile="${spot.pile}"]`
+            : '.center',
+    );
+    if (!target) return null;
+    const origin = from ? find(from) : null;
+    const at = place(target, root);
+    // The glasses touch above the middle of the Montones, by as much as ¡CHIN! needs (table/ChinToast.svelte).
+    if (spot.zone === 'toast') at.y -= 20 * toastArt;
+    const row = place(find('.center')!, root);
+    const limit: FxLimit | null =
+      spot.zone === 'hand' ? { side: spot.side, y: row.y + ((spot.side === 'near' ? 1 : -1) * row.h) / 2 } : null;
+    return { n, fx, from: origin && place(origin, root), at: { ...at, limit } };
+  }
+
+  $effect(preloadArt);
   $effect(() => {
     const r = session.rejected;
     if (!r) return;
@@ -143,25 +178,44 @@
   });
   $effect(() => {
     const n = session.notice;
-    if (!n || !root) return;
+    if (!n || !root) {
+      shot = null;
+      return;
+    }
     toast = n;
     seen = n.n;
-    mixed = n.power === 'barajar' ? (n.who === 0 ? 1 : 0) : null;
-    const from = root.querySelector(n.who === 0 ? `.power[data-id="${n.power}"]` : '.plate.foe');
-    const to = aim(n);
-    if (from && to) {
-      const o = root.getBoundingClientRect();
-      const [a, b] = [from, to].map((el) => el.getBoundingClientRect());
-      fx = {
-        ...n,
-        x0: a.left + a.width / 2 - o.left,
-        y0: a.top + a.height / 2 - o.top,
-        x1: b.left + b.width / 2 - o.left,
-        y1: b.top + b.height / 2 - o.top,
-      };
+    const next = untrack(() => {
+      const mirage = view.players[1].mirage?.pile ?? null;
+      const fx = powerFx({ power: n.power, who: n.who, blocked: n.blocked, piles: sizes, mirage });
+      // The Espejismo comes out of the other Montón; everything else from who used it.
+      const from =
+        n.power === 'espejismo' && mirage !== null
+          ? `.pile[data-pile="${1 - mirage}"]`
+          : n.who === 0
+            ? `.power[data-id="${n.power}"]`
+            : '.plate.foe';
+      return stage(n.n, fx, from);
+    });
+    shot = next;
+    const id = setTimeout(() => (toast = null), 3000);
+    return () => clearTimeout(id);
+  });
+  /* Declared after the effect above, so that one still reads the sizes of before. */
+  $effect(() => {
+    sizes = [view.piles[0].length, view.piles[1].length];
+  });
+  $effect(() => {
+    const c = session.chin;
+    // The next Chin starts from nothing, so its flash plays again.
+    if (!c || !root) {
+      guard = null;
+      return;
     }
-    const ids = [setTimeout(() => (toast = null), 2600), setTimeout(() => (fx = null), 1300), setTimeout(() => (mixed = null), 700)];
-    return () => ids.forEach(clearTimeout);
+    const next = untrack(() => {
+      const fx = chinGuard(c);
+      return fx && stage(1, fx, null);
+    });
+    guard = next;
   });
   $effect(() => {
     const r = session.regain;
@@ -174,12 +228,12 @@
     if (selected !== null && !me.hand[selected]) selected = null;
   });
 
-  /** Lo que se dibuja en cada montón: las últimas cartas y, si hay Espejismo, la falsa arriba. */
+  /** What is drawn on each Montón: the last cards and, under an Espejismo, the fake one on top. */
   const stacks = $derived.by(() => {
-    const seen = visibleTops(view, 0);
+    const tops = visibleTops(view, 0);
     return view.piles.map((pile, i) => {
-      const cards: CardT[] = pile.slice(-3);
-      const top = seen[i];
+      const cards: CardT[] = pile.slice(-4);
+      const top = tops[i];
       if (top && top.id < 0) cards.push(top);
       return cards;
     });
@@ -188,23 +242,44 @@
     view.piles.map((pile) => (pile.length && isJoker(pile[pile.length - 1]) ? neededValues(pile) : undefined)),
   );
   const eyeOn = $derived(now < me.eyeUntil);
-  const glow = $derived(eyeOn && view.phase === 'playing' && isChin(view));
+  /** The button turns gold on a match; the Montones themselves only light up under the Ojo del Timbero. */
+  const lit = $derived(chinLit(view, now));
+  const glow = $derived(eyeOn && lit);
+
+  /* --- the Chin in course: what the cinematic says and where the Montones go --- */
+  const call = $derived(view.phase === 'chin' ? session.chin : null);
+  const scene = $derived(call && chinScene(call));
+  const nameOf = (who: 0 | 1) => (who === 0 ? app.name : session.rival.name);
+  const lines = $derived(
+    call && {
+      call: call.ok ? t.chinCalled(nameOf(call.p)) : t.chinWrong(nameOf(call.p)),
+      take: call.shielded ? t.shieldSaved(nameOf(call.taker)) : t.takesPiles(nameOf(call.taker)),
+    },
+  );
+  /** My power up that this Chin gives back: it stays spent behind the veil and returns when the table is cleared. */
+  const returning = $derived(call && session.regain?.who === 0 ? session.regain.index : null);
+  const recovered = $derived.by(() => {
+    const r = session.regain;
+    if (!call || !r) return null;
+    return r.who === 0
+      ? { text: t.recovers(nameOf(0), powerName(r.power)), power: r.power }
+      : { text: t.recoversOne(nameOf(1)), power: null };
+  });
   const locked = $derived(now < me.lockedUntil);
   const fogged = $derived(now < me.fogUntil);
   const foeFogged = $derived(now < foe.fogUntil);
   const foeLocked = $derived(now < foe.lockedUntil);
-  /** Mi Espejismo sigue engañando al rival. */
+  /** My Espejismo is still fooling the Rival. */
   const haze = $derived(!!foe.mirage && now < foe.mirage.until);
   const count = (until: number) => Math.max(1, Math.ceil((until - now) / 1000));
-  const left = (until: number, total: number) => `${Math.max(0, Math.min(1, (until - now) / total)) * 100}%`;
-  const lean = (id: number) => `${((Math.abs(id) * 37) % 9) - 4}deg`;
+  const powerName = (id: PowerId) => i18n.power(id).name;
 
   function play(slot: number, pile: 0 | 1) {
     session.send({ type: 'play', slot, pile });
     selected = null;
   }
 
-  /** Elegir una carta; si ya hay elegida otra del mismo valor, se apilan. */
+  /** Choose a card; if another one of the same value is already chosen, they stack. */
   function pick(slot: number) {
     if (selected !== null && canStack(me, selected, slot)) {
       session.send({ type: 'stack', from: selected, to: slot });
@@ -212,38 +287,31 @@
     } else selected = selected === slot || !me.hand[slot] ? null : slot;
   }
 
-  function slotAt(x: number, y: number, except: number): number | null {
-    const el = (document.elementsFromPoint(x, y) as HTMLElement[]).find(
-      (el) => el.dataset?.slot !== undefined && +el.dataset.slot !== except,
-    );
-    return el ? +el.dataset.slot! : null;
+  function boxAt(x: number, y: number, attr: 'slot' | 'pile', except?: number): number | null {
+    for (const el of document.elementsFromPoint(x, y)) {
+      const found = el.closest<HTMLElement>(`[data-${attr}]`)?.dataset[attr];
+      if (found !== undefined && Number(found) !== except) return Number(found);
+    }
+    return null;
   }
-  function pileAt(x: number, y: number): 0 | 1 | null {
-    const el = document.elementsFromPoint(x, y).find((el) => (el as HTMLElement).dataset?.pile !== undefined);
-    return el ? (Number((el as HTMLElement).dataset.pile) as 0 | 1) : null;
-  }
+  const slotAt = (x: number, y: number, except: number) => boxAt(x, y, 'slot', except);
+  const pileAt = (x: number, y: number) => boxAt(x, y, 'pile') as 0 | 1 | null;
   function down(e: PointerEvent, slot: number) {
     const card = me.hand[slot];
     if (!card || e.button > 0) return;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    drag = { id: card.id, slot, sx: e.clientX, sy: e.clientY, x: 0, y: 0, rot: 0, moved: false, done: false };
+    drag = { id: card.id, slot, sx: e.clientX, sy: e.clientY, x: 0, y: 0, moved: false, done: false };
   }
   function move(e: PointerEvent) {
     if (!drag || drag.done) return;
-    const x = e.clientX - drag.sx;
-    // La carta se ladea según qué tan rápido se la mueve, y se endereza al frenar.
-    drag.rot = clamp(drag.rot * 0.6 + (x - drag.x) * 1.1, -18, 18);
-    drag.x = x;
-    drag.y = e.clientY - drag.sy;
-    if (Math.hypot(drag.x, drag.y) > 10) drag.moved = true;
+    drag.x = snap(e.clientX - drag.sx);
+    drag.y = snap(e.clientY - drag.sy);
+    if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 10) drag.moved = true;
     if (drag.moved) over = pileAt(e.clientX, e.clientY);
-    clearTimeout(settle);
-    settle = window.setTimeout(() => drag && (drag.rot = 0), 90);
   }
   function up(e: PointerEvent) {
     if (!drag || drag.done) return;
     const d = drag;
-    clearTimeout(settle);
     over = null;
     if (!d.moved) {
       drag = null;
@@ -254,7 +322,7 @@
     const other = pile === null ? slotAt(e.clientX, e.clientY, d.slot) : null;
     if (pile !== null) play(d.slot, pile);
     else if (other !== null) {
-      // Soltada sobre otra carta de la mano: se apilan si valen lo mismo.
+      // Dropped on another card of the hand: they stack if they are worth the same.
       session.send({ type: 'stack', from: d.slot, to: other });
       selected = null;
     }
@@ -262,13 +330,11 @@
       drag = null;
       return;
     }
-    // La jugada entró: la carta queda donde se la soltó mientras vuela al montón.
+    // The play went in: the card stays where it was dropped while it flies to the Montón.
     d.done = true;
-    d.rot = 0;
     setTimeout(() => drag === d && (drag = null), 320);
   }
   function cancel() {
-    clearTimeout(settle);
     over = null;
     drag = null;
   }
@@ -286,1797 +352,1130 @@
       return;
     }
     if (session.paused) return;
-    if (k >= '1' && k <= '4') pick(+k - 1);
-    else if ((k === 'arrowleft' || k === 'a') && selected !== null) play(selected, 0);
-    else if ((k === 'arrowright' || k === 'd') && selected !== null) play(selected, 1);
-    else if (k === ' ') session.send({ type: 'chin' });
-    else if (k === 'r' || k === 'arrowdown') session.send({ type: 'draw' });
-    else if ('qwe'.includes(k) && k.length === 1) session.send({ type: 'power', index: 'qwe'.indexOf(k) });
-    else return;
+    const action = actionFor(k);
+    if (!action) return;
+    if (action.type === 'pick') pick(action.slot);
+    else if (action.type === 'play') {
+      if (selected === null) return;
+      play(selected, action.pile);
+    } else session.send(action);
     e.preventDefault();
   }
 
   function autoPause() {
     if (document.hidden && session.running) session.pause(true);
   }
+  $effect(() => {
+    if (!session.paused) confirmQuit = false;
+  });
+
+  /* --- where things go: measured, then laid out by table/layout.ts --- */
+  /** The whole table (bleeds to the edges of the screen) and the part of it inside the safe areas. */
+  let fullW = $state(0);
+  let fullH = $state(0);
+  let safeW = $state(0);
+  let safeH = $state(0);
+  let safe = $state<HTMLElement>();
+  const art = $derived.by(() => {
+    void fullW;
+    void fullH;
+    return (root && Number(getComputedStyle(root).getPropertyValue('--art'))) || 1;
+  });
+  /** Whole factor for the cinematic of a Chin. */
+  const toastArt = $derived(fullH < 560 ? 2 : art + 2);
+  const lay = $derived(
+    tableLayout({ w: safeW || 844, h: safeH || 390, art, reserve, powers: me.powers.length, big: !!session.tutor }),
+  );
+  const inset = $derived.by(() => {
+    void safeW;
+    void safeH;
+    return { x: safe?.offsetLeft ?? 0, y: safe?.offsetTop ?? 0 };
+  });
+
+  const around = (boxes: Place[]): Place => {
+    const x = Math.min(...boxes.map((b) => b.x));
+    const y = Math.min(...boxes.map((b) => b.y));
+    return { x, y, w: Math.max(...boxes.map((b) => b.x + b.w)) - x, h: Math.max(...boxes.map((b) => b.y + b.h)) - y };
+  };
+  const myArea = $derived(around(lay.hand));
+  const foeArea = $derived(around(lay.foeHand));
+  const centre = $derived(around(lay.piles));
+  /** The middle of the table, where what is said over it goes: not always the middle of the screen. */
+  const axis = $derived(lay.vp.x);
+
+  const box = (p: Place, origin: { x: number; y: number } = { x: 0, y: 0 }) =>
+    `left:${p.x - origin.x}px;top:${p.y - origin.y}px;width:${p.w}px;height:${p.h}px`;
+
+  /** The count under a Mazo: a narrow one only has room for the number, its accessible name says the rest. */
+  const deckTag = (count: number, p: Place) => (p.w < 64 ? count : extra.deck(count));
+
+  /** The Rival's hand, and how many cards lie on each of its stacks: its picture hides them from a screen reader. */
+  const foeHandLabel = $derived(
+    [extra.rivalHand, ...foe.under.filter((u) => u.length).map((u) => extra.stacked(u.length + 1))].join('. '),
+  );
+  /** A card `k` of a position with `under` cards beneath its top one (which is `k === under`). */
+  const lifted = (k: number, under: number, p: Place) => (k < under ? -snap(stackLift(k, under, p.h)) : 0);
+
+  /** The card art, drawn at a whole multiple of its own size and then laid on the table. */
+  function face(p: Lying) {
+    const k = Math.max(1, Math.ceil(p.w / 72 - 0.2));
+    const [w, h] = [72 * k, 100 * k];
+    return `width:${w}px;height:${h}px;transform:matrix3d(${faceMatrix(p, w, h).join(',')})`;
+  }
 </script>
+
+<!-- From three cards on a position, the edges are too thin to count: the number is written on the stack. -->
+{#snippet stackCount(under: number, p: Lying)}
+  {#if under > 1}
+    <span
+      class="tag tb-tag tb-stackn"
+      role="img"
+      aria-label={extra.stacked(under + 1)}
+      style="top:{-snap(stackRise(under, p.h))}px;right:{p.w - p.tr + 2}px">x{under + 1}</span
+    >
+  {/if}
+{/snippet}
+
+<!-- Where a card is missing: its outline on the table, dashed in art pixels. -->
+{#snippet gapShape(p: Lying)}
+  <svg width={p.w} height={p.h} aria-hidden="true" shape-rendering="crispEdges">
+    <polygon points={outline(p, 4 * art).map((c) => `${c.x},${c.y}`).join(' ')} />
+  </svg>
+{/snippet}
 
 <svelte:window onkeydown={key} />
 <svelte:document onvisibilitychange={autoPause} />
 
-{#snippet fogbank()}
-  <div class="fogbank" in:fade|global={{ duration: 200 }} out:lift|global>
-    {#each SMOKE as img, k}<i style:background-image={img} style:--k={k}></i>{/each}
-  </div>
-{/snippet}
-{#snippet cage()}
-  <div class="cage" out:fly|global={{ y: -50, duration: 220 }}>
-    {#each Array(9) as _, k}<i style:--k={k}></i>{/each}
-  </div>
-{/snippet}
+<div
+  class="tb"
+  class:tb--tutor={!!session.tutor}
+  class:is-chin={!!scene}
+  class:is-paused={session.paused}
+  bind:this={root}
+  bind:clientWidth={fullW}
+  bind:clientHeight={fullH}
+>
+  <Surface
+    w={fullW}
+    h={fullH}
+    vp={{ x: lay.vp.x + inset.x, y: lay.vp.y + inset.y }}
+    edge={lay.edge + inset.y}
+    near={lay.hand[0].y + lay.hand[0].h + inset.y}
+    {art}
+  />
+  <!-- Two things left on the table, far from anything to tap: only where a wide screen has bare wood to spare. -->
+  {#if fullW >= 1100}
+    <!-- The left one only where the power ups stand far enough in to leave it its place. -->
+    {#if !lay.rail || lay.rail.x > Math.max(128, fullW * 0.12) + 136}
+      <img class="tb-prop tb-prop--left" src={chopp} alt="" />
+    {/if}
+    <img class="tb-prop tb-prop--right" src={ashtray} alt="" />
+  {/if}
 
-<div class="table" class:manual class:hit={view.phase === 'chin'} bind:this={root}>
-  <div class="felt" aria-hidden="true"></div>
-  <div class="plate foe">
-    <span class="who"><span class="mug"><Avatar recipe={session.rival.avatar} /></span><span class="display name">{session.rival.name}</span></span>
-    {#if foe.powers.length || foe.shield}
-      <span class="chips">
-        {#each foe.powers as pw}<i class:used={pw.used}></i>{/each}
-        {#if foe.shield}<b class="mini beat" in:scale={{ duration: 300, start: 0.2, easing: backOut }}><PowerIcon id="escudo" /></b>{/if}
+  <div class="tb-safe" bind:this={safe} bind:clientWidth={safeW} bind:clientHeight={safeH}>
+    <h1 class="sr-only">{extra.matchVs(session.rival.name)}</h1>
+
+    <section aria-label={extra.rivalSeat(session.rival.name)}>
+      <!-- Top strip: who the Rival is on the left, pause on the right. Their power ups are theirs to know. -->
+      <div class="tb-rival tb-hud" style:max-width="{foeArea.x - 16}px">
+        <div class="tb-chip plate foe">
+          <Portrait recipe={session.rival.avatar} size="sm" />
+          <span class="tb-name">{session.rival.name}</span>
+        </div>
+      </div>
+
+      <div class="tb-zone hand foehand" style={box(foeArea)} role="img" aria-label={foeHandLabel}>
+        {#each foe.hand as card, slot (slot)}
+          {@const p = lay.foeHand[slot]}
+          <div class="slot" style="{box(p, foeArea)};--i:{slot}">
+            {#each card ? [...foe.under[slot], card] : [] as c, k (c.id)}
+              <div
+                class="mover"
+                style:top="{lifted(k, foe.under[slot].length, p)}px"
+                in:receive={{ key: c.id, delay: view.phase === 'countdown' ? slot * 70 : 0 }}
+                out:send={{ key: c.id }}
+              >
+                <div class="face" style={face(p)}><Card card={c} back={foeFogged} /></div>
+              </div>
+            {/each}
+            {@render stackCount(foe.under[slot].length, p)}
+          </div>
+        {/each}
+      </div>
+      <div class="deck foedeck" style={box(lay.foeDeck)} role="img" aria-label={extra.rivalDeck(foe.deck.length)}>
+        {#if foe.deck.length}<div class="mover"><div class="face face--pack" style={face(lay.foeDeck)}><Card back /></div></div>{/if}
+        <span class="tag tb-tag tb-count-tag">{deckTag(foe.deck.length, lay.foeDeck)}</span>
+      </div>
+      {#if foe.shield || foeLocked || foeFogged}
+        <div class="tb-status tb-status--foe" style="top:{foeArea.y}px;left:{foeArea.x + foeArea.w / 2}px">
+          {#if foe.shield}<span class="tag tag--blue tb-tag">{powerName('escudo')}</span>{/if}
+          {#if foeLocked}<span class="tag tag--red tb-tag">{extra.timed(powerName('cerrojo'), count(foe.lockedUntil))}</span>{/if}
+          {#if foeFogged}<span class="tag tag--red tb-tag">{extra.timed(powerName('niebla'), count(foe.fogUntil))}</span>{/if}
+        </div>
+      {/if}
+    </section>
+
+    <div class="tb-pause tb-hud">
+      <Btn onclick={() => session.pause(true)} label={t.pause}>
+        <svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d={PAUSE_ICON} /></svg>
+        <span class="tb-pause__word">{t.pause}</span>
+      </Btn>
+    </div>
+
+    <section aria-label={extra.centre}>
+      <div class="tb-zone center" class:glow class:haze style={box(centre)}>
+        {#each [0, 1] as const as i (i)}
+          {@const p = lay.piles[i]}
+          {@const strike = shot?.fx.at.zone === 'pile' && shot.fx.at.pile === i ? shot.fx.strike : null}
+          {@const to = scene?.to === 'near' ? lay.myDeck : scene?.to === 'far' ? lay.foeDeck : null}
+          <button
+            class="pile tb-pile"
+            class:sweep={!!scene && !still()}
+            class:sweep--out={!!scene && !to}
+            class:over={over === i}
+            class:armed={selected !== null || (drag?.moved && !drag.done)}
+            class:struck={strike !== null}
+            data-pile={i}
+            style="{box(p, centre)};--strike:{strike ?? 0}ms;--sweep:{CHIN_BEATS.sweep}ms;--sweep-ms:{CHIN_BEATS.sweepMs}ms{to
+              ? `;--tx:${to.x + to.w / 2 - p.x - p.w / 2}px;--ty:${to.y + to.h / 2 - p.y - p.h / 2}px;--ts:${to.w / p.w}`
+              : ''}"
+            onclick={() => tapPile(i)}
+            aria-label={extra.pile(i + 1)}
+          >
+            {#each stacks[i] as card, k (card.id)}
+              {@const depth = stacks[i].length - 1 - k}
+              {@const fan = pileFan(i ? 1 : -1, depth, p.w)}
+              <div
+                class="mover stacked"
+                class:top={depth === 0}
+                class:fake={card.id < 0}
+                style:left="{fan.x}px"
+                style:top="{fan.y}px"
+                in:receive={{ key: card.id }}
+                out:leave
+              >
+                <div class="face" style={face(p)}><Card {card} /></div>
+              </div>
+            {/each}
+            {#if needs[i]}
+              <span class="tag tag--gold tb-tag tb-needs">{t.needs} {needs[i]!.join(' · ')}</span>
+            {/if}
+          </button>
+        {/each}
+      </div>
+      <div class="tb-chin chinbtn" class:glow={lit} style={box(lay.chin)}>
+        <ChinButton {lit} onclick={() => session.send({ type: 'chin' })} />
+        <!-- Said as well as shown: the Montones match. -->
+        <span class="sr-only" role="status">{lit ? extra.chinMatch : ''}</span>
+      </div>
+    </section>
+
+    <section aria-label={extra.mySeat}>
+      <button
+        class="deck mydeck"
+        class:is-hint={manual && me.deck.length > 0 && me.hand.includes(null)}
+        style={box(lay.myDeck)}
+        disabled={!manual}
+        onclick={() => session.send({ type: 'draw' })}
+        aria-label="{extra.myDeck(me.deck.length)}{manual ? `. ${extra.myDeckTap}` : ''}"
+      >
+        {#if me.deck.length}
+          <span class="face face--pack" style={face(lay.myDeck)}><Card back /></span>
+        {:else}
+          <span class="tb-gap">{@render gapShape(lay.myDeck)}</span>
+        {/if}
+        <span class="tag tb-tag tb-count-tag">{deckTag(me.deck.length, lay.myDeck)}</span>
+      </button>
+      <div class="tb-chip plate mine tb-me" style:max-width="{myArea.x - 16}px">
+        <Portrait recipe={app.settings.avatar} photo={app.photo} size="sm" />
+        <span class="tb-name">{app.name}</span>
+      </div>
+      {#if lay.rail}
+        <div
+          class="tb-mypu powers"
+          role="group"
+          aria-label={extra.myPowers}
+          style="{box(lay.rail)};--px:{art * lay.power.zoom}px;grid-template-columns:repeat({lay.power.cols},auto)"
+        >
+          {#each me.powers as pw, index (index)}
+            {@const out = pw.used || returning === index}
+            <div class="tb-pw">
+              <button
+                class="power"
+                class:used={pw.used}
+                class:fresh={fresh === index && !pw.used}
+                data-id={pw.id}
+                disabled={pw.used}
+                title={powerName(pw.id) + ': ' + i18n.power(pw.id).short}
+                aria-label="{powerName(pw.id)}, {t.kinds[POWER_KIND[pw.id]]}: {pw.used ? extra.spent : extra.ready}"
+                aria-keyshortcuts={keyLabel(POWER_KEYS[index])}
+                onclick={() => session.send({ type: 'power', index })}
+              >
+                <PowerIcon id={pw.id} size="sm" status={out ? 'spent' : fresh === index ? 'recovered' : 'ready'} />
+              </button>
+              <kbd class="tb-cap tb-cap--pw" aria-hidden="true">{keyLabel(POWER_KEYS[index])}</kbd>
+              <span class="tb-st" aria-hidden="true">{out ? extra.spent : extra.ready}</span>
+            </div>
+          {/each}
+        </div>
+      {/if}
+      {#if me.shield || eyeOn || haze}
+        <div class="tb-status" style="top:{myArea.y}px;left:{myArea.x + myArea.w / 2}px">
+          {#if me.shield}<span class="tag tag--blue tb-tag">{powerName('escudo')}</span>{/if}
+          {#if eyeOn}<span class="tag tag--gold tb-tag">{extra.timed(powerName('ojo'), count(me.eyeUntil))}</span>{/if}
+          {#if haze}<span class="tag tag--red tb-tag">{extra.timed(powerName('espejismo'), count(foe.mirage!.until))}</span>{/if}
+        </div>
+      {/if}
+      <div class="tb-zone hand myhand" class:lock={locked} class:fog={fogged} style={box(myArea)} role="group" aria-label={extra.myHand}>
+        {#each me.hand as card, slot (slot)}
+          {@const p = lay.hand[slot]}
+          <div
+            class="slot"
+            data-slot={slot}
+            class:selected={selected === slot}
+            class:shake={shake === slot}
+            style="{box(p, myArea)};--i:{slot};--rise:{stackRise(me.under[slot].length, p.h)}px"
+          >
+            {#if !card}
+              <span class="tb-gap" role="img" aria-label={extra.emptySlot}>
+                {@render gapShape(p)}
+                {#if manual && me.deck.length}<span class="tb-gap__word">{extra.tapDeck}</span>{/if}
+              </span>
+            {/if}
+            {#each card ? [...me.under[slot], card] : [] as c, k (c.id)}
+              {@const held = drag?.id === c.id && drag.moved}
+              <div
+                class="mover mine"
+                class:dragging={held && !drag!.done}
+                class:dropped={held && drag!.done}
+                style:top="{lifted(k, me.under[slot].length, p)}px"
+                style:translate={held ? `${drag!.x}px ${drag!.y}px` : null}
+                role="button"
+                tabindex="-1"
+                onpointerdown={(e) => down(e, slot)}
+                onpointermove={move}
+                onpointerup={up}
+                onpointercancel={cancel}
+                in:receive={{ key: c.id, delay: view.phase === 'countdown' ? slot * 70 : 0 }}
+                out:send={{ key: c.id }}
+              >
+                <div class="face" style={face(p)}><Card card={c} back={fogged} /></div>
+              </div>
+            {/each}
+            {@render stackCount(me.under[slot].length, p)}
+            <kbd class="tb-cap tb-cap--slot" aria-hidden="true">{keyLabel(HAND_KEYS[slot])}</kbd>
+          </div>
+        {/each}
+      </div>
+    </section>
+
+    <!-- Cerrojo on me: a word over the hand; the pop-up says who did it. -->
+    {#if locked}
+      <span class="tag tag--red tb-tag tb-locktag tb-over" role="status" style="top:{myArea.y + 8}px;left:{axis}px">
+        <Icon name="i-warn" />{extra.noPlay(count(me.lockedUntil))}
       </span>
     {/if}
-  </div>
-
-  <div class="hand foehand" class:fog={foeFogged} class:lock={foeLocked} class:mix={mixed === 1}>
-    {#each foe.hand as card, slot (slot)}
-      <div class="slot" style:--i={slot}>
-        {#each card ? [...foe.under[slot], card] : [] as c, k (c.id)}
-          <div
-            class="mover"
-            style:--depth={foe.under[slot].length - k}
-            in:receive={{ key: c.id, delay: view.phase === 'countdown' ? slot * 70 : 0 }}
-            out:send={{ key: c.id }}
-          >
-            <div class="face"><Card card={c} back={foeFogged} /></div>
-          </div>
-        {/each}
+    <!-- Humo del Salón on me: a cloud over the hand, which is face down, and the seconds left. -->
+    {#if fogged}
+      <img class="tb-cloud" src={cloud} alt="" width="390" height="170" style="top:{myArea.y - 24 * art}px;left:{axis}px" />
+      <div class="panel panel--chalk tb-seconds tb-over" role="status" aria-label={extra.secondsLeft(count(me.fogUntil))} style="top:{myArea.y + myArea.h / 2}px;left:{axis}px">
+        {count(me.fogUntil)}
       </div>
-    {/each}
-    {#if foeLocked}{@render cage()}{/if}
-    {#if foeFogged}{@render fogbank()}{/if}
-  </div>
-  <div class="deck foedeck">
-    {#if foe.deck.length}
-      {#key foe.deck.length}<div class="bump"><Card back count={foe.deck.length} /></div>{/key}
     {/if}
-  </div>
 
-  <div class="center" class:glow class:eye={eyeOn} class:haze class:armed={selected !== null || (drag?.moved && !drag.done)}>
-    {#each [0, 1] as const as i}
-      <button class="pile" class:over={over === i} data-pile={i} onclick={() => tapPile(i)} aria-label="montón {i + 1}">
-        {#key view.piles[i].length}<i class="ring"></i>{/key}
-        {#each stacks[i] as card (card.id)}
-          <div class="mover stacked" class:fake={card.id < 0} style:--tilt={lean(card.id)} in:receive={{ key: card.id }} out:leave>
-            <div class="face"><Card {card} /></div>
-          </div>
-        {/each}
-        {#if needs[i]}
-          <span class="needs display">{t.needs} {needs[i]!.join(' · ')}</span>
-        {/if}
-      </button>
-      {#if i === 0}
-        <div class="mid">
-          <button class="chinbtn display" onclick={() => session.send({ type: 'chin' })}>
-            <svg viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden="true">
-              <path d="M100 3L190 50L100 97L10 50Z" fill="none" stroke="#f3d88c" stroke-width="2" vector-effect="non-scaling-stroke" />
-              <path class="plaque" d="M30 22H170V78H30Z" stroke="#f3d88c" stroke-width="3" vector-effect="non-scaling-stroke" />
-            </svg>
-            <span class="goldtext">Chin</span>
-            <kbd>{t.space}</kbd>
-          </button>
-          {#if view.phase === 'playing' && view.stallUntil}
-            <div class="stall" transition:fade={{ duration: 150 }}>
-              <span class="display">{t.stall}</span>
-              <small>{t.stallHint} {count(view.stallUntil)}</small>
-            </div>
-          {/if}
-        </div>
-      {/if}
-    {/each}
-  </div>
+    {#if view.phase === 'playing' && view.stallUntil}
+      <div class="panel panel--chalk tb-plaque tb-over" role="status" style="top:{centre.y}px;left:{axis}px">
+        <b>{t.stall}</b><span>{extra.newCardIn(count(view.stallUntil))}</span>
+      </div>
+    {/if}
 
-  <div class="seat">
-    <div class="plate mine">
-      <span class="who"><span class="mug"><Avatar recipe={app.settings.avatar} photo={app.photo} /></span><span class="display name">{app.name}</span></span>
-    </div>
-    <div class="powers">
-      {#each me.powers as pw, index}
-        <button
-          class="power"
-          class:used={pw.used}
-          class:fresh={fresh === index && !pw.used}
-          data-id={pw.id}
-          style:--i={index}
-          disabled={pw.used}
-          title={i18n.power(pw.id).name + ': ' + i18n.power(pw.id).short}
-          onclick={() => session.send({ type: 'power', index })}
+    <!-- The pop-up is drawn for the eyes; this line, always in place, is what a screen reader hears. -->
+    <p class="sr-only" role="status">
+      {#if toast}{t.used(toast.who === 0 ? app.name : session.rival.name, powerName(toast.power))}. {toast.blocked ? t.blocked : i18n.power(toast.power).short}{/if}
+    </p>
+    {#if toast}
+      {#key toast.n}
+        {@const side = noticeSide(toast.who)}
+        <div
+          class="tb-pop tb-pop--{side}"
+          class:tb-pop--strip={side === 'left' || lay.notice.top}
+          style={toast.who === 0
+            ? `top:${lay.notice.near}px;width:${lay.notice.w}px`
+            : `top:${lay.notice.far}px;max-width:${lay.notice.farW}px`}
+          aria-hidden="true"
+          in:popup={{ side }}
+          out:popup={{ side }}
         >
-          <PowerIcon id={pw.id} still={pw.used} />
-          <kbd>{'QWE'[index]}</kbd>
-        </button>
-      {/each}
-    </div>
-  </div>
-
-  <div class="status">
-    {#if me.shield}<span class="pill" in:scale={{ duration: 260, start: 0.4, easing: backOut }}><b class="mini"><PowerIcon id="escudo" /></b></span>{/if}
-    {#if eyeOn}
-      <span class="pill" in:scale={{ duration: 260, start: 0.4, easing: backOut }}
-        ><b class="mini"><PowerIcon id="ojo" /></b><em style:width={left(me.eyeUntil, TIMING.eye)}></em></span
-      >
-    {/if}
-  </div>
-
-  <div class="hand myhand" class:lock={locked} class:fog={fogged} class:mix={mixed === 0}>
-    {#each me.hand as card, slot (slot)}
-      <div class="slot" data-slot={slot} class:selected={selected === slot} class:shake={shake === slot} style:--i={slot}>
-        {#each card ? [...me.under[slot], card] : [] as c, k (c.id)}
-          {@const held = drag?.id === c.id && drag.moved}
-          <div
-            class="mover mine"
-            class:dragging={held && !drag!.done}
-            class:dropped={held && drag!.done}
-            style:--depth={me.under[slot].length - k}
-            style:translate={held ? `${drag!.x}px ${drag!.y}px` : null}
-            style:rotate={held ? `${drag!.rot}deg` : null}
-            role="button"
-            tabindex="-1"
-            use:tilt
-            onpointerdown={(e) => down(e, slot)}
-            onpointermove={move}
-            onpointerup={up}
-            onpointercancel={cancel}
-            in:receive={{ key: c.id, delay: view.phase === 'countdown' ? slot * 70 : 0 }}
-            out:send={{ key: c.id }}
-          >
-            <div class="face"><Card card={c} back={fogged} /></div>
+          <PowerIcon id={toast.power} size="sm" />
+          <div class="tb-pop__text">
+            <span class="tb-pop__who">{toast.who === 0 ? app.name : session.rival.name}</span>
+            <b>{powerName(toast.power)}</b>
+            {#if toast.blocked}<span class="tb-pop__blocked">{t.blocked}</span>{/if}
           </div>
-        {/each}
-        {#if me.under[slot].length}
-          {#key me.under[slot].length}<span class="many display">×{me.under[slot].length + 1}</span>{/key}
-        {/if}
-        <kbd>{slot + 1}</kbd>
-      </div>
-    {/each}
-    {#if locked}{@render cage()}{/if}
-    {#if fogged}{@render fogbank()}{/if}
-    <div class="notices">
-      {#if locked}
-        <div class="lockbar" in:scale={{ duration: 320, start: 2.4, easing: backOut }} out:fade={{ duration: 120 }}>
-          <b class="mini"><PowerIcon id="cerrojo" /></b>
-          <span class="display">{t.locked}</span>
-          <em style:width={left(me.lockedUntil, TIMING.lock)}></em>
         </div>
-      {/if}
-      {#if fogged}
-        <div class="lockbar mist" in:scale={{ duration: 320, start: 2.4, easing: backOut }} out:fade={{ duration: 120 }}>
-          <b class="mini"><PowerIcon id="niebla" /></b>
-          <span class="display">{i18n.power('niebla').name}</span>
-          <em style:width={left(me.fogUntil, TIMING.fog)}></em>
-        </div>
-      {/if}
-    </div>
-  </div>
-  <button
-    class="deck mydeck"
-    class:pulse={manual && me.deck.length > 0 && me.hand.includes(null)}
-    disabled={!manual}
-    onclick={() => session.send({ type: 'draw' })}
-    aria-label="mazo"
-  >
-    {#if me.deck.length}
-      {#key me.deck.length}<div class="bump"><Card back count={me.deck.length} /></div>{/key}
-    {/if}
-    {#if manual}<kbd>R</kbd>{/if}
-  </button>
-
-  <button class="pausebtn" onclick={() => session.pause(true)} aria-label={t.pause}>
-    <svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="#f3d88c" /></svg>
-  </button>
-
-  {#if toast}
-    {#key toast.n}
-      <div class="toast" class:foe={toast.who === 1} in:scale={{ duration: 260, start: 0.7, easing: backOut }} out:fade={{ duration: 200 }}>
-        <b class="mini big medal"><i class="rays"></i><PowerIcon id={toast.power} /></b>
-        <div class="says">
-          <strong class="display">{t.used(toast.who === 0 ? app.name : session.rival.name, i18n.power(toast.power).name)}</strong>
-          <small>{toast.blocked ? t.blocked : i18n.power(toast.power).short}</small>
-        </div>
-      </div>
-    {/key}
-  {/if}
-
-  {#if fx}
-    {#key fx.n}
-      <div class="fx" class:foe={fx.who === 1} style:--x0="{fx.x0}px" style:--y0="{fx.y0}px" style:--x1="{fx.x1}px" style:--y1="{fx.y1}px">
-        <b class="shot"><PowerIcon id={fx.power} still /></b>
-        <div class="boom">
-          <i class="wave"></i><i class="wave late"></i>
-          {#each Array(8) as _, k}<i class="spark" style:--a="{k * 45}deg"></i>{/each}
-          {#if fx.blocked}
-            <b class="guard"><PowerIcon id="escudo" still /></b>
-          {:else if fx.power === 'estocada'}
-            <i class="slash"></i>
-          {:else if fx.power === 'ojo'}
-            <i class="beam"></i>
-          {/if}
-        </div>
-      </div>
-    {/key}
-  {/if}
-
-  {#if view.phase === 'countdown' && session.running}
-    <div class="veil clear">
-      {#key count(view.phaseUntil)}
-        <span class="big display silver" in:scale={{ duration: 320, start: 1.8, easing: backOut }}>{count(view.phaseUntil)}</span>
       {/key}
-    </div>
-  {/if}
+    {/if}
 
-  {#if view.phase === 'chin' && session.chin}
-    {@const c = session.chin}
-    {@const caller = c.p === 0 ? app.name : session.rival.name}
-    {@const taker = c.taker === 0 ? app.name : session.rival.name}
-    <div class="veil" transition:fade={{ duration: 160 }}>
-      <span class="shout display creamtext" class:wrong={!c.ok} in:scale={{ duration: 380, start: 2.6, easing: backOut }}>¡Chin!</span>
-      <div class="banner display goldtext">{c.ok ? t.chinCalled(caller) : t.chinWrong(caller)}</div>
-      {#if c.shielded}<b class="mini big saved"><PowerIcon id="escudo" /></b>{/if}
-      <p class="display sub">{c.shielded ? t.shieldSaved(taker) : t.takesPiles(taker)}</p>
-      {#if session.regain}
-        {@const r = session.regain}
-        <p class="display sub regain">
-          {#if r.who === 0}<b class="mini"><PowerIcon id={r.power} /></b>{/if}
-          {r.who === 0 ? t.recovers(caller, i18n.power(r.power).name) : t.recoversOne(caller)}
-        </p>
-      {/if}
-    </div>
+    {#if view.phase === 'countdown' && session.running}
+      {@const left = count(view.phaseUntil)}
+      <div class="tb-veil"></div>
+      <div class="panel panel--chalk tb-count tb-over" role="status" aria-label="{extra.startsIn} {left}" style="top:{centre.y + centre.h / 2}px;left:{axis}px">
+        <p class="t-body t-chalk">{extra.startsIn}</p>
+        <p class="tb-bignum">{left}</p>
+        <div class="tb-pips" aria-hidden="true">
+          {#each [1, 2, 3] as pip (pip)}<i class:off={pip > left}></i>{/each}
+        </div>
+      </div>
+    {/if}
+
+    <!-- Always in place, so a screen reader hears the call. -->
+    <p class="sr-only" role="status">{#if lines}{lines.call}. {lines.take}. {recovered?.text}{/if}</p>
+    {#if scene && lines}
+      <ChinToast
+        {scene}
+        {lines}
+        {recovered}
+        still={still()}
+        k={toastArt}
+        x={centre.x + centre.w / 2}
+        y={centre.y + centre.h / 2}
+        farY={foeArea.y + foeArea.h / 2}
+        nearY={myArea.y + myArea.h / 2}
+        title={extra.chinBad}
+        who={{ near: { recipe: app.settings.avatar, photo: app.photo }, far: { recipe: session.rival.avatar } }}
+      />
+    {/if}
+  </div>
+
+  {#if shot}
+    {#key shot.n}
+      <PowerFx fx={shot.fx} from={shot.from} at={shot.at} paused={session.paused} ondone={() => (shot = null)} />
+    {/key}
+  {/if}
+  {#if guard}
+    <PowerFx fx={guard.fx} from={null} at={guard.at} paused={session.paused} ondone={() => (guard = null)} />
   {/if}
 
   {#if session.paused}
-    <div class="veil dark" transition:fade={{ duration: 120 }}>
-      <div class="panel menu" in:scale={{ duration: 240, start: 0.9, easing: backOut }}>
-        {#if confirmQuit}
-          <h2 class="display creamtext">{t.quitConfirm}</h2>
-          <div class="row">
-            <Btn small onclick={onquit}>{t.yes}</Btn>
-            <Btn small onclick={() => (confirmQuit = false)}>{t.no}</Btn>
-          </div>
-        {:else}
-          <h2 class="display silver title">{t.pause}</h2>
-          <label class="vol">
-            <span class="display">{t.volume}</span>
-            <input type="range" min="0" max="1" step="0.05" bind:value={app.settings.volume} onchange={() => app.save()} />
-          </label>
-          <Btn onclick={() => session.pause(false)}>{t.resume}</Btn>
-          <Btn onclick={() => (confirmQuit = true)}>{t.quit}</Btn>
-          <ul class="keys">
-            {#each manual ? [...t.keys, t.keysManual] : t.keys as [cap, does]}
-              <li><span class="keycap">{cap}</span>{does}</li>
-            {/each}
-          </ul>
-        {/if}
-      </div>
-    </div>
+    <!-- The deep veil hides the table, so nobody studies it while paused. -->
+    <div class="tb-veil tb-veil--deep"></div>
+    <PauseMenu {manual} bind:confirm={confirmQuit} onresume={() => session.pause(false)} {onquit} />
   {/if}
 </div>
 
 <style>
-  .table {
-    --cw: calc(var(--u) * 16);
-    --ch: calc(var(--cw) * 250 / 180);
-    --r: calc(var(--cw) * 0.061);
+  /* The table fills the room it is given; the surface bleeds to the edges, the pieces stay inside the safe areas. */
+  .tb {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+  /* A laptop has the height for twice the art; the shell only goes there on a taller screen. */
+  @media (min-width: 900px) and (min-height: 640px) {
+    .tb {
+      --art: 2;
+    }
+    .tb-chip {
+      --px: calc(1px * var(--art));
+    }
+    .tb-name {
+      padding-right: var(--s-6);
+      font-size: var(--fs-h2);
+    }
+    .tb-cap {
+      min-width: 32px;
+      height: 32px;
+    }
+    .tb-st,
+    .tb-cap {
+      font-size: var(--fs-lead);
+    }
+  }
+  .tb-safe {
     position: absolute;
-    inset: 0;
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    grid-template-rows: auto 1fr auto;
-    grid-template-areas:
-      'foe foehand foedeck'
-      'status center .'
-      'seat myhand mydeck';
-    padding: calc(var(--u) * 5) calc(var(--u) * 3) calc(var(--u) * 6.5);
-    column-gap: calc(var(--u) * 5);
-    row-gap: calc(var(--u) * 1);
-    place-items: center;
+    top: env(safe-area-inset-top, 0px);
+    right: env(safe-area-inset-right, 0px);
+    bottom: env(safe-area-inset-bottom, 0px);
+    left: env(safe-area-inset-left, 0px);
   }
-  .foehand,
-  .foedeck {
-    --cw: calc(var(--u) * 11.5);
-    --ch: calc(var(--cw) * 250 / 180);
-    --r: calc(var(--cw) * 0.061);
+  /* The lesson guide lies under the table and keeps the bottom inset itself. */
+  .tb--tutor .tb-safe {
+    bottom: 0;
   }
-  .center {
-    --cw: calc(var(--u) * 18);
-    --ch: calc(var(--cw) * 250 / 180);
-    --r: calc(var(--cw) * 0.061);
+  .tb-safe *,
+  .tb-safe *::before {
+    box-sizing: border-box;
+  }
+  .tb-over {
+    z-index: 7;
+  }
+  /* During a Chin the hands go behind the veil of the cinematic and the Montones stay in front of it. */
+  .tb.is-chin .center {
+    z-index: 6;
+  }
+  .tb.is-chin .myhand {
+    z-index: auto;
+  }
+  .tb.is-chin .tb-needs {
+    visibility: hidden;
+  }
+  /* The button has done its job: it would peek from behind ¡CHIN!. Not hidden, so it keeps the keyboard focus. */
+  .tb.is-chin .tb-chin {
+    opacity: 0;
+  }
+  .tb-prop {
+    position: absolute;
+    pointer-events: none;
+    image-rendering: pixelated;
+    filter: brightness(0.8) drop-shadow(6px 8px 0 var(--c-shadow));
+  }
+  .tb-prop--left {
+    left: max(12%, 128px);
+    top: 40%;
+    width: calc(20px * 6);
+    height: calc(20px * 6);
+  }
+  /* A lesson draws the power up twice as big, over the left one's place. */
+  .tb--tutor .tb-prop--left {
+    display: none;
+  }
+  .tb-prop--right {
+    right: 2%;
+    top: 16%;
+    width: calc(28px * 5);
+    height: calc(24px * 5);
   }
 
-  /* Quién es quién */
-  .plate {
-    display: flex;
-    flex-direction: column;
-    gap: calc(var(--u) * 0.6);
-    align-items: center;
-    padding: calc(var(--u) * 1.1) calc(var(--u) * 1.8);
-    background: #2d2a23;
-    border: calc(var(--u) * 0.25) solid var(--gold);
-    box-shadow: inset 0 0 0 calc(var(--u) * 0.5) #2d2a23, inset 0 0 0 calc(var(--u) * 0.65) var(--gold-dim);
-    max-width: 100%;
-  }
-  /*
-   * Tapete: la superficie sobre la que se juega. Los tres están dibujados con degradados y ruido,
-   * sin imágenes. Sobre un tapete el texto suelto vuelve a ser claro, sea cual sea el tema.
-   */
-  .felt {
-    position: absolute;
-    inset: calc(var(--u) * 1.6);
-    border-radius: calc(var(--u) * 5);
-    border: calc(var(--u) * 0.3) solid var(--gold-dim);
-    box-shadow:
-      inset 0 0 0 calc(var(--u) * 0.7) rgba(0, 0, 0, 0.35),
-      inset 0 0 0 calc(var(--u) * 0.85) rgba(243, 216, 140, 0.35),
-      inset 0 0 calc(var(--u) * 14) rgba(0, 0, 0, 0.55),
-      0 calc(var(--u) * 1) calc(var(--u) * 4) rgba(0, 0, 0, 0.4);
-    pointer-events: none;
-    display: none;
-    z-index: -1;
-  }
-  .table {
-    isolation: isolate;
-  }
-  :global(:root:not([data-felt='ninguno'])) .table {
-    --on-bg: #efe9d6;
-    --on-bg-dim: #aa9762;
-    --title-a: #ffffff;
-    --title-b: #9c9c9c;
-  }
-  :global(:root:not([data-felt='ninguno'])) .felt {
-    display: block;
-  }
-  :global(:root[data-felt='pano']) .felt {
-    background:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 -.12'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E"),
-      radial-gradient(ellipse at 50% 45%, #2f7d55 0%, #1f5f3f 55%, #123f29 100%);
-  }
-  :global(:root[data-felt='madera']) .felt {
-    background:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.008 .22' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .08 0 0 0 0 .03 0 0 0 0 0 0 0 0 1.5 -.5'/%3E%3C/filter%3E%3Crect width='600' height='300' filter='url(%23n)'/%3E%3C/svg%3E"),
-      repeating-linear-gradient(90deg, transparent 0 calc(var(--u) * 26), rgba(0, 0, 0, 0.28) calc(var(--u) * 26) calc(var(--u) * 26.2)),
-      linear-gradient(180deg, #8a5430 0%, #6f4022 50%, #5a321a 100%);
-  }
-  :global(:root[data-felt='marmol']) .felt {
-    background:
-      linear-gradient(118deg, transparent 21.6%, rgba(243, 216, 140, 0.34) 22%, transparent 22.5%, transparent 61.2%, rgba(243, 216, 140, 0.22) 61.5%, transparent 62%),
-      linear-gradient(74deg, transparent 37.7%, rgba(245, 255, 212, 0.16) 38%, transparent 38.4%, transparent 79.6%, rgba(243, 216, 140, 0.26) 80%, transparent 80.5%),
-      linear-gradient(151deg, transparent 47.8%, rgba(243, 216, 140, 0.14) 48%, transparent 48.3%),
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='700' height='500'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.005 .009' numOctaves='4' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .75 0 0 0 0 .9 0 0 0 0 .82 0 0 0 .9 -.34'/%3E%3C/filter%3E%3Crect width='700' height='500' filter='url(%23n)'/%3E%3C/svg%3E"),
-      radial-gradient(ellipse at 40% 35%, #26403a 0%, #142522 55%, #0a1412 100%);
-  }
-  /* Sin depender del color: el lado del rival se marca además con línea cortada. */
-  :global(.nocolor) .foehand .face,
-  :global(.nocolor) .foedeck .bump {
-    outline-style: dashed;
-  }
-  /* Se apoya abajo de su fila: arriba a la izquierda queda libre para el botón de pausa. */
-  .plate.foe {
-    grid-area: foe;
-    justify-self: end;
-    align-self: end;
-    border-color: var(--red);
-  }
-  .plate.mine {
-    border-color: var(--green);
-  }
-  .who {
-    display: flex;
-    align-items: center;
-    gap: calc(var(--u) * 1);
-    min-width: 0;
-  }
-  .who .mug {
-    width: calc(var(--u) * 4.4);
-    flex: none;
-  }
-  .name {
-    font-size: calc(var(--u) * 1.9 * var(--ts));
-    color: var(--cream);
+  /* --- tag over the table: always a solid plate, so the text keeps its contrast on wood --- */
+  .tb-tag {
+    margin: 0;
     white-space: nowrap;
+    box-shadow:
+      var(--pix-outline),
+      inset 0 var(--px) 0 0 rgba(255, 255, 255, 0.14),
+      var(--s-3) var(--s-3) 0 0 var(--c-shadow);
+  }
+
+  /* --- who is who: a small chip, out of the play area --- */
+  .tb-chip {
+    display: flex;
+    align-items: center;
+    gap: var(--s-6);
+    min-width: 0;
+    padding-right: var(--s-6);
+    background: var(--wall-900);
+    box-shadow: var(--pix-outline);
+  }
+  .tb-chip :global(.avatar-frame) {
+    box-shadow: none;
+  }
+  /* A name stays on one line, cut only where there is no room for it. */
+  .tb-name {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
-    max-width: calc(var(--u) * 22);
-  }
-  .chips {
-    display: flex;
-    gap: calc(var(--u) * 0.7);
-    align-items: center;
-    min-height: calc(var(--u) * 1.2);
-  }
-  .chips i {
-    width: calc(var(--u) * 1.1);
-    height: calc(var(--u) * 1.1);
-    background: var(--gold);
-    transform: rotate(45deg);
-    transition: background 0.2s;
-  }
-  .chips i.used {
-    background: none;
-    box-shadow: inset 0 0 0 calc(var(--u) * 0.15) var(--gold-dim);
-  }
-  .mini {
-    display: inline-block;
-    width: calc(var(--u) * 3);
-    height: calc(var(--u) * 3);
-    flex: none;
-  }
-  .mini.big {
-    width: calc(var(--u) * 6);
-    height: calc(var(--u) * 6);
+    white-space: nowrap;
+    line-height: 1;
   }
 
-  /* Manos */
-  .hand {
-    position: relative;
+  /* --- top strip --- */
+  .tb-rival {
+    position: absolute;
+    top: var(--s-6);
+    left: var(--s-8);
+    max-width: calc(100% - 76px);
     display: flex;
-    gap: calc(var(--u) * 2.4);
   }
-  .foehand {
-    grid-area: foehand;
-    gap: calc(var(--u) * 1.8);
+  .tb-pause {
+    position: absolute;
+    top: var(--s-4);
+    right: var(--s-8);
+    z-index: 2;
   }
-  .myhand {
-    grid-area: myhand;
+  .tb-pause :global(.btn) {
+    margin: 0;
+    min-width: 48px;
+    padding: 0 var(--s-12);
+    gap: var(--s-6);
   }
-  .slot {
-    position: relative;
-    width: var(--cw);
-    height: var(--ch);
-    border-radius: var(--r);
-    box-shadow: inset 0 0 0 calc(var(--u) * 0.2) rgba(243, 216, 140, 0.14);
-    transition: translate 0.24s var(--spring);
+  .tb-pause__word {
+    display: none;
   }
+  @media (min-width: 768px) {
+    .tb-pause__word {
+      display: inline;
+    }
+  }
+  /* The lesson guide covers the top strip with its own box, which has the way out. */
+  .tb--tutor .tb-hud {
+    display: none;
+  }
+
+  /* --- cards --- */
+  .tb-zone,
+  .slot,
+  .deck,
+  .tb-chin {
+    position: absolute;
+  }
+  .tb-zone {
+    pointer-events: none;
+  }
+  .tb .myhand {
+    z-index: 3;
+  }
+  /* The mover is the box that travels over the table; the face inside is what lies on it. The pointer is taken by
+     the face, on its real outline. */
   .mover {
     position: absolute;
-    inset: 0;
-    border-radius: var(--r);
-  }
-  /* Cartas apiladas en la mano: las de abajo asoman por arriba de la visible. */
-  .hand .mover {
-    transform: translateY(calc(var(--u) * -1.3 * var(--depth, 0)));
-  }
-  .many {
-    position: absolute;
-    right: calc(var(--u) * -1);
-    bottom: calc(var(--u) * -1);
-    padding: calc(var(--u) * 0.5) calc(var(--u) * 0.8) calc(var(--u) * 0.2);
-    font: 700 calc(var(--u) * 1.8) / 1 var(--num);
-    color: #2d2a23;
-    background: var(--gold);
-    border-radius: calc(var(--u) * 0.4);
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
     pointer-events: none;
-    z-index: 4;
-    animation: bump 0.3s var(--spring);
   }
-  /* La cara es lo que se inclina, flota y brilla; el `mover` es lo que viaja por la mesa. */
   .face {
     position: absolute;
-    inset: 0;
-    border-radius: var(--r);
-    box-shadow: 0 calc(var(--u) * 0.5) calc(var(--u) * 1) rgba(0, 0, 0, 0.45);
-    transform: perspective(calc(var(--cw) * 5)) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-    transition:
-      transform 0.16s ease-out,
-      box-shadow 0.2s;
+    left: 0;
+    top: 0;
+    display: block;
+    transform-origin: 0 0;
+    pointer-events: auto;
   }
-  .face::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: radial-gradient(circle at var(--mx, 50%) var(--my, 0%), rgba(255, 246, 214, 0.3), transparent 60%);
-    mix-blend-mode: screen;
-    opacity: 0;
-    transition: opacity 0.2s;
-    pointer-events: none;
+  .face > :global(svg) {
+    filter: drop-shadow(-3px 5px 0 var(--c-shadow));
   }
-  .foehand .face {
-    outline: calc(var(--u) * 0.3) solid var(--red);
-    animation: turn 0.34s backwards;
-  }
-  .myhand .face {
-    outline: calc(var(--u) * 0.3) solid var(--green);
-    animation:
-      turn 0.34s backwards,
-      float 4.2s ease-in-out calc(var(--i) * -1.1s) infinite;
-  }
-  @keyframes turn {
-    from {
-      transform: perspective(calc(var(--cw) * 5)) rotateY(-80deg);
-    }
-  }
-  @keyframes float {
-    0%,
-    100% {
-      translate: 0 calc(var(--u) * 0.25);
-      rotate: -0.7deg;
-    }
-    50% {
-      translate: 0 calc(var(--u) * -0.35);
-      rotate: 0.7deg;
-    }
-  }
-  /* Con Niebla las cartas se dan vuelta; al disiparse vuelven a girar solas (cambia la animación). */
-  .foehand.fog .face {
-    animation: veil 0.34s backwards;
-  }
-  .myhand.fog .face {
-    animation:
-      veil 0.34s backwards,
-      float 4.2s ease-in-out calc(var(--i) * -1.1s) infinite;
-  }
-  @keyframes veil {
-    from {
-      transform: perspective(calc(var(--cw) * 5)) rotateY(80deg);
-    }
-  }
-  .mover.mine {
+  .mover.mine .face {
     cursor: grab;
     touch-action: none;
-    transition:
-      translate 0.3s var(--spring),
-      rotate 0.22s ease-out,
-      scale 0.2s var(--spring);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .mover.mine:hover:not(.dragging) {
-      translate: 0 calc(var(--u) * -1.2);
-      scale: 1.05;
-      z-index: 2;
-    }
-    .mover.mine:hover .face::after {
-      opacity: 1;
-    }
-    .mover.mine:hover .face {
-      box-shadow: 0 calc(var(--u) * 1.6) calc(var(--u) * 2.4) rgba(0, 0, 0, 0.5);
-    }
-  }
-  .mover.mine:active {
-    scale: 0.97;
   }
   .mover.dragging {
     z-index: 30;
+  }
+  .mover.dragging .face {
     cursor: grabbing;
-    scale: 1.12;
-    transition:
-      rotate 0.22s ease-out,
-      scale 0.2s var(--spring);
   }
   .mover.dropped {
     z-index: 30;
-    transition: none;
   }
-  .mover.dragging .face {
-    box-shadow: 0 calc(var(--u) * 3) calc(var(--u) * 4) rgba(0, 0, 0, 0.55);
-    animation: none;
+  /* Chosen: lifted off the table, a gold outline that follows the notched art and an arrow above. Never colour
+     alone. */
+  .slot.selected .mover {
+    margin-top: -10px;
   }
-  .mover.dragging .face::after {
-    opacity: 1;
+  .slot.selected .face > :global(svg),
+  .mover.dragging .face > :global(svg),
+  .pile.over .mover.top .face > :global(svg),
+  .center.glow .mover.top .face > :global(svg),
+  .mydeck.is-hint .face > :global(svg) {
+    filter: drop-shadow(3px 0 0 var(--gold-500)) drop-shadow(-3px 0 0 var(--gold-500)) drop-shadow(0 3px 0 var(--gold-500))
+      drop-shadow(0 -3px 0 var(--gold-500));
   }
-  .slot.selected {
-    translate: 0 calc(var(--u) * -2.6);
-  }
-  .slot.selected .face {
-    outline-color: var(--cream);
-    box-shadow:
-      0 0 calc(var(--u) * 2.5) rgba(245, 255, 212, 0.55),
-      0 calc(var(--u) * 1.6) calc(var(--u) * 2.4) rgba(0, 0, 0, 0.5);
-  }
-  .slot.shake {
-    animation: shake 0.3s;
-  }
-  @keyframes shake {
-    20%,
-    60% {
-      transform: translateX(calc(var(--u) * -1)) rotate(-2deg);
-    }
-    40%,
-    80% {
-      transform: translateX(calc(var(--u) * 1)) rotate(2deg);
-    }
-  }
-  .hand.lock .slot {
-    filter: grayscale(0.7) brightness(0.65);
-  }
-  .hand.fog .slot {
-    filter: brightness(0.8);
-  }
-  /* Barajar: las cartas saltan mientras cambian de lugar. */
-  .hand.mix .slot {
-    animation: hop 0.5s calc(var(--i) * 45ms) var(--spring);
-  }
-  @keyframes hop {
-    30% {
-      transform: translateY(calc(var(--u) * -3)) rotate(calc((var(--i) - 1.5) * 7deg));
-    }
-    65% {
-      transform: translateY(calc(var(--u) * 0.6));
-    }
-  }
-  /* Niebla del Lobby: un banco de bruma que entra por los costados y queda flotando sobre la mano. */
-  .fogbank {
-    position: absolute;
-    inset: calc(var(--cw) * -0.55) calc(var(--cw) * -0.9);
-    z-index: 6;
-    overflow: hidden;
-    pointer-events: none;
-    -webkit-mask: radial-gradient(closest-side, #000 45%, transparent);
-    mask: radial-gradient(closest-side, #000 45%, transparent);
-    animation: roll 0.7s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
-  }
-  /* Tres capas de humo a distinta velocidad y sentido: la del fondo es lenta y densa, la de arriba fina y rápida. */
-  .fogbank i {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 200%;
-    height: 100%;
-    background-size: 50% 100%;
-    animation: drift calc(16s - var(--k) * 4s) linear infinite;
-  }
-  .fogbank i:nth-child(2) {
-    animation-direction: reverse;
-  }
-  @keyframes roll {
-    from {
-      opacity: 0;
-      scale: 1.6 0.6;
-    }
-  }
-  @keyframes drift {
-    to {
-      transform: translateX(-50%);
-    }
-  }
-  /* Cerrojo: una reja que cae de golpe sobre la mano. */
-  .cage {
-    position: absolute;
-    inset: calc(var(--cw) * -0.1) calc(var(--cw) * -0.12);
-    z-index: 5;
-    display: flex;
-    justify-content: space-between;
-    pointer-events: none;
-  }
-  .cage::before,
-  .cage::after {
+  .slot.selected::after,
+  .mydeck.is-hint::after {
     content: '';
     position: absolute;
-    left: calc(var(--cw) * -0.05);
-    right: calc(var(--cw) * -0.05);
-    height: calc(var(--cw) * 0.05);
-    background: linear-gradient(180deg, #f3d88c, #6c5a40);
-    box-shadow: 0 calc(var(--u) * 0.2) calc(var(--u) * 0.5) rgba(0, 0, 0, 0.6);
-    animation: rail 0.25s 0.2s backwards;
-  }
-  .cage::before {
-    top: 0;
-  }
-  .cage::after {
-    bottom: 0;
-  }
-  .cage i {
-    width: calc(var(--cw) * 0.045);
-    background: linear-gradient(90deg, #6c5a40, #f3d88c 45%, #8d7d51);
-    box-shadow: 0 0 calc(var(--u) * 0.5) rgba(0, 0, 0, 0.6);
-    animation: drop 0.34s calc(var(--k) * 22ms) var(--spring) backwards;
-  }
-  @keyframes drop {
-    from {
-      translate: 0 -130%;
-      opacity: 0;
-    }
-  }
-  @keyframes rail {
-    from {
-      opacity: 0;
-      scale: 0 1;
-    }
-  }
-  .notices {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: calc(var(--u) * 0.8);
+    z-index: 3;
+    left: calc(50% - 8px);
+    top: -28px;
+    width: 16px;
+    height: 16px;
     pointer-events: none;
-    z-index: 7;
+    background: var(--c-focus);
+    clip-path: polygon(0 0, 100% 0, 100% 25%, 87.5% 25%, 87.5% 50%, 75% 50%, 75% 75%, 62.5% 75%, 62.5% 100%, 37.5% 100%, 37.5% 75%, 25% 75%, 25% 50%, 12.5% 50%, 12.5% 25%, 0 25%);
   }
-  .lockbar.mist {
-    border-color: #a9c6e0;
-    color: #cfdcea;
+  .slot.selected::after {
+    top: calc(-28px - var(--rise, 0px));
   }
-  .lockbar.mist em {
-    background: #a9c6e0;
-  }
-  .lockbar {
-    position: relative;
-    white-space: nowrap;
+  /* Empty position: the card's outline in dashes, and a word while there is something to refill it with. The box
+     around it stays the drop target. */
+  .tb-gap {
+    position: absolute;
+    inset: 0;
     display: flex;
     align-items: center;
-    gap: calc(var(--u) * 1);
-    padding: calc(var(--u) * 0.8) calc(var(--u) * 2);
-    background: rgba(20, 18, 14, 0.92);
-    border: calc(var(--u) * 0.2) solid var(--gold);
-    color: var(--gold);
+    justify-content: center;
+    text-align: center;
+    font: 400 var(--fs-body) / 1.1 var(--font-text);
+    color: var(--bone-100);
   }
-  .lockbar em,
-  .pill em {
+  .tb-gap svg {
     position: absolute;
-    left: 0;
-    bottom: 0;
-    height: calc(var(--u) * 0.4);
-    background: var(--gold);
+    inset: 0;
   }
-
-  kbd {
-    position: absolute;
-    left: 50%;
-    bottom: calc(var(--u) * -3.4);
-    transform: translateX(-50%);
-    display: none;
+  .tb-gap polygon {
+    fill: rgba(26, 16, 12, 0.45);
+    stroke: var(--wood-300);
+    stroke-width: 2px;
+    stroke-dasharray: 8px 6px;
   }
-  @media (hover: hover) and (pointer: fine) {
-    kbd {
-      display: block;
-    }
-  }
-
-  /* Mazos */
-  .deck {
+  .tb-gap__word {
     position: relative;
-    width: var(--cw);
-    height: var(--ch);
-    border-radius: var(--r);
+    font-size: var(--fs-small);
+    line-height: 1;
   }
-  .deck::before,
-  .deck::after {
+
+  /* --- Montones: the top card and up to three underneath, dimmed with a checker --- */
+  .tb-pile {
+    position: absolute;
+    display: block;
+    pointer-events: auto;
+  }
+  /* A touch area larger than the card, to drop or tap without aiming. */
+  .tb-pile::after {
     content: '';
     position: absolute;
-    inset: 0;
-    /* Cantos de las cartas apiladas: hueso con contorno de tinta, como la cara en pixel art. */
-    background: #f3e9d0;
-    border: calc(var(--u) * 0.2) solid #2a1c16;
-    border-radius: inherit;
+    inset: -8px;
   }
-  .deck::before {
-    transform: translate(calc(var(--u) * 0.9), calc(var(--u) * 0.9));
-  }
-  .deck::after {
-    transform: translate(calc(var(--u) * 0.45), calc(var(--u) * 0.45));
-  }
-  .deck:not(:has(svg))::before,
-  .deck:not(:has(svg))::after {
-    opacity: 0.25;
-  }
-  .foedeck {
-    grid-area: foedeck;
-    justify-self: start;
-  }
-  .mydeck {
-    grid-area: mydeck;
-    justify-self: start;
-    cursor: default;
-  }
-  .bump {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    border-radius: inherit;
-    animation: bump 0.28s var(--spring);
-  }
-  .foedeck .bump {
-    outline: calc(var(--u) * 0.3) solid var(--red);
-  }
-  .mydeck .bump {
-    outline: calc(var(--u) * 0.3) solid var(--green);
-  }
-  @keyframes bump {
-    from {
-      scale: 1.07;
-    }
-  }
-  .manual .mydeck {
+  .tb-pile.armed {
     cursor: pointer;
   }
-  .mydeck.pulse .bump {
-    animation: pulse 0.9s infinite;
-  }
-  @keyframes pulse {
-    50% {
-      outline-color: var(--cream);
-      box-shadow: 0 0 calc(var(--u) * 3) rgba(245, 255, 212, 0.6);
-      scale: 1.04;
-    }
-  }
-
-  /* Centro de la mesa */
-  .center {
-    grid-area: center;
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: calc(var(--u) * 4);
-    padding: calc(var(--u) * 2.5) calc(var(--u) * 6);
-  }
-  .center::before {
+  .mover.stacked:not(.top) .face::after {
     content: '';
     position: absolute;
     inset: 0;
-    border-radius: calc(var(--u) * 3);
-    background: rgba(8, 24, 22, 0.35);
-    box-shadow:
-      inset 0 0 0 calc(var(--u) * 0.15) rgba(243, 216, 140, 0.22),
-      inset 0 0 calc(var(--u) * 6) rgba(0, 0, 0, 0.35);
+    background: conic-gradient(rgba(26, 16, 12, 0.55) 25%, transparent 0 50%, rgba(26, 16, 12, 0.55) 0 75%, transparent 0) 0 0 /
+      4px 4px;
   }
-  .table.hit .center {
-    animation: hit 0.5s;
-  }
-  @keyframes hit {
-    10% {
-      transform: translate(calc(var(--u) * -1.2), calc(var(--u) * 0.6)) rotate(-0.6deg);
-    }
-    30% {
-      transform: translate(calc(var(--u) * 1), calc(var(--u) * -0.5)) rotate(0.5deg);
-    }
-    50% {
-      transform: translate(calc(var(--u) * -0.6), calc(var(--u) * 0.3));
-    }
-    70% {
-      transform: translate(calc(var(--u) * 0.3), 0);
-    }
-  }
-  .pile {
-    position: relative;
-    width: var(--cw);
-    height: var(--ch);
-    border-radius: var(--r);
-    box-shadow: inset 0 0 0 calc(var(--u) * 0.2) rgba(243, 216, 140, 0.2);
-    transition: scale 0.2s var(--spring);
-  }
-  /* Zona de toque más grande que la carta, para soltar o tocar sin apuntar fino. */
-  .pile::after {
-    content: '';
+  .tb-needs {
     position: absolute;
-    inset: calc(var(--u) * -3);
-  }
-  .center.armed .pile {
-    box-shadow: 0 0 0 calc(var(--u) * 0.3) rgba(245, 255, 212, 0.55), 0 0 calc(var(--u) * 3) rgba(245, 255, 212, 0.3);
-  }
-  .pile.over {
-    scale: 1.07;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .center.armed .pile:hover {
-      scale: 1.05;
-    }
-  }
-  /* Onda que sale del montón cada vez que le cae una carta. */
-  .ring {
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    border: calc(var(--u) * 0.3) solid var(--gold);
-    opacity: 0;
-    pointer-events: none;
-    animation: ring 0.5s 0.12s ease-out;
-  }
-  @keyframes ring {
-    from {
-      opacity: 0.8;
-      scale: 1;
-    }
-    to {
-      opacity: 0;
-      scale: 1.28;
-    }
-  }
-  .stacked {
-    transform: rotate(var(--tilt));
-    pointer-events: none;
-  }
-  .stacked .face {
-    animation: land 0.36s var(--spring) backwards;
-  }
-  @keyframes land {
-    from {
-      scale: 1.2;
-      box-shadow: 0 calc(var(--u) * 3) calc(var(--u) * 4) rgba(0, 0, 0, 0.5);
-    }
-  }
-  /*
-   * Espejismo que me tiraron: nadie lo anuncia. La carta falsa cae dándose vuelta, como una jugada
-   * más, y un destello la recorre: es rápido, pero alcanza para reconocer el power up.
-   */
-  .stacked.fake .face {
-    animation: mirage 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
-  }
-  .stacked.fake .face::after {
-    background: linear-gradient(105deg, transparent 36%, rgba(255, 255, 255, 0.95) 50%, transparent 64%) no-repeat;
-    background-size: 300% 100%;
-    animation: glint 0.75s 0.18s ease-out backwards;
-  }
-  @keyframes mirage {
-    from {
-      transform: perspective(calc(var(--cw) * 5)) rotateY(-90deg) scale(1.14);
-      filter: brightness(2.4) saturate(0.3);
-    }
-    55% {
-      filter: brightness(1.5);
-    }
-  }
-  @keyframes glint {
-    from {
-      opacity: 1;
-      background-position: 100% 0;
-    }
-    70% {
-      opacity: 1;
-    }
-    to {
-      opacity: 0;
-      background-position: 0% 0;
-    }
-  }
-  .center.glow .pile {
-    box-shadow: 0 0 calc(var(--u) * 4) calc(var(--u) * 1) rgba(243, 216, 140, 0.9);
-    animation: alarm 0.42s ease-in-out infinite alternate;
-  }
-  @keyframes alarm {
-    to {
-      box-shadow: 0 0 calc(var(--u) * 7) calc(var(--u) * 2) rgba(255, 244, 200, 1);
-    }
-  }
-  /* Ojo del Croupier activo: una luz recorre la mesa buscando coincidencias. */
-  .center.eye::after,
-  .center.haze::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: calc(var(--u) * 3);
-    pointer-events: none;
-  }
-  .center.eye::after {
-    background: linear-gradient(90deg, transparent, rgba(243, 216, 140, 0.2), transparent) no-repeat;
-    background-size: 18% 100%;
-    animation: scan 2.4s ease-in-out infinite alternate;
-  }
-  @keyframes scan {
-    from {
-      background-position: 0% 0;
-    }
-    to {
-      background-position: 100% 0;
-    }
-  }
-  /* Mi Espejismo sigue en pie: la mesa tiembla como aire caliente. */
-  .center.haze::after {
-    background: repeating-linear-gradient(0deg, transparent 0 calc(var(--u) * 1.2), rgba(199, 80, 92, 0.09) calc(var(--u) * 1.2) calc(var(--u) * 2.4));
-    animation: heat 0.7s linear infinite;
-  }
-  .center.haze .pile {
-    animation: wobble 0.5s ease-in-out infinite alternate;
-  }
-  @keyframes heat {
-    to {
-      background-position: 0 calc(var(--u) * 2.4);
-    }
-  }
-  @keyframes wobble {
-    from {
-      transform: skewX(-1.6deg);
-    }
-    to {
-      transform: skewX(1.6deg);
-    }
-  }
-  .needs {
-    position: absolute;
+    z-index: 2;
     left: 50%;
-    top: calc(100% + var(--u) * 1.2);
-    transform: translateX(-50%);
-    white-space: nowrap;
-    font-size: calc(var(--u) * 1.7 * var(--ts));
-    color: var(--cream);
-    background: rgba(20, 18, 14, 0.85);
-    padding: calc(var(--u) * 0.4) calc(var(--u) * 1.2);
-    border: calc(var(--u) * 0.15) solid var(--gold-dim);
-    z-index: 4;
-  }
-  .mid {
-    position: relative;
-    display: grid;
-    place-items: center;
-  }
-  .chinbtn {
-    position: relative;
-    width: calc(var(--u) * 26);
-    height: calc(var(--u) * 13);
-    font-size: calc(var(--u) * 3.6);
-    display: grid;
-    place-items: center;
-    transition:
-      scale 0.16s var(--spring),
-      filter 0.16s;
-  }
-  .chinbtn svg {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-  }
-  .chinbtn span {
-    position: relative;
-    letter-spacing: 0.2em;
-    margin-right: -0.2em;
-  }
-  .chinbtn kbd {
-    bottom: calc(var(--u) * -1.6);
-  }
-  .plaque {
-    fill: var(--ink);
-    transition: fill 0.16s;
-  }
-  /* Al apuntarlo o apretarlo la placa se enciende: dorada, con la palabra en oscuro. */
-  @media (hover: hover) and (pointer: fine) {
-    .chinbtn:hover {
-      scale: 1.06;
-    }
-    .chinbtn:hover .plaque {
-      fill: var(--gold);
-    }
-    .chinbtn:hover span {
-      background: none;
-      color: var(--ink);
-    }
-  }
-  .chinbtn:active {
-    scale: 0.9;
-  }
-  .chinbtn:active .plaque {
-    fill: var(--gold);
-  }
-  .chinbtn:active span {
-    background: none;
-    color: var(--ink);
-  }
-  .stall {
-    position: absolute;
-    top: calc(100% + var(--u) * 2.6);
-    left: 50%;
+    top: calc(100% + 3px);
     translate: -50% 0;
-    padding: calc(var(--u) * 0.6) calc(var(--u) * 1.6);
-    background: rgba(20, 18, 14, 0.9);
-    border: calc(var(--u) * 0.15) solid var(--gold-dim);
-    text-align: center;
-    white-space: nowrap;
-    color: var(--gold);
-    font-size: calc(var(--u) * 2 * var(--ts));
-    z-index: 4;
-  }
-  .stall small {
-    display: block;
-    font-size: calc(var(--u) * 1.7 * var(--ts));
-    color: #efe9d6;
   }
 
-  /* Mi lado: nombre y power ups */
-  .seat {
-    grid-area: seat;
-    justify-self: end;
+  /* --- Mazo: the card back with the edge of the pack under it --- */
+  .deck {
+    display: block;
+  }
+  .mydeck:disabled {
+    cursor: default;
+  }
+  .face--pack > :global(svg) {
+    box-shadow:
+      -2px 2px 0 0 var(--bone-300),
+      -3px 3px 0 0 var(--ink-0),
+      -4px 4px 0 0 var(--bone-300),
+      -6px 6px 0 0 var(--ink-0);
+  }
+  .tb-count-tag {
+    position: absolute;
+    z-index: 1;
+    left: 50%;
+    bottom: -8px;
+    translate: -50% 0;
+  }
+
+  /* --- Chin button (table/ChinButton.svelte sizes its word from this box) --- */
+  .tb-chin {
+    container-type: size;
+  }
+
+  /* The number on a tall stack, on its top right corner; it moves up with the chosen cards. */
+  .tb-stackn {
+    position: absolute;
+    pointer-events: none;
+  }
+  .slot.selected .tb-stackn {
+    margin-top: -10px;
+  }
+
+  /* --- my side: the name in its corner, the power ups beside the cards (table/layout.ts places them) --- */
+  .tb-me {
+    position: absolute;
+    left: var(--s-8);
+    bottom: var(--s-8);
+  }
+  /* `--px` comes with the element: the art's factor, twice it in the lesson of the power ups. */
+  .tb-mypu {
+    position: absolute;
+    display: grid;
+    gap: 8px;
+    justify-items: center;
+    align-content: start;
+  }
+  .tb-pw {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: calc(var(--u) * 2.2);
-  }
-  .powers {
-    display: flex;
-    gap: calc(var(--u) * 1.6);
+    min-width: calc(var(--px) * 44);
   }
   .power {
-    position: relative;
-    width: calc(var(--u) * 7.6);
-    height: calc(var(--u) * 7.6);
-    border-radius: 50%;
-    border: calc(var(--u) * 0.25) solid var(--gold);
-    transition:
-      scale 0.18s var(--spring),
-      translate 0.18s var(--spring),
-      opacity 0.3s,
-      filter 0.3s;
-    animation:
-      arrive 0.5s calc(0.25s + var(--i) * 0.1s) var(--spring) backwards,
-      bob 2.8s ease-in-out calc(var(--i) * -0.9s) infinite;
-  }
-  /* Aro de luz que gira alrededor de cada power up disponible. */
-  .power::before {
-    content: '';
-    position: absolute;
-    inset: calc(var(--u) * -0.9);
-    border-radius: 50%;
-    background: conic-gradient(transparent 0 55%, var(--gold) 85%, #fff 94%, transparent);
-    -webkit-mask: radial-gradient(closest-side, transparent calc(100% - var(--u) * 0.5), #000 calc(100% - var(--u) * 0.45));
-    mask: radial-gradient(closest-side, transparent calc(100% - var(--u) * 0.5), #000 calc(100% - var(--u) * 0.45));
-    animation: spin 2.2s linear calc(var(--i) * -0.7s) infinite;
-    pointer-events: none;
-  }
-  .power.used::before {
-    display: none;
-  }
-  /* Recuperado con un Chin: reaparece con un fogonazo cuando se va el cartel del Chin. */
-  .power.fresh {
-    animation:
-      regain 0.9s 2.3s var(--spring) backwards,
-      bob 2.8s ease-in-out calc(var(--i) * -0.9s) infinite;
-  }
-  @keyframes regain {
-    from {
-      scale: 0;
-      rotate: -200deg;
-      filter: brightness(3);
-      box-shadow: 0 0 calc(var(--u) * 6) calc(var(--u) * 2) rgba(255, 244, 200, 1);
-    }
-    55% {
-      scale: 1.35;
-      filter: brightness(1.9);
-      box-shadow: 0 0 calc(var(--u) * 5) calc(var(--u) * 1.5) rgba(243, 216, 140, 0.9);
-    }
-  }
-  .power.used::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    border: calc(var(--u) * 0.5) solid var(--gold);
-    opacity: 0;
-    animation: wave 0.5s ease-out;
-  }
-  @keyframes arrive {
-    from {
-      scale: 0;
-      rotate: -140deg;
-    }
-  }
-  @keyframes bob {
-    50% {
-      transform: translateY(calc(var(--u) * -0.7));
-    }
-  }
-  @keyframes spin {
-    to {
-      rotate: 1turn;
-    }
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .power:hover:not(:disabled) {
-      scale: 1.1;
-      translate: 0 calc(var(--u) * -0.6);
-      box-shadow: 0 0 calc(var(--u) * 2) rgba(243, 216, 140, 0.5);
-    }
-  }
-  .power:active:not(:disabled) {
-    scale: 0.88;
-  }
-  .power.used {
-    opacity: 0.25;
-    filter: grayscale(1);
-    cursor: default;
-    animation: spend 0.4s;
-  }
-  @keyframes spend {
-    from {
-      scale: 1.35;
-      opacity: 1;
-      filter: brightness(1.8);
-    }
-  }
-  .status {
-    grid-area: status;
-    justify-self: end;
-    display: flex;
-    flex-direction: column;
-    gap: calc(var(--u) * 1.2);
-  }
-  .pill {
-    position: relative;
-    display: flex;
-    padding: calc(var(--u) * 0.8);
-    background: rgba(20, 18, 14, 0.8);
-    border: calc(var(--u) * 0.2) solid var(--gold);
-  }
-  .pill .mini {
-    width: calc(var(--u) * 5);
-    height: calc(var(--u) * 5);
-  }
-  .pill {
-    animation: aura 1.5s ease-in-out infinite;
-  }
-  @keyframes aura {
-    50% {
-      box-shadow: 0 0 calc(var(--u) * 2.4) rgba(243, 216, 140, 0.75);
-    }
-  }
-  .beat {
-    animation: beat 1.2s ease-in-out infinite;
-  }
-  @keyframes beat {
-    50% {
-      scale: 1.25;
-    }
-  }
-
-  .pausebtn {
-    position: absolute;
-    left: var(--edge);
-    top: var(--edge);
-    width: calc(var(--u) * 5.5);
-    height: calc(var(--u) * 5.5);
-    border: calc(var(--u) * 0.25) solid var(--gold);
-    background: #2d2a23;
-    display: grid;
-    place-items: center;
-    transition: scale 0.16s var(--spring);
-  }
-  .pausebtn:active {
-    scale: 0.9;
-  }
-  .pausebtn svg {
-    width: 60%;
-  }
-  .keys {
-    list-style: none;
-    margin: calc(var(--u) * 0.6) 0 0;
-    padding: calc(var(--u) * 1.8) 0 0;
-    border-top: calc(var(--u) * 0.15) solid color-mix(in srgb, var(--gold-dim) 55%, transparent);
-    font-size: calc(var(--u) * 1.6 * var(--ts));
-    color: color-mix(in srgb, var(--on-bg) 80%, transparent);
-    grid-template-columns: auto auto;
-    justify-content: center;
-    gap: calc(var(--u) * 1.2) calc(var(--u) * 4);
-    display: none;
-  }
-  .keys li {
-    display: flex;
-    align-items: center;
-    gap: calc(var(--u) * 0.9);
-    white-space: nowrap;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .keys {
-      display: grid;
-    }
-  }
-
-  .toast {
-    position: absolute;
-    right: calc(var(--u) * 3);
-    top: 50%;
-    translate: 0 -50%;
-    width: calc(var(--u) * 30);
-    display: flex;
-    gap: calc(var(--u) * 1.4);
-    align-items: center;
-    padding: calc(var(--u) * 1.4);
-    --tint: var(--green);
-    background:
-      linear-gradient(110deg, transparent 40%, rgba(243, 216, 140, 0.3) 50%, transparent 60%) 0 0 / 250% 100% no-repeat,
-      rgba(26, 24, 19, 0.95);
-    border: calc(var(--u) * 0.25) solid var(--tint);
-    box-shadow: 0 0 calc(var(--u) * 3) color-mix(in srgb, var(--tint) 55%, transparent);
-    z-index: 20;
-    pointer-events: none;
-    animation: sheen 0.9s 0.2s backwards;
-  }
-  .toast.foe {
-    --tint: var(--red);
-  }
-  @keyframes sheen {
-    from {
-      background-position:
-        100% 0,
-        0 0;
-    }
-  }
-  .medal {
-    position: relative;
-    isolation: isolate;
-    animation: medal 0.55s var(--spring) backwards;
-  }
-  @keyframes medal {
-    from {
-      scale: 0;
-      rotate: -200deg;
-    }
-  }
-  .rays {
-    position: absolute;
-    inset: -45%;
-    z-index: -1;
-    border-radius: 50%;
-    background: repeating-conic-gradient(color-mix(in srgb, var(--tint) 45%, var(--gold)) 0 9deg, transparent 9deg 30deg);
-    -webkit-mask: radial-gradient(closest-side, #000 50%, transparent);
-    mask: radial-gradient(closest-side, #000 50%, transparent);
-    animation: spin 5s linear infinite;
-  }
-  .says {
-    animation: rise 0.35s 0.12s var(--spring) backwards;
-  }
-
-  /* El power up viaja como un proyectil desde quien lo usa y estalla donde pega. */
-  .fx {
-    --tint: var(--green);
-    position: absolute;
-    left: 0;
-    top: 0;
-    z-index: 25;
-    pointer-events: none;
-  }
-  .fx.foe {
-    --tint: var(--red);
-  }
-  .shot {
-    position: absolute;
-    width: calc(var(--u) * 7);
-    height: calc(var(--u) * 7);
-    margin: calc(var(--u) * -3.5);
-    border-radius: 50%;
-    box-shadow:
-      0 0 0 calc(var(--u) * 0.3) var(--gold),
-      0 0 calc(var(--u) * 3) calc(var(--u) * 0.8) var(--tint);
-    animation: shot 0.34s cubic-bezier(0.5, 0, 0.9, 0.7) both;
-  }
-  @keyframes shot {
-    from {
-      translate: var(--x0) var(--y0);
-      scale: 0.7;
-      rotate: -240deg;
-    }
-    80% {
-      opacity: 1;
-    }
-    to {
-      translate: var(--x1) var(--y1);
-      scale: 1.7;
-      opacity: 0;
-    }
-  }
-  .boom {
-    position: absolute;
-    left: var(--x1);
-    top: var(--y1);
-  }
-  .wave {
-    position: absolute;
-    width: calc(var(--u) * 10);
-    height: calc(var(--u) * 10);
-    margin: calc(var(--u) * -5);
-    border-radius: 50%;
-    border: calc(var(--u) * 0.5) solid var(--gold);
-    opacity: 0;
-    animation: wave 0.55s 0.28s ease-out;
-  }
-  .wave.late {
-    border-color: var(--tint);
-    animation-delay: 0.4s;
-  }
-  @keyframes wave {
-    from {
-      opacity: 0.9;
-      scale: 0.3;
-    }
-    to {
-      opacity: 0;
-      scale: 2.6;
-    }
-  }
-  .spark {
-    position: absolute;
-    width: calc(var(--u) * 1.2);
-    height: calc(var(--u) * 1.2);
-    margin: calc(var(--u) * -0.6);
-    background: var(--gold);
-    rotate: var(--a);
-    opacity: 0;
-    animation: spark 0.5s 0.3s ease-out;
-  }
-  @keyframes spark {
-    from {
-      opacity: 1;
-      transform: translateY(calc(var(--u) * -2)) rotate(45deg);
-    }
-    to {
-      opacity: 0;
-      transform: translateY(calc(var(--u) * -14)) rotate(45deg) scale(0.2);
-    }
-  }
-  /* Estocada: un tajo que cruza el centro. */
-  .slash {
-    position: absolute;
-    width: calc(var(--u) * 60);
-    height: calc(var(--u) * 1.2);
-    margin: calc(var(--u) * -0.6) calc(var(--u) * -30);
-    border-radius: 50%;
-    background: linear-gradient(90deg, transparent, #fff 30%, #a9cfe0 70%, transparent);
-    filter: drop-shadow(0 0 calc(var(--u) * 1) #a9cfe0);
-    rotate: -18deg;
-    opacity: 0;
-    animation: slash 0.42s 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-  @keyframes slash {
-    0% {
-      opacity: 1;
-      clip-path: inset(0 100% 0 0);
-    }
-    45% {
-      opacity: 1;
-      clip-path: inset(0 0 0 0);
-    }
-    100% {
-      opacity: 0;
-      clip-path: inset(0 0 0 100%);
-    }
-  }
-  /* Ojo del Croupier: un barrido de luz al activarse. */
-  .beam {
-    position: absolute;
-    width: calc(var(--u) * 1);
-    height: calc(var(--u) * 30);
-    margin: calc(var(--u) * -15) calc(var(--u) * -0.5);
-    background: linear-gradient(180deg, transparent, var(--gold), transparent);
-    box-shadow: 0 0 calc(var(--u) * 3) var(--gold);
-    opacity: 0;
-    animation: beam 0.7s 0.28s ease-in-out;
-  }
-  @keyframes beam {
-    from {
-      opacity: 1;
-      translate: calc(var(--u) * -34) 0;
-    }
-    80% {
-      opacity: 1;
-    }
-    to {
-      opacity: 0;
-      translate: calc(var(--u) * 34) 0;
-    }
-  }
-  /* El Escudo frena el golpe. */
-  .guard,
-  .saved {
-    animation: guard 0.8s 0.26s var(--spring) backwards;
-  }
-  .guard {
-    position: absolute;
-    width: calc(var(--u) * 12);
-    height: calc(var(--u) * 12);
-    margin: calc(var(--u) * -6);
-    animation-fill-mode: both;
-  }
-  @keyframes guard {
-    0% {
-      opacity: 0;
-      scale: 0.3;
-    }
-    25% {
-      opacity: 1;
-      scale: 1.3;
-    }
-    70% {
-      opacity: 1;
-      scale: 1;
-    }
-    100% {
-      opacity: 0;
-      scale: 1.6;
-    }
-  }
-  .saved {
-    animation-name: medal;
-    animation-duration: 0.55s;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .power,
-    .power::before,
-    .pill,
-    .beat,
-    .rays,
-    .fogbank i,
-    .fogbank,
-    .center.eye::after,
-    .center.haze::after,
-    .center.haze .pile,
-    .center.glow .pile,
-    .stacked.fake .face {
-      animation: none;
-    }
-    .fx {
-      display: none;
-    }
-  }
-  .toast strong {
     display: block;
-    font-size: calc(var(--u) * 1.6 * var(--ts));
-    font-weight: 400;
-    color: var(--gold);
   }
-  .toast small {
-    font-size: calc(var(--u) * 1.6 * var(--ts));
+  .power:disabled {
+    cursor: default;
+  }
+  /* Keyboard focus is always the gold ring, on every piece that can be focused. */
+  .power:focus-visible,
+  .tb-pile:focus-visible,
+  .mydeck:focus-visible {
+    outline: 3px solid var(--c-focus);
+    outline-offset: 4px;
+  }
+  @media (hover: hover) {
+    .power:hover:not(:disabled) {
+      transform: translateY(-2px);
+    }
+  }
+  .tb-st {
+    margin-top: var(--s-4);
+    font: 400 var(--fs-small) / 1.1 var(--font-text);
+    color: var(--bone-100);
+    white-space: nowrap;
+    text-shadow:
+      1px 0 0 var(--ink-0),
+      -1px 0 0 var(--ink-0),
+      0 1px 0 var(--ink-0),
+      0 -1px 0 var(--ink-0);
   }
 
-  .veil {
+  /* Keycaps: only where there is a keyboard to press them on. */
+  .tb-cap {
+    display: none;
     position: absolute;
-    inset: 0;
-    z-index: 40;
+    z-index: 6;
+    min-width: 24px;
+    height: 24px;
+    align-items: center;
+    justify-content: center;
+    font: 400 var(--fs-body) / 1 var(--font-text);
+    color: var(--ink);
+    background: var(--bone-200);
+    box-shadow:
+      var(--pix-outline),
+      inset 0 -3px 0 0 var(--bone-400);
+    padding-bottom: 2px;
+    pointer-events: none;
+  }
+  .tb-cap--slot {
+    left: 50%;
+    bottom: -6px;
+    translate: -50% 0;
+  }
+  .tb-cap--pw {
+    top: -8px;
+    left: -8px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .tb-cap {
+      display: flex;
+    }
+  }
+
+  /* --- what is acting on each side, over its hand --- */
+  .tb-status {
+    position: absolute;
+    z-index: 4;
+    display: flex;
+    gap: var(--s-6);
+    translate: -50% -100%;
+    pointer-events: none;
+  }
+  .tb-status--foe {
+    translate: -50% -50%;
+  }
+  .tb-locktag,
+  .tb-seconds,
+  .tb-plaque,
+  .tb-count {
+    position: absolute;
+    left: 50%;
+    translate: -50% 0;
+  }
+  .tb-seconds {
+    translate: -50% -50%;
+  }
+  .tb-plaque {
+    translate: -50% calc(-100% - 6px);
+  }
+  /* What is acting on a Mano and for how long stays over the effect that starts it (table/PowerFx.svelte, 8). */
+  .tb:not(.is-chin) :is(.tb-status, .tb-locktag, .tb-seconds) {
+    z-index: 9;
+  }
+  .tb-cloud {
+    position: absolute;
+    left: 50%;
+    z-index: 5;
+    translate: -50% 0;
+  }
+
+  /* --- power up pop-ups: small, from the side of whoever used it, clear of the Montones --- */
+  .tb-pop {
+    position: absolute;
+    z-index: 7;
+    translate: 0 -50%;
     display: flex;
     flex-direction: column;
     align-items: center;
+    gap: var(--s-4);
+    padding: var(--s-8) var(--s-4);
+    text-align: center;
+    background: var(--wall-900);
+    pointer-events: none;
+  }
+  .tb-pop--right {
+    right: 0;
+    box-shadow:
+      var(--pix-outline),
+      inset 3px 0 0 0 var(--c-info),
+      inset 0 3px 0 0 var(--c-info),
+      inset 0 -3px 0 0 var(--c-info);
+  }
+  .tb-pop--left {
+    left: 0;
+    box-shadow:
+      var(--pix-outline),
+      inset -3px 0 0 0 var(--c-warn),
+      inset 0 3px 0 0 var(--c-warn),
+      inset 0 -3px 0 0 var(--c-warn);
+  }
+  .tb-pop__text {
+    display: flex;
+    flex-direction: column;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .tb-pop__who {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: 400 var(--fs-small) / 1.1 var(--font-text);
+    color: var(--bone-200);
+  }
+  .tb-pop b {
+    font: 400 var(--fs-h2) / 1 var(--font-display);
+    text-wrap: balance;
+  }
+  .tb-pop--right b {
+    color: var(--c-info);
+  }
+  .tb-pop--left b {
+    color: var(--c-warn);
+  }
+  .tb-pop__blocked {
+    font: 400 var(--fs-small) / 1.1 var(--font-text);
+  }
+  /* The Rival's lies over their own chip, which has no height to spare, and mine on the narrowest phones has no
+     room beside the Montones: a low strip. */
+  .tb-pop--right.tb-pop--strip {
+    right: 64px;
+  }
+  .tb-pop--strip {
+    flex-direction: row;
+    gap: var(--s-8);
+    padding: var(--s-4) var(--s-12);
+    text-align: start;
+  }
+  .tb-pop--strip b {
+    font-size: var(--fs-body);
+  }
+
+  /* --- overlays --- */
+  /* past the safe areas, to the edges of the screen: the table clips it */
+  .tb-veil {
+    position: absolute;
+    inset: -100px;
+    z-index: 6;
+    background-color: rgba(26, 16, 12, 0.4);
+    background-image: conic-gradient(rgba(26, 16, 12, 0.5) 25%, transparent 0 50%, rgba(26, 16, 12, 0.5) 0 75%, transparent 0);
+    background-size: var(--s-2) var(--s-2);
+  }
+  /* Pause: over everything else on the table, toast included. */
+  .tb-veil--deep {
+    z-index: 9;
+    background-color: rgba(26, 16, 12, 0.8);
+  }
+  .tb-count {
+    width: 224px;
+    translate: -50% -50%;
+    text-align: center;
+    padding: var(--s-8) var(--s-16) var(--s-12);
+  }
+  .tb-count p {
+    margin: 0;
+    max-width: none;
+  }
+  .tb-bignum {
+    font: 400 var(--fs-title) / var(--lh-title) var(--font-display);
+    color: var(--gold-500);
+    text-shadow: var(--s-4) var(--s-4) 0 var(--red-700);
+  }
+  .tb-pips {
+    display: flex;
     justify-content: center;
-    gap: calc(var(--u) * 2);
-    background: rgba(9, 24, 22, 0.72);
-    backdrop-filter: blur(calc(var(--u) * 0.8));
+    gap: var(--s-8);
+    margin-top: var(--s-8);
+  }
+  .tb-pips i {
+    display: block;
+    width: var(--s-12);
+    height: var(--s-12);
+    background: var(--gold-500);
+    box-shadow: var(--pix-outline);
+  }
+  .tb-pips i.off {
+    background: var(--slate-900);
+  }
+  .tb-plaque {
+    width: max-content;
+    max-width: calc(100% - 16px);
+    padding: var(--s-6) var(--s-12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s-8);
     text-align: center;
   }
-  .veil.clear {
-    background: rgba(9, 24, 22, 0.35);
-    backdrop-filter: none;
+  .tb-plaque b {
+    font: 400 var(--fs-h2) / var(--lh-h2) var(--font-display);
+    color: var(--gold-500);
+  }
+  .tb-plaque span {
+    color: var(--chalk);
+  }
+  .tb-cloud {
+    display: block;
+    width: calc(390px * var(--art));
+    height: calc(170px * var(--art));
+    max-width: none;
+    image-rendering: pixelated;
     pointer-events: none;
   }
-  .veil.dark {
-    background: rgba(6, 16, 15, 0.86);
-  }
-  .big {
-    font-size: calc(var(--u) * 26);
-    line-height: 1;
-  }
-  .shout {
-    font-size: calc(var(--u) * 24);
-    line-height: 1;
-    text-shadow: 0 0 calc(var(--u) * 4) rgba(245, 255, 212, 0.25);
-  }
-  .shout.wrong {
-    background: linear-gradient(180deg, #ffb3a6, #a8324e);
-    -webkit-background-clip: text;
-    background-clip: text;
-  }
-  .banner {
-    font-size: calc(var(--u) * 3.6);
-    padding: calc(var(--u) * 1.6) calc(var(--u) * 5);
-    background-color: #1f1d17;
-    border: calc(var(--u) * 0.25) solid var(--gold);
-    -webkit-background-clip: text, border-box;
-    background-clip: text, border-box;
-    background-image: linear-gradient(180deg, #f3d88c, #d6be7b 70%, #8d7d51), linear-gradient(#1f1d17, #1f1d17);
-    max-width: 92%;
-    animation: rise 0.4s 0.12s var(--spring) backwards;
-  }
-  .sub {
-    margin: 0;
-    font-size: calc(var(--u) * 2.2 * var(--ts));
-    color: var(--cream);
-    max-width: 92%;
-    animation: rise 0.4s 0.22s var(--spring) backwards;
-  }
-  .regain {
+  .tb-seconds {
+    width: 52px;
+    height: 52px;
+    padding: 0;
     display: flex;
     align-items: center;
-    gap: calc(var(--u) * 1.2);
-    color: var(--gold);
-    animation-delay: 0.34s;
-  }
-  @keyframes rise {
-    from {
-      opacity: 0;
-      translate: 0 calc(var(--u) * 3);
-    }
+    justify-content: center;
+    font: 400 var(--fs-h1) / var(--lh-h1) var(--font-display);
+    color: var(--gold-500);
   }
 
-  .menu {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: calc(var(--u) * 2.4);
-    min-width: calc(var(--u) * 50);
-    max-width: 92%;
-    padding: calc(var(--u) * 5);
-  }
-  .menu h2 {
-    margin: 0;
-    font-size: calc(var(--u) * 3 * var(--ts));
-    font-weight: 400;
-  }
-  .menu .title {
-    font-size: calc(var(--u) * 6);
-  }
-  .row {
-    display: flex;
-    gap: calc(var(--u) * 3);
-  }
-  .vol {
-    display: flex;
-    align-items: center;
-    gap: calc(var(--u) * 2);
-    color: var(--gold);
-    font-size: calc(var(--u) * 2 * var(--ts));
-  }
-  .vol input {
-    width: calc(var(--u) * 26);
-    accent-color: #d9a441;
-  }
-
-  /* Celular: todo en una columna, con lo que se toca (Chin, power ups, mano) en la mitad de abajo. */
-  @media (orientation: portrait) {
-    .table {
-      --cw: calc(var(--u) * 19);
-      grid-template-columns: 1fr auto;
-      grid-template-areas:
-        'foe foe'
-        'foehand foedeck'
-        'center center'
-        'seat mydeck'
-        'myhand myhand';
-      grid-template-rows: repeat(5, auto);
-      align-content: space-evenly;
-      padding: calc(var(--u) * 3) calc(var(--u) * 4) calc(var(--u) * 5);
-      gap: calc(var(--u) * 2.5);
+  @media (prefers-reduced-motion: no-preference) {
+    /* Rejected: the card shakes 2 ap to each side, without turning. */
+    .slot.shake {
+      animation: tb-shake 300ms steps(1, end);
     }
-    .plate {
-      flex-direction: row;
-      gap: calc(var(--u) * 2);
-      padding: calc(var(--u) * 1) calc(var(--u) * 2.4);
+    @keyframes tb-shake {
+      0%,
+      50% {
+        translate: calc(var(--px) * -2) 0;
+      }
+      25%,
+      75% {
+        translate: calc(var(--px) * 2) 0;
+      }
     }
-    .plate.foe {
-      justify-self: center;
-      align-self: center;
+    /* The clink (or the stamp of a wrong call): everything on the table jumps on whole art pixels. */
+    .tb.is-chin {
+      animation: tb-slap 160ms steps(1, end) 260ms;
     }
-    .name {
-      font-size: calc(var(--u) * 2.6 * var(--ts));
-      max-width: calc(var(--u) * 48);
+    @keyframes tb-slap {
+      0% {
+        translate: calc(var(--px) * 2) 0;
+      }
+      38% {
+        translate: calc(var(--px) * -2) var(--px);
+      }
+      75% {
+        translate: 0 0;
+      }
     }
-    .hand {
-      gap: calc(var(--u) * 2);
+    /* The Montones of a Chin go to the Mazo of whoever takes them, or drop out of the game behind an Escudo. */
+    .tb-pile.sweep {
+      animation: tb-sweep var(--sweep-ms) cubic-bezier(0.45, 0, 0.75, 0.9) var(--sweep) forwards;
     }
-    .foehand,
-    .foedeck,
-    .mydeck {
-      --cw: calc(var(--u) * 13);
-      --ch: calc(var(--cw) * 250 / 180);
-      --r: calc(var(--cw) * 0.061);
+    @keyframes tb-sweep {
+      85% {
+        opacity: 1;
+      }
+      100% {
+        translate: var(--tx) var(--ty);
+        scale: var(--ts);
+        opacity: 0;
+      }
     }
-    .foehand {
-      justify-self: start;
-      gap: calc(var(--u) * 1.6);
+    .tb-pile.sweep.sweep--out {
+      animation: tb-out var(--sweep-ms) steps(1, end) var(--sweep) forwards;
     }
-    .foedeck,
-    .mydeck {
-      justify-self: end;
-      margin-right: calc(var(--u) * 1);
+    @keyframes tb-out {
+      0%,
+      40%,
+      80% {
+        opacity: 0;
+      }
+      20%,
+      60% {
+        opacity: 1;
+      }
+      100% {
+        opacity: 0;
+      }
     }
-    .center {
-      --cw: calc(var(--u) * 25);
-      --ch: calc(var(--cw) * 250 / 180);
-      --r: calc(var(--cw) * 0.061);
-      display: grid;
-      grid-template-columns: auto auto;
-      grid-template-areas: 'a b' 'chin chin';
-      justify-content: center;
-      gap: calc(var(--u) * 3) calc(var(--u) * 7);
-      padding: calc(var(--u) * 3) calc(var(--u) * 5);
-      justify-self: stretch;
+    /* The sword of an Estocada lands: the cards jump, by less than the touch margin around them. */
+    .tb-pile.struck .face {
+      animation: tb-struck 160ms steps(1, end) var(--strike);
     }
-    .pile:first-child {
-      grid-area: a;
+    @keyframes tb-struck {
+      0% {
+        translate: 0 calc(var(--art) * -3px);
+      }
+      50% {
+        translate: 0 calc(var(--art) * 1px);
+      }
+      75% {
+        translate: 0 0;
+      }
     }
-    .pile:last-child {
-      grid-area: b;
+    /* A pause holds the Chin where it is, like the clock of the engine. */
+    .tb.is-paused :global(.ct *),
+    .tb.is-paused :global(.pfx *),
+    .tb.is-paused :global(.ct *::after),
+    .tb.is-paused .tb-pile.struck .face,
+    .tb.is-paused .tb-pile.sweep {
+      animation-play-state: paused;
     }
-    .mid {
-      grid-area: chin;
-    }
-    .chinbtn {
-      width: calc(var(--u) * 62);
-      height: calc(var(--u) * 13);
-      font-size: calc(var(--u) * 5);
-    }
-    .seat {
-      justify-self: start;
-      align-items: flex-start;
-      gap: calc(var(--u) * 1.6);
-    }
-    .powers {
-      gap: calc(var(--u) * 2.5);
-    }
-    .power {
-      width: calc(var(--u) * 12);
-      height: calc(var(--u) * 12);
-    }
-    .status {
+    /* The fake card of an Espejismo gives itself away with one quick glint. */
+    .mover.fake::before {
+      content: '';
       position: absolute;
-      right: calc(var(--u) * 4);
-      top: calc(var(--u) * 3);
-      flex-direction: row;
+      z-index: 1;
+      inset: 0;
+      background: conic-gradient(var(--gold-100) 25%, transparent 0 50%, var(--gold-100) 0 75%, transparent 0) 0 0 / var(--s-2) var(--s-2);
+      animation: tb-glint 240ms steps(1, end) both;
     }
-    .pill .mini {
-      width: calc(var(--u) * 6);
-      height: calc(var(--u) * 6);
+    @keyframes tb-glint {
+      0%,
+      50% {
+        opacity: 1;
+      }
+      25%,
+      75%,
+      100% {
+        opacity: 0;
+      }
     }
-    .pausebtn {
-      width: calc(var(--u) * 8);
-      height: calc(var(--u) * 8);
+    /* Ojo del Timbero: the matching Montones blink. */
+    .center.glow .mover.top {
+      animation: tb-blink 800ms steps(1, end) infinite;
     }
-    .toast {
-      left: 50%;
-      right: auto;
-      top: calc(var(--u) * 14);
-      translate: -50% 0;
-      width: calc(var(--u) * 80);
+    @keyframes tb-blink {
+      50% {
+        translate: 0 calc(var(--px) * -2);
+      }
     }
-    .toast strong,
-    .toast small {
-      font-size: calc(var(--u) * 2.6 * var(--ts));
+    .tb-cloud {
+      animation: tb-puff 240ms steps(3, end) both;
     }
-    .mini.big {
-      width: calc(var(--u) * 10);
-      height: calc(var(--u) * 10);
-    }
-    .needs {
-      font-size: calc(var(--u) * 2.4 * var(--ts));
-      top: auto;
-      bottom: calc(100% + var(--u) * 0.6);
-    }
-    .stall {
-      top: auto;
-      bottom: calc(100% + var(--u) * 4);
-      font-size: calc(var(--u) * 3 * var(--ts));
-      background: rgba(20, 18, 14, 0.92);
-      border: calc(var(--u) * 0.2) solid var(--gold-dim);
-      padding: calc(var(--u) * 1) calc(var(--u) * 2.5);
-    }
-    .stall small {
-      font-size: calc(var(--u) * 2.3 * var(--ts));
-    }
-    .big,
-    .shout {
-      font-size: calc(var(--u) * 20);
-    }
-    .banner {
-      font-size: calc(var(--u) * 3.6);
-      padding: calc(var(--u) * 2) calc(var(--u) * 3);
-    }
-    .sub {
-      font-size: calc(var(--u) * 3 * var(--ts));
-    }
-    .menu {
-      min-width: 0;
-      width: calc(var(--u) * 80);
-    }
-    .row {
-      flex-direction: column;
-    }
-    .vol {
-      font-size: calc(var(--u) * 3 * var(--ts));
-    }
-    .vol input {
-      width: calc(var(--u) * 40);
+    @keyframes tb-puff {
+      from {
+        translate: -50% calc(var(--px) * 24);
+      }
     }
   }
 </style>

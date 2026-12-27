@@ -1,6 +1,6 @@
-# CHIN Grand Hotel
+# CHIN CHIN
 
-Juego de cartas de velocidad para dos jugadores, sin turnos, con baraja española. Este glosario fija el vocabulario del juego.
+Juego de cartas de velocidad para dos jugadores, sin turnos, con baraja española, ambientado en un **Bodegón**. Este glosario fija el vocabulario del juego.
 
 ## Language
 
@@ -103,8 +103,8 @@ Habilidad que un **Jugador** activa durante la **Partida** y que se gasta al usa
 _Avoid_: Abalorio, ítem, habilidad
 
 **Tipo de power up**:
-La clase a la que pertenece un **Power up** según a quién afecta: **Ataque** perjudica al otro **Jugador**, **Defensa** protege de un ataque y **Ventaja** ayuda a quien lo usa.
-_Avoid_: Categoría, clase, familia
+La clase a la que pertenece un **Power up** según a quién afecta: **Ataque** perjudica al otro **Jugador**, **Defensa** protege de un ataque y **Ventaja** ayuda a quien lo usa. En inglés son Attack, Defence y Boost.
+_Avoid_: Categoría, clase, familia; boosteo o potenciador (por **Ventaja**)
 
 **Historial**:
 El registro acumulado de un **Jugador**: partidas ganadas y perdidas por **Rival**, **Chines** y **Power ups** usados.
@@ -112,17 +112,17 @@ _Avoid_: Puntaje, score, ranking
 
 ### Apariencia
 
+**Bodegón**:
+El lugar donde transcurre el juego: una cantina de barrio, de noche, con mesas de madera. Da el tono a todo lo que se ve y se lee.
+_Avoid_: Hotel, Grand Hotel, bar, casino
+
 **Avatar**:
-El retrato art déco que identifica a un **Jugador**. El de un **Rival** es fijo; la persona arma el suyo o lo reemplaza por una imagen propia.
+El retrato en pixel art que identifica a un **Jugador**. El de un **Rival** es fijo; la persona arma el suyo o lo reemplaza por una imagen propia.
 _Avoid_: Personaje, foto de perfil, ícono
 
-**Tema**:
-Un conjunto armado de colores de fondo y acentos que la persona elige para todo el juego; "claro" es un tema más, no un modo aparte.
-_Avoid_: Modo oscuro/claro, skin, paleta
-
-**Tapete**:
-La superficie dibujada bajo los **Montones** y las **Manos** durante la **Partida** (paño, madera o mármol); la persona puede quitarla.
-_Avoid_: Mesa, fondo, tablero
+**Rostro**:
+La pieza del **Avatar** que define la cara, con dos opciones: Clásico y Femenino. En inglés es Face.
+_Avoid_: Cara, género
 
 ### Aprendizaje
 
@@ -130,6 +130,10 @@ _Avoid_: Mesa, fondo, tablero
 Una **Partida** guiada, con cartas preparadas, en la que la persona aprende cada regla haciéndola sobre la mesa real.
 _Avoid_: Cómo se juega, demo, ayuda
 
-**Conserje**:
-El narrador del **Tutorial**, que explica cada paso con texto.
-_Avoid_: Locutor, guía, asistente
+**Mozo**:
+El que atiende el **Bodegón**: narra el **Tutorial** explicando cada paso con texto, y aparece en la bienvenida, el inicio y Opciones. Es un nombre propio: en inglés también se escribe Mozo. La única excepción es el nombre inglés del **Power up** Escudo del Mozo, Waiter's Shield.
+_Avoid_: Conserje, mesero, locutor, guía, asistente
+
+**Parroquiano**:
+El nombre que lleva la persona mientras no elige uno propio.
+_Avoid_: Huésped, invitado, anónimo

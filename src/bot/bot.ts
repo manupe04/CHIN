@@ -1,12 +1,14 @@
 import { canDraw, canPlay, canStack, chinOpen, isChin, isJoker, other, visibleTops } from '../engine/rules';
-import type { AvatarRecipe } from '../avatar/avatar';
+import type { Portrait } from '../avatar/avatar';
 import type { Command, GameState, PlayerIndex, PowerId } from '../engine/types';
 
 export interface RivalProfile {
   id: 'valentin' | 'roxy' | 'alistair';
   name: string;
-  /** El retrato, elegido a mano con las piezas del generador. */
-  avatar: AvatarRecipe;
+  /** What the bodegón calls them. */
+  nick: string;
+  /** The portrait, picked by hand from the avatar pieces: the same drawing as `assets/pixel/avatars/rival-*.svg`. */
+  avatar: Portrait;
   stars: number;
   /** Milisegundos que tarda en tirar una carta. */
   play: [number, number];
@@ -24,8 +26,9 @@ export interface RivalProfile {
 export const RIVALS: RivalProfile[] = [
   {
     id: 'valentin',
-    name: 'Valentin Vane',
-    avatar: { skin: 1, hair: 'ondas', hairColor: 2, hat: 'botones', extra: 'ninguno', bg: 4 },
+    name: 'Cami Peralta',
+    nick: 'la Pibita',
+    avatar: { skin: 0, hair: 'bob', hairColor: 1, hat: 'gorra', extra: 'ninguno', bg: 5, body: 'buzo', cloth: 3 },
     stars: 1.5,
     play: [1700, 3000],
     chin: [1300, 2300],
@@ -36,8 +39,9 @@ export const RIVALS: RivalProfile[] = [
   },
   {
     id: 'roxy',
-    name: 'Roxy Lux',
-    avatar: { skin: 0, hair: 'bob', hairColor: 0, hat: 'vincha', extra: 'collar', bg: 1 },
+    name: 'Beba Ledesma',
+    nick: 'la Veloz',
+    avatar: { skin: 3, hair: 'ondas', hairColor: 2, hat: 'ninguno', extra: 'aros', bg: 4, body: 'cardigan', cloth: 4 },
     stars: 2.5,
     play: [1050, 1900],
     chin: [800, 1400],
@@ -48,8 +52,9 @@ export const RIVALS: RivalProfile[] = [
   },
   {
     id: 'alistair',
-    name: 'Alistair Stirling',
-    avatar: { skin: 2, hair: 'engominado', hairColor: 4, hat: 'galera', extra: 'monoculo', bg: 2 },
+    name: 'Don Rufino Sosa',
+    nick: 'el Eterno',
+    avatar: { skin: 1, hair: 'engominado', hairColor: 4, hat: 'boina', extra: 'anteojos', bg: 2, body: 'chaleco', cloth: 2 },
     stars: 3.5,
     play: [600, 1150],
     chin: [480, 850],

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CHIN CHIN: diseño pixel art</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  /* Index of every mockup. Page-local layout only; all sizes are art pixels from tokens.css. */
+  body { margin: 0; background: var(--c-room-deep); color: var(--c-text); }
+  .idx { box-sizing: border-box; width: min(100%, calc(var(--px) * 640)); margin: 0 auto; padding: var(--s-24) var(--s-16) var(--s-48); }
+  .idx__title { margin: 0; color: var(--bone-100); }
+  .idx__title span + span { color: var(--gold-500); }
+  .idx__lead { margin: var(--s-8) 0 var(--s-24); max-width: 48ch; }
+  .idx__lead a, .idx__doc a { color: var(--gold-100); }
+  .idx__sec { margin-top: var(--s-24); }
+  .idx__sec > h2 { margin: 0 0 var(--s-8); color: var(--gold-500); }
+  .idx__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-8); }
+  .idx__row { display: grid; grid-template-columns: calc(var(--px) * 152) minmax(0, 1fr); gap: var(--s-12); align-items: center; }
+  .idx__row .btn { justify-content: flex-start; padding: 0 var(--s-12); }
+  .idx__row p { margin: 0; }
+  .idx__tag { margin-left: auto; }
+  @media (max-width: 520px) { .idx__row { grid-template-columns: 1fr; gap: var(--s-4); } }
+</style>
+</head>
+<body>
+<main class="idx">
+  <h1 class="idx__title t-title"><span>CHIN</span> <span>CHIN</span></h1>
+  <p class="idx__lead t-body">Diseño pixel art de todas las pantallas, en teléfono (390 px) y escritorio (desde 900 px). Cada página es un archivo HTML aparte. El documento para quien lo implementa es <a href="DESIGN.md">DESIGN.md</a>; las reglas base, <a href="README.md">README.md</a>.</p>
+
+  <section class="idx__sec" aria-labelledby="g-base">
+    <h2 id="g-base" class="t-h1">Base</h2>
+    <ul class="idx__list">
+      <li class="idx__row"><a class="btn btn--secondary" href="foundation.html">Fundamentos</a><p class="t-body">Paleta, tipografía, botones, paneles, tags, avatares, power ups, toasts y botellas.</p></li>
+      <li class="idx__row"><a class="btn btn--secondary" href="stage.html">Escenario</a><p class="t-body">La mesa vacía con las zonas rotuladas donde va cada componente del juego.</p></li>
+    </ul>
+  </section>
+
+  <section class="idx__sec" aria-labelledby="g-play">
+    <h2 id="g-play" class="t-h1">Pantallas, en orden de juego</h2>
+    <ul class="idx__list">
+      <li class="idx__row"><a class="btn btn--primary" href="home.html">Inicio</a><p class="t-body">Título, lema, abanico de cartas y los tres botones.</p></li>
+      <li class="idx__row"><a class="btn btn--secondary" href="rivals.html">Rivales</a><p class="t-body">Elegir contra quién jugar: retrato, nivel e historial de cada uno.</p></li>
+      <li class="idx__row"><a class="btn btn--secondary" href="prep.html">Preparación</a><p class="t-body">Nombre, power ups, reposición y barajas, más los power ups que te tocan.</p></li>
+      <li class="idx__row"><a class="btn btn--secondary" href="table.html">Mesa</a><p class="t-body">La Partida en curso: mano, Montones, Mazo, botón ¡Chin! y power ups.</p></li>
+      <li class="idx__row"><a class="btn btn--secondary" href="table-states.html">Mesa: estados</a><p class="t-body">Cuenta inicial, Chin bien y mal cantado, avisos, Bloqueo, Humo del Salón, pausa y Partida clásica.</p></li>
+      <li class="idx__row"><a class="btn btn--secondary" href="result.html">Resultado</a><p class="t-body">Victoria y derrota con la cuenta de la Partida y la revancha.</p></li>
+      <li class="idx__row"><a class="btn btn--secondary" href="powerups.html">Power ups</a><p class="t-body">Catálogo de los ocho power ups y una ficha de cada uno.</p></li>
+      <li class="idx__row"><a class="btn btn--secondary" href="tutorial.html">Tutorial</a><p class="t-body">Bienvenida del Mozo, las lecciones con puntero y el final.</p></li>
+      <li class="idx__row"><a class="btn btn--secondary" href="rules.html">Reglas</a><p class="t-body">La carta de reglas con índice y resumen.</p></li>
+      <li class="idx__row"><a class="btn btn--secondary" href="options.html">Opciones</a><p class="t-body">Menú de pizarra: Personalización, Ajustes, Reglas y Tutorial.</p></li>
+      <li class="idx__row"><a class="btn btn--secondary" href="settings.html">Ajustes</a><p class="t-body">Volumen, idioma, tamaño del texto, movimiento, color e historial.</p></li>
+      <li class="idx__row"><a class="btn btn--secondary" href="customize.html">Personalización</a><p class="t-body">Nombre y Avatar: piezas, foto propia, guardado automático y Deshacer.</p></li>
+    </ul>
+  </section>
+
+  <section class="idx__sec" aria-labelledby="g-sheets">
+    <h2 id="g-sheets" class="t-h1">Láminas</h2>
+    <ul class="idx__list">
+      <li class="idx__row"><a class="btn btn--secondary" href="avatars.html">Avatares</a><p class="t-body">Rivales, Mozo, Parroquiano, todas las piezas del armador y las seis capas.</p></li>
+      <li class="idx__row"><a class="btn btn--secondary" href="powerups-icons.html">Íconos de power ups</a><p class="t-body">Los ocho íconos, sus tres tipos, estados y tamaños.</p></li>
+    </ul>
+  </section>
+
+  <section class="idx__sec idx__doc" aria-labelledby="g-doc">
+    <h2 id="g-doc" class="t-h1">Documentos</h2>
+    <p class="t-body"><a href="DESIGN.md">DESIGN.md</a>: componentes, pantallas, vocabulario, pendientes y decisiones. <a href="README.md">README.md</a>: densidad, escena, capturas.</p>
+  </section>
+</main>
+</body>
+</html>

@@ -1,5 +1,5 @@
 {
-  "name": "chin-grand-hotel",
+  "name": "chin-chin",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -10,11 +10,10 @@
     "test": "vitest run",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "cartas": "node design/cartas-pixel/generar.mjs",
+    "powerups": "node design/pixel/tools/powerups.mjs",
     "cartas:importar": "node design/cartas-pixel/importar.mjs && node design/cartas-pixel/generar.mjs"
   },
   "devDependencies": {
-    "@fontsource-variable/josefin-sans": "^5.3.1",
-    "@fontsource/limelight": "^5.3.1",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@types/node": "^26.6.12",
     "svelte": "^5.61.1",

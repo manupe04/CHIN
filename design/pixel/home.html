@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CHIN CHIN</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  /* Home screen on the perspective scene (see tokens.css section 16). All positions are art pixels in the scene frame.
+     Phone (N = 1): canvas 390 x 844, table far edge at y 412, front edge at y 800. Desktop (N = 2): 720 x 450, far edge 228, front 424. */
+  .home__sign { --y: 98; z-index: 3; margin-block: 0; white-space: nowrap; text-align: center; font: 400 var(--fs-title)/var(--lh-title) var(--font-display); color: var(--bone-100);
+    text-shadow:
+      calc(var(--px) * -2) 0 0 var(--ink-0), calc(var(--px) * 2) 0 0 var(--ink-0), 0 calc(var(--px) * -2) 0 var(--ink-0), 0 calc(var(--px) * 2) 0 var(--ink-0),
+      calc(var(--px) * -2) calc(var(--px) * -2) 0 var(--ink-0), calc(var(--px) * 2) calc(var(--px) * -2) 0 var(--ink-0), calc(var(--px) * -2) calc(var(--px) * 2) 0 var(--ink-0),
+      calc(var(--px) * 1) calc(var(--px) * 2) 0 var(--red-700), calc(var(--px) * 2) calc(var(--px) * 3) 0 var(--red-700), calc(var(--px) * 3) calc(var(--px) * 4) 0 var(--red-700), calc(var(--px) * 4) calc(var(--px) * 5) 0 var(--red-700),
+      calc(var(--px) * 3) calc(var(--px) * 6) 0 var(--ink-0), calc(var(--px) * 4) calc(var(--px) * 7) 0 var(--ink-0), calc(var(--px) * 5) calc(var(--px) * 7) 0 var(--ink-0), calc(var(--px) * 6) calc(var(--px) * 6) 0 var(--ink-0), calc(var(--px) * 6) calc(var(--px) * 5) 0 var(--ink-0); }
+  .home__sign span + span { color: var(--gold-500); }
+  .home__rule { --x: 83; --y: 182; width: calc(var(--px) * 224); }
+  .home__plaque { --y: 200; margin-block: 0; padding: var(--s-6) var(--s-16); text-align: center; font: 400 var(--fs-h2)/var(--lh-h2) var(--font-display); color: var(--chalk); background-image: none; }
+  /* The five cards stand upright on the table (billboards, never scaled), fanned 50 ap apart with a shallow arc. */
+  .home__fan { --x: 59; --y: 494; width: calc(var(--px) * 272); height: calc(var(--px) * 112); }
+  .home__fan .stand { position: absolute; left: calc(var(--px) * var(--cx)); top: calc(var(--px) * var(--cy)); }
+  .home__actions { --x: 47; --y: 636; width: calc(var(--px) * 296); display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-12) var(--s-16); }
+  .home__actions .btn { margin: 0; padding: 0 var(--s-8); }
+  .home__actions .btn--lg { grid-column: 1 / -1; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .home__fan .stand { animation: deal 360ms steps(6) both; animation-delay: calc(var(--i) * 70ms); }
+    @keyframes deal { from { transform: translateY(calc(var(--px) * 40)); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  }
+
+  @media (min-width: 900px) {
+    .home__sign { --y: 28; } /* glyphs start 1 ap below the lamp; the board then fits between the title and the shelf tiles (y 142) */
+    .home__rule { display: none; }
+    .home__plaque { --y: 100; padding-block: var(--s-4); }
+    .home__fan { --x: 224; --y: 244; }
+    /* One row, one baseline: the three buttons share the same height and bottom edge; Jugar is wider and red. */
+    .home__actions { --x: 160; --y: 366; width: calc(var(--px) * 400); grid-template-columns: 1.5fr 1fr 1fr; gap: var(--s-12); align-items: stretch; }
+    .home__actions .btn { min-height: var(--h-ctl-lg); }
+    .home__actions .btn--lg { grid-column: auto; }
+    .home__actions .btn:not(.btn--lg) { font-size: var(--fs-h2); line-height: var(--lh-h2); }
+  }
+</style>
+</head>
+<body>
+<main class="scene">
+  <div class="scene__frame">
+    <div class="scene__room" aria-hidden="true"></div>
+    <div class="scene__table" aria-hidden="true"></div>
+
+    <h1 class="home__sign at at--c"><span>CHIN</span> <span>CHIN</span></h1>
+    <hr class="home__rule filete at">
+    <p class="home__plaque panel panel--chalk at at--c">¿Cerramos números, varón?</p>
+
+    <div class="home__fan at" aria-hidden="true">
+      <span class="stand" style="--cx:0;--cy:10;--i:0"><img src="assets/cards/oro-7.svg" alt=""></span>
+      <span class="stand" style="--cx:50;--cy:4;--i:1"><img src="assets/cards/basto-3.svg" alt=""></span>
+      <span class="stand" style="--cx:100;--cy:0;--i:2"><img src="assets/cards/copa-12.svg" alt=""></span>
+      <span class="stand" style="--cx:150;--cy:4;--i:3"><img src="assets/cards/espada-1.svg" alt=""></span>
+      <span class="stand" style="--cx:200;--cy:10;--i:4"><img src="assets/cards/oro-11.svg" alt=""></span>
+    </div>
+
+    <nav class="home__actions at" aria-label="Menú principal">
+      <a class="btn btn--primary btn--lg" href="#jugar">Jugar</a>
+      <a class="btn btn--secondary" href="#power-ups">Power ups</a>
+      <a class="btn btn--secondary" href="#opciones">Opciones</a>
+    </nav>
+  </div>
+</main>
+</body>
+</html>

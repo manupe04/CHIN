@@ -117,7 +117,7 @@ export type GameEvent =
 
 export const TIMING = {
   countdown: 3000,
-  chinPause: 2400,
+  chinPause: 1500,
   stall: 3000,
   eye: 10000,
   lock: 3000,

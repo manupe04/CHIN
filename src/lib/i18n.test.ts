@@ -1,0 +1,75 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { ALL_POWERS } from '../engine/types';
+import tutorial from '../game/tutorial-text.json';
+import { i18n } from './i18n.svelte';
+
+/** Every piece of text under a value: strings, lists and nested groups. Functions are called with sample arguments. */
+function texts(value: unknown): string[] {
+  if (typeof value === 'string') return [value];
+  if (typeof value === 'function') return texts(value('Ana', 'Cerrojo'));
+  if (value && typeof value === 'object') return Object.values(value).flatMap(texts);
+  return [];
+}
+
+const all = (lang: 'es' | 'en') => {
+  i18n.lang = lang;
+  return [...texts(i18n.t), ...ALL_POWERS.flatMap((id) => texts(i18n.power(id))), ...texts(tutorial[lang])];
+};
+
+describe('bodegón vocabulary', () => {
+  afterEach(() => {
+    i18n.lang = 'es';
+  });
+
+  it('no Spanish text mentions the hotel world any more', () => {
+    for (const s of all('es')) expect(s).not.toMatch(/hotel|conserje|huésped|croupier|lobby|servicio express|niebla/i);
+  });
+
+  it('no English text mentions the hotel world any more', () => {
+    for (const s of all('en')) expect(s).not.toMatch(/hotel|concierge|guest|croupier|lobby|express service|\bfog\b/i);
+  });
+
+  it('the game is CHIN CHIN in both languages', () => {
+    i18n.lang = 'es';
+    expect(i18n.t.title).toBe('CHIN CHIN');
+    i18n.lang = 'en';
+    expect(i18n.t.title).toBe('CHIN CHIN');
+  });
+
+  it('the nameless player is the Parroquiano and the tutorial is offered at the bodegón', () => {
+    i18n.lang = 'es';
+    expect(i18n.t.guest).toBe('Parroquiano');
+    expect(i18n.t.tutOffer).toBe('¿Primera vez en el bodegón?');
+    expect(tutorial.es.intro).toContain('Soy el Mozo');
+  });
+
+  it('the power ups carry their bodegón names and keep their ids', () => {
+    i18n.lang = 'es';
+    expect(ALL_POWERS.map((id) => i18n.power(id).name)).toEqual([
+      'Estocada',
+      'Escudo del Mozo',
+      'Ojo del Timbero',
+      'Cerrojo',
+      'Campanazo',
+      'Humo del Salón',
+      'Espejismo',
+      'Barajar',
+    ]);
+  });
+
+  it('every power up has a name, a one-liner and a description in both languages', () => {
+    for (const lang of ['es', 'en'] as const) {
+      i18n.lang = lang;
+      for (const id of ALL_POWERS) for (const s of texts(i18n.power(id))) expect(s.length, `${lang} ${id}`).toBeGreaterThan(3);
+    }
+  });
+
+  it('both languages name every avatar piece and no theme or felt is left', () => {
+    for (const lang of ['es', 'en'] as const) {
+      i18n.lang = lang;
+      expect(Object.keys(i18n.t.hats)).toEqual(['ninguno', 'boina', 'gorra', 'gorro', 'vincha', 'paja']);
+      expect(Object.keys(i18n.t.extras)).toEqual(['ninguno', 'anteojos', 'bigote', 'panuelo', 'aros', 'escarbadientes']);
+      for (const gone of ['theme', 'themes', 'felt', 'felts']) expect(i18n.t).not.toHaveProperty(gone);
+    }
+  });
+});

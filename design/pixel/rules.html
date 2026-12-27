@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CHIN CHIN: reglas</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  /* Rules reference. The rules are printed on a paper sheet laid on the bodegón wall, like the house menu: ink on bone paper
+     (12:1) so a long text stays comfortable. Text is VT323 at 1T with line height 24 ap (1.5) and a measure capped at 62ch.
+     Every example is a small mat of real card art (never scaled). One responsive file, breakpoint 900 px. */
+
+  /* Top bar: always one tap away from the way back. */
+  .bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: var(--s-12); padding: var(--s-8) var(--s-12);
+    background: var(--wall-900); box-shadow: 0 var(--px) 0 0 var(--ink-0), 0 calc(var(--px) * 2) 0 0 var(--wood-900); }
+  .bar .btn { margin: 0; padding: 0 var(--s-12); }
+  .bar .btn .px-icon { margin-right: var(--s-6); }
+  .bar__title { margin: 0; color: var(--c-text-muted); }
+
+  .page.room { overflow: visible; min-height: 0; padding-bottom: calc(var(--px) * 136); }
+  .wrap { box-sizing: border-box; width: 100%; max-width: calc(var(--px) * 720); margin: 0 auto; padding: var(--s-16) var(--s-8) 0; }
+
+  /* Header: lettering like the home sign. */
+  .sign { margin: var(--s-12) 0 var(--s-8); text-align: center; font: 400 var(--fs-display)/var(--lh-display) var(--font-display); color: var(--bone-100);
+    text-shadow:
+      calc(var(--px) * -2) 0 0 var(--ink-0), calc(var(--px) * 2) 0 0 var(--ink-0), 0 calc(var(--px) * -2) 0 var(--ink-0), 0 calc(var(--px) * 2) 0 var(--ink-0),
+      calc(var(--px) * -2) calc(var(--px) * -2) 0 var(--ink-0), calc(var(--px) * 2) calc(var(--px) * -2) 0 var(--ink-0), calc(var(--px) * -2) calc(var(--px) * 2) 0 var(--ink-0),
+      calc(var(--px) * 1) calc(var(--px) * 2) 0 var(--red-700), calc(var(--px) * 2) calc(var(--px) * 3) 0 var(--red-700), calc(var(--px) * 3) calc(var(--px) * 4) 0 var(--red-700),
+      calc(var(--px) * 3) calc(var(--px) * 5) 0 var(--ink-0), calc(var(--px) * 4) calc(var(--px) * 5) 0 var(--ink-0), calc(var(--px) * 4) calc(var(--px) * 4) 0 var(--ink-0); }
+  .sign span + span { color: var(--gold-500); }
+  .head { display: grid; justify-items: center; gap: var(--s-12); margin-bottom: var(--s-24); }
+  .head .filete { width: calc(var(--px) * 224); }
+  .plaque { margin: 0; padding: var(--s-6) var(--s-16); text-align: center; font: 400 var(--fs-h2)/var(--lh-h2) var(--font-display); color: var(--chalk); background-image: none; }
+
+  /* Back bar over the header: invented bottles on a plank, the lamp in the middle. */
+  .backbar { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: var(--s-8); box-sizing: border-box; width: 100%; height: calc(var(--px) * 66); padding-bottom: calc(var(--px) * 8); }
+  .backbar::after { content: ""; position: absolute; left: calc(var(--px) * -8); right: calc(var(--px) * -8); bottom: 0; height: calc(var(--px) * 8);
+    background: linear-gradient(180deg, var(--wood-300) 0 var(--s-2), var(--wood-500) 0 var(--s-4), var(--wood-700) 0 calc(var(--px) * 7), var(--ink-0) 0 var(--s-8)); box-shadow: 0 calc(var(--px) * 3) 0 0 rgba(26, 16, 12, 0.5); }
+  .backbar img { position: relative; z-index: 1; display: block; flex: none; width: calc(var(--px) * var(--bw, 20)); height: auto; image-rendering: pixelated; }
+  .backbar__lamp { align-self: flex-start; position: relative; z-index: 1; margin: 0 var(--s-8); }
+  .backbar__lamp::before { content: ""; position: absolute; left: calc(50% - var(--px)); top: calc(var(--px) * -20); width: var(--s-2); height: calc(var(--px) * 22); background: var(--ink-0); }
+  .recap { display: none; }
+  .recap h2 { margin: 0 0 var(--s-8); }
+  .recap ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-6); }
+  .recap li { position: relative; margin: 0; padding-left: var(--s-12); color: var(--chalk); }
+  .recap li::before { content: ""; position: absolute; left: 0; top: calc(var(--px) * 9); width: calc(var(--px) * 6); height: calc(var(--px) * 6); background: var(--gold-500); box-shadow: var(--pix-outline); }
+  .layout { display: grid; gap: var(--s-24); align-items: start; }
+
+  /* Index: two columns of big links on phone, a side rail on desktop. */
+  .index h2 { margin: 0 0 var(--s-8); }
+  .index ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-6); }
+  .index a { display: flex; align-items: center; gap: var(--s-8); box-sizing: border-box; min-height: 48px; padding: 0 var(--s-8); text-decoration: none; color: var(--chalk);
+    font: 400 var(--fs-h2)/var(--lh-h2) var(--font-display); background: var(--slate-900); --ol-c: var(--ink-0); box-shadow: var(--pix-outline), inset 0 var(--px) 0 0 var(--slate-700); }
+  .index a b { font-weight: 400; color: var(--gold-500); }
+  .index a:hover { background: var(--wood-800); color: var(--bone-100); }
+  .index a:focus-visible { outline: calc(var(--px) * 2) solid var(--c-focus); outline-offset: calc(var(--px) * 2); }
+
+  /* The sheet. */
+  .sheet { position: relative; box-sizing: border-box; color: var(--ink); background-color: var(--bone-200); --ol-c: var(--c-line);
+    box-shadow: var(--pix-outline), inset 0 var(--px) 0 0 var(--bone-100), inset var(--px) 0 0 0 var(--bone-100), inset 0 calc(var(--px) * -2) 0 0 var(--bone-300), calc(var(--px) * 4) calc(var(--px) * 4) 0 0 var(--c-shadow); }
+  .sheet__head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0 var(--s-12); padding: var(--s-8) var(--s-16) var(--s-6);
+    background: var(--red-700); color: var(--bone-100); box-shadow: inset 0 calc(var(--px) * -2) 0 0 var(--red-900), 0 calc(var(--px) * 3) 0 0 var(--gold-500), 0 calc(var(--px) * 4) 0 0 var(--ink-0); }
+  .sheet__head p { margin: 0; }
+  .sheet__title { font: 400 var(--fs-h1)/var(--lh-h1) var(--font-display); }
+  .sheet__sub { font: 400 var(--fs-h2)/var(--lh-h2) var(--font-display); color: var(--gold-100); }
+  .sheet__body { padding: var(--s-24) var(--s-16) var(--s-16); }
+
+  .rule { margin: 0 0 var(--s-32); scroll-margin-top: calc(var(--px) * 72); }
+  .rule__h { display: flex; align-items: center; gap: var(--s-8); margin: 0 0 var(--s-8); font: 400 var(--fs-h1)/var(--lh-h1) var(--font-display); color: var(--ink); }
+  .rule__h::after { content: ""; flex: 1 1 auto; height: var(--s-2); margin-top: calc(var(--px) * 8);
+    background: repeating-linear-gradient(90deg, var(--wood-700) 0 var(--s-2), transparent 0 var(--s-6)); }
+  .num { flex: none; min-width: calc(var(--px) * 24); padding: 0 var(--s-6); text-align: center; background: var(--ink); color: var(--gold-100);
+    font: 400 var(--fs-h2)/var(--lh-h2) var(--font-display); box-shadow: var(--pix-outline); --ol-c: var(--ink-0); }
+  .rule__sub { margin: var(--s-16) 0 var(--s-4); font: 400 var(--fs-h2)/var(--lh-h2) var(--font-display); color: var(--red-700); }
+  .rule p, .rule ul { margin: 0; max-width: 62ch; font: 400 var(--fs-body)/var(--lh-body) var(--font-text); }
+  .rule ul { list-style: none; padding: 0; }
+  .rule li { position: relative; padding-left: var(--s-16); margin: 0 0 var(--s-6); }
+  .rule li::before { content: ""; position: absolute; left: var(--s-2); top: calc(var(--px) * 9); width: calc(var(--px) * 6); height: calc(var(--px) * 6); background: var(--red-700); box-shadow: var(--pix-outline); }
+  .k { background: var(--gold-100); padding: 0 var(--s-2); box-shadow: 0 var(--px) 0 0 var(--gold-600); }
+
+  /* Example mats: wood tray, real cards standing on it. */
+  .ex { margin: var(--s-12) 0 var(--s-8); padding: var(--s-12); background-color: var(--wood-800); color: var(--bone-100); --ol-c: var(--c-line);
+    box-shadow: var(--pix-outline), inset 0 var(--px) 0 0 var(--wood-700), inset 0 calc(var(--px) * -2) 0 0 var(--wood-900), calc(var(--px) * 3) calc(var(--px) * 3) 0 0 rgba(26, 16, 12, 0.35); }
+  .ex__row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: var(--s-16) var(--s-12); }
+  .ex__row + .ex__row { margin-top: var(--s-16); }
+  .ex__item { display: flex; flex-direction: column; align-items: center; gap: var(--s-8); }
+  .ex__pair { display: flex; align-items: flex-end; gap: var(--s-8); }
+  .ex__item .tag { margin: 0; }
+  .ex figcaption { margin: var(--s-12) 0 0; padding-top: var(--s-8); max-width: none; text-align: center; font: 400 var(--fs-body)/var(--lh-body) var(--font-text); color: var(--bone-100);
+    background: linear-gradient(90deg, var(--wood-600) 0 var(--s-2), transparent 0 var(--s-4)) top left / var(--s-4) var(--s-2) repeat-x; }
+  .lbl { margin: 0; font: 400 var(--fs-body)/var(--lh-h2) var(--font-text); color: var(--bone-100); text-align: center; }
+  .link { flex: none; color: var(--gold-500); align-self: center; margin-bottom: calc(var(--px) * 24); }
+  .stand.pile .under { position: absolute; left: calc(var(--px) * -5); top: calc(var(--px) * -5); z-index: 0; }
+  .stand.pile .top { z-index: 1; }
+  .stand.pile { margin: var(--s-4) var(--s-4) 0 var(--s-6); }
+  /* Stand-in Comodín (the cards branch has no joker art in assets/cards yet): same frame as the cards. */
+  .joker { display: flex; flex-direction: column; align-items: center; justify-content: space-between; box-sizing: border-box; padding: var(--s-8) var(--s-4); background: var(--bone-200); color: var(--red-700); --ol-c: var(--ink);
+    box-shadow: var(--pix-outline), inset 0 var(--px) 0 0 var(--bone-100), inset 0 calc(var(--px) * -2) 0 0 var(--bone-300); font: 400 var(--fs-h2)/var(--lh-h2) var(--font-display); }
+  .joker__d { width: calc(var(--px) * 27); height: calc(var(--px) * 27); display: block; }
+  .joker__d--ink { color: var(--ink); width: calc(var(--px) * 18); height: calc(var(--px) * 18); }
+  .joker__n { color: var(--ink); }
+  .joker-pile::after { display: none; }
+  .joker-pile { margin-left: var(--s-16); }
+  .joker-pile > .under { left: calc(var(--px) * -14); top: calc(var(--px) * -8); }
+
+  .legend { list-style: none; margin: var(--s-4) 0 0; padding: 0; display: grid; gap: var(--s-8); }
+  .legend li { display: flex; align-items: center; gap: var(--s-8); padding: 0; margin: 0; }
+  .legend li::before { display: none; }
+  .legend svg { width: calc(var(--px) * 14); height: calc(var(--px) * 14); flex: none; shape-rendering: crispEdges; }
+
+  .end { display: grid; gap: var(--s-12); margin-top: var(--s-24); padding-top: var(--s-12); }
+  .end .btn { margin: 0; }
+  .end .filete { width: 100%; }
+
+  @media (min-width: 900px) {
+    .wrap { padding-top: var(--s-24); }
+    .layout { grid-template-columns: calc(var(--px) * 150) 1fr; gap: var(--s-16); }
+    .rail { position: sticky; top: calc(var(--px) * 40); display: grid; gap: var(--s-12); }
+    .recap { display: block; }
+    .index ol { grid-template-columns: 1fr; }
+    .sheet__body { padding: var(--s-24) var(--s-24) var(--s-16); }
+    .end { grid-template-columns: auto; justify-items: start; }
+    .head { margin-bottom: var(--s-24); }
+  }
+  @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false" shape-rendering="crispEdges">
+<symbol id="i-ok" viewBox="0 0 16 16"><path fill="currentColor" d="M14 3h2v1h-2zM13 4h3v1h-3zM12 5h3v1h-3zM2 6h2v1h-2zM11 6h3v1h-3zM2 7h3v1h-3zM10 7h3v1h-3zM3 8h3v1h-3zM9 8h3v1h-3zM4 9h3v1h-3zM8 9h3v1h-3zM5 10h5v1h-5zM6 11h3v1h-3zM7 12h1v1h-1z"/></symbol>
+<symbol id="i-error" viewBox="0 0 16 16"><path fill="currentColor" d="M2 2h2v1h-2zM12 2h2v1h-2zM2 3h3v1h-3zM11 3h3v1h-3zM3 4h3v1h-3zM10 4h3v1h-3zM4 5h3v1h-3zM9 5h3v1h-3zM5 6h6v1h-6zM6 7h4v1h-4zM6 8h4v1h-4zM5 9h6v1h-6zM4 10h3v1h-3zM9 10h3v1h-3zM3 11h3v1h-3zM10 11h3v1h-3zM2 12h3v1h-3zM11 12h3v1h-3zM2 13h2v1h-2zM12 13h2v1h-2z"/></symbol>
+<symbol id="i-info" viewBox="0 0 16 16"><path fill="currentColor" d="M6 1h4v1h-4zM6 2h4v1h-4zM6 4h4v1h-4zM6 5h4v1h-4zM6 6h4v1h-4zM6 7h4v1h-4zM6 8h4v1h-4zM6 9h4v1h-4zM6 10h4v1h-4zM5 11h6v1h-6z"/></symbol>
+<symbol id="b-ataque" viewBox="0 0 14 14"><path fill="#1a100c" d="M0 0h14v1h-14zM0 1h1v1h-1zM13 1h1v1h-1zM0 2h1v1h-1zM8 2h1v1h-1zM13 2h1v1h-1zM0 3h1v1h-1zM7 3h3v1h-3zM13 3h1v1h-1zM0 4h1v1h-1zM6 4h5v1h-5zM13 4h1v1h-1zM0 5h1v1h-1zM5 5h2v1h-2zM8 5h4v1h-4zM13 5h1v1h-1zM0 6h1v1h-1zM4 6h2v1h-2zM9 6h3v1h-3zM13 6h1v1h-1zM0 7h1v1h-1zM3 7h2v1h-2zM10 7h4v1h-4zM0 8h1v1h-1zM7 8h1v1h-1zM13 8h1v1h-1zM0 9h1v1h-1zM7 9h1v1h-1zM13 9h1v1h-1zM0 10h1v1h-1zM7 10h1v1h-1zM13 10h1v1h-1zM0 11h1v1h-1zM13 11h1v1h-1zM0 12h1v1h-1zM13 12h1v1h-1zM0 13h14v1h-14z"/><path fill="#e23b34" d="M1 1h12v1h-12zM1 2h7v1h-7zM9 2h4v1h-4zM1 3h6v1h-6zM10 3h3v1h-3zM1 4h5v1h-5zM11 4h2v1h-2zM1 5h4v1h-4zM7 5h1v1h-1zM12 5h1v1h-1zM1 6h3v1h-3zM6 6h3v1h-3zM12 6h1v1h-1zM1 7h2v1h-2zM5 7h5v1h-5zM1 8h6v1h-6zM8 8h5v1h-5zM1 9h6v1h-6zM8 9h5v1h-5zM1 10h6v1h-6zM8 10h5v1h-5zM1 11h12v1h-12zM1 12h12v1h-12z"/></symbol>
+<symbol id="b-defensa" viewBox="0 0 14 14"><path fill="#1a100c" d="M0 0h14v1h-14zM0 1h1v1h-1zM13 1h1v1h-1zM0 2h1v1h-1zM3 2h8v1h-8zM13 2h1v1h-1zM0 3h1v1h-1zM3 3h1v1h-1zM10 3h1v1h-1zM13 3h1v1h-1zM0 4h1v1h-1zM3 4h1v1h-1zM10 4h1v1h-1zM13 4h1v1h-1zM0 5h1v1h-1zM3 5h1v1h-1zM10 5h1v1h-1zM13 5h1v1h-1zM0 6h1v1h-1zM3 6h1v1h-1zM10 6h1v1h-1zM13 6h1v1h-1zM0 7h1v1h-1zM4 7h1v1h-1zM9 7h1v1h-1zM13 7h1v1h-1zM0 8h1v1h-1zM4 8h1v1h-1zM9 8h1v1h-1zM13 8h1v1h-1zM0 9h1v1h-1zM5 9h1v1h-1zM8 9h1v1h-1zM13 9h1v1h-1zM0 10h1v1h-1zM6 10h2v1h-2zM13 10h1v1h-1zM0 11h1v1h-1zM13 11h1v1h-1zM0 12h1v1h-1zM13 12h1v1h-1zM0 13h14v1h-14z"/><path fill="#3a86c8" d="M1 1h12v1h-12zM1 2h2v1h-2zM11 2h2v1h-2zM1 3h2v1h-2zM4 3h6v1h-6zM11 3h2v1h-2zM1 4h2v1h-2zM4 4h6v1h-6zM11 4h2v1h-2zM1 5h2v1h-2zM4 5h6v1h-6zM11 5h2v1h-2zM1 6h2v1h-2zM4 6h6v1h-6zM11 6h2v1h-2zM1 7h3v1h-3zM5 7h4v1h-4zM10 7h3v1h-3zM1 8h3v1h-3zM5 8h4v1h-4zM10 8h3v1h-3zM1 9h4v1h-4zM6 9h2v1h-2zM9 9h4v1h-4zM1 10h5v1h-5zM8 10h5v1h-5zM1 11h12v1h-12zM1 12h12v1h-12z"/></symbol>
+<symbol id="b-ventaja" viewBox="0 0 14 14"><path fill="#1a100c" d="M0 0h14v1h-14zM0 1h1v1h-1zM13 1h1v1h-1zM0 2h1v1h-1zM6 2h2v1h-2zM13 2h1v1h-1zM0 3h1v1h-1zM6 3h2v1h-2zM13 3h1v1h-1zM0 4h1v1h-1zM6 4h2v1h-2zM13 4h1v1h-1zM0 5h1v1h-1zM3 5h8v1h-8zM13 5h1v1h-1zM0 6h1v1h-1zM3 6h8v1h-8zM13 6h1v1h-1zM0 7h1v1h-1zM6 7h2v1h-2zM13 7h1v1h-1zM0 8h1v1h-1zM6 8h2v1h-2zM13 8h1v1h-1zM0 9h1v1h-1zM6 9h2v1h-2zM13 9h1v1h-1zM0 10h1v1h-1zM13 10h1v1h-1zM0 11h1v1h-1zM13 11h1v1h-1zM0 12h1v1h-1zM13 12h1v1h-1zM0 13h14v1h-14z"/><path fill="#f6c83a" d="M1 1h12v1h-12zM1 2h5v1h-5zM8 2h5v1h-5zM1 3h5v1h-5zM8 3h5v1h-5zM1 4h5v1h-5zM8 4h5v1h-5zM1 5h2v1h-2zM11 5h2v1h-2zM1 6h2v1h-2zM11 6h2v1h-2zM1 7h5v1h-5zM8 7h5v1h-5zM1 8h5v1h-5zM8 8h5v1h-5zM1 9h5v1h-5zM8 9h5v1h-5zM1 10h12v1h-12zM1 11h12v1h-12zM1 12h12v1h-12z"/></symbol>
+<symbol id="px-point-down" viewBox="0 0 16 17"><path fill="#1a100c" d="M4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM8 0h1v1h-1zM9 0h1v1h-1zM10 0h1v1h-1zM11 0h1v1h-1zM4 1h1v1h-1zM11 1h1v1h-1zM4 2h1v1h-1zM11 2h1v1h-1zM4 3h1v1h-1zM11 3h1v1h-1zM4 4h1v1h-1zM11 4h1v1h-1zM4 5h1v1h-1zM11 5h1v1h-1zM4 6h1v1h-1zM11 6h1v1h-1zM4 7h1v1h-1zM11 7h1v1h-1zM0 8h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM11 8h1v1h-1zM12 8h1v1h-1zM13 8h1v1h-1zM14 8h1v1h-1zM15 8h1v1h-1zM1 9h1v1h-1zM14 9h1v1h-1zM2 10h1v1h-1zM13 10h1v1h-1zM3 11h1v1h-1zM12 11h1v1h-1zM4 12h1v1h-1zM11 12h1v1h-1zM5 13h1v1h-1zM10 13h1v1h-1zM6 14h1v1h-1zM9 14h1v1h-1zM7 15h1v1h-1zM8 15h1v1h-1zM7 16h1v1h-1zM8 16h1v1h-1z"/><path fill="#fff1a8" d="M5 1h1v1h-1zM5 2h1v1h-1zM5 3h1v1h-1zM5 4h1v1h-1zM5 5h1v1h-1zM5 6h1v1h-1zM5 7h1v1h-1zM5 8h1v1h-1zM2 9h1v1h-1zM3 10h1v1h-1zM4 11h1v1h-1zM5 12h1v1h-1zM6 13h1v1h-1zM7 14h1v1h-1z"/><path fill="#f6c83a" d="M6 1h1v1h-1zM7 1h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM9 2h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM11 9h1v1h-1zM12 9h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM11 10h1v1h-1zM5 11h1v1h-1zM6 11h1v1h-1zM7 11h1v1h-1zM8 11h1v1h-1zM9 11h1v1h-1zM10 11h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM8 12h1v1h-1zM9 12h1v1h-1zM7 13h1v1h-1zM8 13h1v1h-1z"/><path fill="#d8901c" d="M10 1h1v1h-1zM10 2h1v1h-1zM10 3h1v1h-1zM10 4h1v1h-1zM10 5h1v1h-1zM10 6h1v1h-1zM10 7h1v1h-1zM10 8h1v1h-1zM13 9h1v1h-1zM12 10h1v1h-1zM11 11h1v1h-1zM10 12h1v1h-1zM9 13h1v1h-1zM8 14h1v1h-1z"/></symbol>
+<symbol id="px-point-up" viewBox="0 0 16 17"><path fill="#1a100c" d="M7 0h1v1h-1zM8 0h1v1h-1zM7 1h1v1h-1zM8 1h1v1h-1zM6 2h1v1h-1zM9 2h1v1h-1zM5 3h1v1h-1zM10 3h1v1h-1zM4 4h1v1h-1zM11 4h1v1h-1zM3 5h1v1h-1zM12 5h1v1h-1zM2 6h1v1h-1zM13 6h1v1h-1zM1 7h1v1h-1zM14 7h1v1h-1zM0 8h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM11 8h1v1h-1zM12 8h1v1h-1zM13 8h1v1h-1zM14 8h1v1h-1zM15 8h1v1h-1zM4 9h1v1h-1zM11 9h1v1h-1zM4 10h1v1h-1zM11 10h1v1h-1zM4 11h1v1h-1zM11 11h1v1h-1zM4 12h1v1h-1zM11 12h1v1h-1zM4 13h1v1h-1zM11 13h1v1h-1zM4 14h1v1h-1zM11 14h1v1h-1zM4 15h1v1h-1zM11 15h1v1h-1zM4 16h1v1h-1zM5 16h1v1h-1zM6 16h1v1h-1zM7 16h1v1h-1zM8 16h1v1h-1zM9 16h1v1h-1zM10 16h1v1h-1zM11 16h1v1h-1z"/><path fill="#fff1a8" d="M7 2h1v1h-1zM6 3h1v1h-1zM5 4h1v1h-1zM4 5h1v1h-1zM3 6h1v1h-1zM2 7h1v1h-1zM5 8h1v1h-1zM5 9h1v1h-1zM5 10h1v1h-1zM5 11h1v1h-1zM5 12h1v1h-1zM5 13h1v1h-1zM5 14h1v1h-1zM5 15h1v1h-1z"/><path fill="#d8901c" d="M8 2h1v1h-1zM9 3h1v1h-1zM10 4h1v1h-1zM11 5h1v1h-1zM12 6h1v1h-1zM13 7h1v1h-1zM10 8h1v1h-1zM10 9h1v1h-1zM10 10h1v1h-1zM10 11h1v1h-1zM10 12h1v1h-1zM10 13h1v1h-1zM10 14h1v1h-1zM10 15h1v1h-1z"/><path fill="#f6c83a" d="M7 3h1v1h-1zM8 3h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM10 5h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM11 6h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM11 7h1v1h-1zM12 7h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM6 9h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM6 11h1v1h-1zM7 11h1v1h-1zM8 11h1v1h-1zM9 11h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM8 12h1v1h-1zM9 12h1v1h-1zM6 13h1v1h-1zM7 13h1v1h-1zM8 13h1v1h-1zM9 13h1v1h-1zM6 14h1v1h-1zM7 14h1v1h-1zM8 14h1v1h-1zM9 14h1v1h-1zM6 15h1v1h-1zM7 15h1v1h-1zM8 15h1v1h-1zM9 15h1v1h-1z"/></symbol>
+<symbol id="i-back" viewBox="0 0 16 16"><path fill="currentColor" d="M6 4h2v1h-2zM5 5h2v1h-2zM4 6h2v1h-2zM3 7h11v2h-11zM4 9h2v1h-2zM5 10h2v1h-2zM6 11h2v1h-2z"/></symbol>
+<symbol id="i-both" viewBox="0 0 16 16"><path fill="currentColor" d="M4 4h2v1h-2zM3 5h2v1h-2zM2 6h2v1h-2zM1 7h14v2h-14zM2 9h2v1h-2zM3 10h2v1h-2zM4 11h2v1h-2zM10 4h2v1h-2zM11 5h2v1h-2zM12 6h2v1h-2zM12 9h2v1h-2zM11 10h2v1h-2zM10 11h2v1h-2z"/></symbol>
+<symbol id="i-right" viewBox="0 0 16 16"><path fill="currentColor" d="M8 4h2v1h-2zM9 5h2v1h-2zM10 6h2v1h-2zM2 7h11v2h-11zM10 9h2v1h-2zM9 10h2v1h-2zM8 11h2v1h-2z"/></symbol>
+<symbol id="px-diamond" viewBox="0 0 9 9"><path fill="currentColor" d="M4 0h1v1h-1zM3 1h3v1h-3zM2 2h5v1h-5zM1 3h7v1h-7zM0 4h9v1h-9zM1 5h7v1h-7zM2 6h5v1h-5zM3 7h3v1h-3zM4 8h1v1h-1z"/></symbol>
+</svg>
+
+<div class="bar">
+  <button class="btn btn--secondary" type="button"><svg class="px-icon" aria-hidden="true" viewBox="0 0 16 16"><use href="#i-back"/></svg>Volver</button>
+  <p class="bar__title">Reglas</p>
+</div>
+
+<div class="page room">
+<main class="wrap">
+  <header class="head">
+      <div class="backbar" aria-hidden="true">
+      <img src="assets/scenery/bottles/birra-mufa.svg" alt="">
+      <img src="assets/scenery/bottles/cerveza-chamuyo.svg" alt="">
+      <img src="assets/scenery/bottles/damajuana-vino-de-la-casa.svg" alt="" style="--bw:34">
+      <img src="assets/scenery/bottles/fernet-bronca.svg" alt="">
+      <span class="backbar__lamp"><img class="px-img" src="assets/scenery/lamp.svg" alt="" style="--bw:44"></span>
+      <img src="assets/scenery/bottles/malbec-don-fulano.svg" alt="">
+      <img src="assets/scenery/bottles/sifon-chispa.svg" alt="" style="--bw:28">
+      <img src="assets/scenery/bottles/vermut-palermo.svg" alt="">
+      <img src="assets/scenery/bottles/jarra-pinguino.svg" alt="" style="--bw:28">
+    </div>
+    <h1 class="sign"><span>Las</span> <span>reglas</span></h1>
+    <hr class="filete">
+    <p class="plaque panel panel--chalk">Todo lo que hay que saber de la mesa</p>
+  </header>
+
+  <div class="layout">
+    <div class="rail">
+    <nav class="index panel panel--chalk" aria-labelledby="idx-h">
+      <h2 class="panel__title" id="idx-h">Ir a</h2>
+      <ol>
+        <li><a href="#objetivo"><b>1</b>Objetivo</a></li>
+        <li><a href="#preparacion"><b>2</b>Preparación</a></li>
+        <li><a href="#como-se-juega"><b>3</b>Cómo se juega</a></li>
+        <li><a href="#comodin"><b>4</b>Comodín</a></li>
+        <li><a href="#chin"><b>5</b>¡Chin!</a></li>
+        <li><a href="#power-ups"><b>6</b>Power ups</a></li>
+      </ol>
+    </nav>
+    <aside class="recap panel panel--chalk" aria-labelledby="recap-h">
+      <h2 class="panel__title" id="recap-h">Para acordarte</h2>
+      <ul>
+        <li>Un número más o menos.</li>
+        <li>El 12 y el 1 se tocan.</li>
+        <li>Mismo número arriba: ¡Chin!</li>
+        <li>El Comodín salta un valor.</li>
+      </ul>
+    </aside>
+    </div>
+
+    <article class="sheet" aria-labelledby="sheet-h">
+      <header class="sheet__head">
+        <p class="sheet__title" id="sheet-h">CHIN CHIN</p>
+        <p class="sheet__sub">La carta de reglas</p>
+      </header>
+      <div class="sheet__body">
+
+        <section class="rule" id="objetivo" aria-labelledby="h-objetivo">
+          <h2 class="rule__h" id="h-objetivo"><span class="num" aria-hidden="true">1</span>Objetivo</h2>
+          <p>Quedarte <span class="k">sin cartas</span> antes que tu rival.</p>
+        </section>
+
+        <section class="rule" id="preparacion" aria-labelledby="h-preparacion">
+          <h2 class="rule__h" id="h-preparacion"><span class="num" aria-hidden="true">2</span>Preparación</h2>
+          <ul>
+            <li>Dos jugadores, sin turnos: gana el más rápido.</li>
+            <li>Se reparten 50 cartas: la baraja española del 1 al 12 más 2 comodines, la mitad para cada uno.</li>
+            <li>Cada jugador tiene 4 cartas a la vista y un mazo propio boca abajo.</li>
+            <li>Para una partida más larga se puede jugar con 2 o 3 barajas: 100 o 150 cartas.</li>
+          </ul>
+        </section>
+
+        <section class="rule" id="como-se-juega" aria-labelledby="h-como">
+          <h2 class="rule__h" id="h-como"><span class="num" aria-hidden="true">3</span>Cómo se juega</h2>
+
+          <h3 class="rule__sub">La Jugada</h3>
+          <ul>
+            <li>Se tira sobre cualquiera de los 2 montones del centro.</li>
+            <li>Solo va una carta de <span class="k">valor inmediato mayor o menor</span>: sobre un 7 va un 6 o un 8.</li>
+          </ul>
+          <figure class="ex">
+            <div class="ex__row">
+              <div class="ex__item"><span class="stand"><img src="assets/cards/espada-10.svg" alt="Diez de espada"></span><p class="lbl">Montón</p></div>
+              <div class="ex__item"><span class="stand"><img src="assets/cards/oro-11.svg" alt="Once de oro"></span><span class="tag tag--green"><svg class="px-icon" aria-hidden="true" viewBox="0 0 16 16"><use href="#i-ok"/></svg>Va</span></div>
+              <div class="ex__item"><span class="stand"><img src="assets/cards/basto-3.svg" alt="Tres de basto"></span><span class="tag tag--red"><svg class="px-icon" aria-hidden="true" viewBox="0 0 16 16"><use href="#i-error"/></svg>No va</span></div>
+            </div>
+            <figcaption>Sobre el 10 van el 9 y el 11. El 3 no entra.</figcaption>
+          </figure>
+
+          <h3 class="rule__sub">Regla circular</h3>
+          <ul>
+            <li>Regla circular: el 1 se conecta con el 12.</li>
+          </ul>
+          <figure class="ex">
+            <div class="ex__row">
+              <div class="ex__pair">
+                <span class="stand"><img src="assets/cards/copa-12.svg" alt="Doce de copa"></span>
+                <svg class="px-icon link" aria-hidden="true" viewBox="0 0 16 16"><use href="#i-both"/></svg>
+                <span class="stand"><img src="assets/cards/espada-1.svg" alt="Uno de espada"></span>
+              </div>
+            </div>
+            <figcaption>Sobre el 12 va el 1, y sobre el 1 va el 12.</figcaption>
+          </figure>
+
+          <h3 class="rule__sub">Reposición</h3>
+          <ul>
+            <li>Al tirar una carta, la reponés desde tu mazo (sola o tocando el mazo, según el modo).</li>
+          </ul>
+
+          <h3 class="rule__sub">Apilar</h3>
+          <ul>
+            <li>Si tenés dos cartas del mismo valor en la mano podés apilarlas: arrastrá una sobre la otra (o elegí una y después la otra) y el lugar libre se repone con otra carta del mazo. Los comodines no se apilan.</li>
+          </ul>
+          <figure class="ex">
+            <div class="ex__row">
+              <div class="ex__pair">
+                <span class="stand"><img src="assets/cards/copa-12.svg" alt="Doce de copa"></span>
+                <span class="stand"><img src="assets/cards/basto-12.svg" alt="Doce de basto"></span>
+                <svg class="px-icon link" aria-hidden="true" viewBox="0 0 16 16"><use href="#i-right"/></svg>
+                <span class="stand pile"><img class="under" src="assets/cards/copa-12.svg" alt=""><img class="top" src="assets/cards/basto-12.svg" alt="Los dos doces apilados"></span>
+              </div>
+            </div>
+            <figcaption>Dos doces se juntan en una sola posición y queda un hueco.</figcaption>
+          </figure>
+
+          <h3 class="rule__sub">Bloqueo</h3>
+          <ul>
+            <li>Si nadie puede jugar hay bloqueo: tras una cuenta de 3, ambos voltean una carta nueva al centro.</li>
+          </ul>
+          <figure class="ex">
+            <div class="ex__row">
+              <div class="ex__item"><span class="stand"><img src="assets/cards/copa-5.svg" alt="Cinco de copa"></span><p class="lbl">Montón 1</p></div>
+              <div class="ex__item"><span class="stand"><img src="assets/cards/oro-7.svg" alt="Siete de oro"></span><p class="lbl">Montón 2</p></div>
+            </div>
+            <div class="ex__row">
+              <div class="ex__item"><span class="stand"><img src="assets/cards/back.svg" alt="Mazo del Rival"></span><p class="lbl">Mazo del Rival</p></div>
+              <div class="ex__item"><span class="stand"><img src="assets/cards/back.svg" alt="Tu Mazo"></span><p class="lbl">Tu Mazo</p></div>
+            </div>
+            <figcaption>Nadie tiene un 4, un 6 ni un 8: cuenta de 3 y los dos voltean una carta del Mazo.</figcaption>
+          </figure>
+        </section>
+
+        <section class="rule" id="comodin" aria-labelledby="h-comodin">
+          <h2 class="rule__h" id="h-comodin"><span class="num" aria-hidden="true">4</span>Comodín</h2>
+          <ul>
+            <li>Va sobre cualquier carta numerada y salta un valor: sobre un 8, después pide un 6 o un 10.</li>
+            <li>No se puede tirar sobre otro comodín.</li>
+            <li>Un montón con un comodín arriba nunca cuenta para cantar Chin.</li>
+          </ul>
+          <figure class="ex">
+            <div class="ex__row">
+              <div class="ex__pair">
+                <span class="stand pile joker-pile"><img class="under" src="assets/cards/oro-7.svg" alt=""><span class="stand joker top" role="img" aria-label="Comodín"><svg class="joker__d" aria-hidden="true" viewBox="0 0 9 9"><use href="#px-diamond"/></svg><span class="joker__n">Comodín</span></span></span>
+                <svg class="px-icon link" aria-hidden="true" viewBox="0 0 16 16"><use href="#i-right"/></svg>
+                <div class="ex__item"><span class="stand"><img src="assets/cards/copa-5.svg" alt="Cinco de copa"></span><span class="tag tag--green"><svg class="px-icon" aria-hidden="true" viewBox="0 0 16 16"><use href="#i-ok"/></svg>Va</span></div>
+              </div>
+            </div>
+            <figcaption>Comodín sobre el 7: después va el 5 o el 9.</figcaption>
+          </figure>
+        </section>
+
+        <section class="rule" id="chin" aria-labelledby="h-chin">
+          <h2 class="rule__h" id="h-chin"><span class="num" aria-hidden="true">5</span>¡Chin!</h2>
+          <h3 class="rule__sub">Chin</h3>
+          <ul>
+            <li>Cuando los dos montones muestran el mismo valor, cantá ¡Chin! El primero en cantar gana y el rival se lleva los dos montones a su mazo.</li>
+            <li>Solo vale si entre los dos montones hay al menos 4 cartas: con las dos cartas recién volteadas todavía no se canta.</li>
+          </ul>
+          <figure class="ex">
+            <div class="ex__row">
+              <div class="ex__pair">
+                <span class="stand pile"><img class="under" src="assets/cards/copa-5.svg" alt=""><img class="top" src="assets/cards/copa-12.svg" alt="Montón 1: doce de copa sobre cinco de copa"></span>
+                <span class="stand pile"><img class="under" src="assets/cards/oro-7.svg" alt=""><img class="top" src="assets/cards/basto-12.svg" alt="Montón 2: doce de basto sobre siete de oro"></span>
+              </div>
+            </div>
+            <div class="ex__row"><span class="tag tag--green"><svg class="px-icon" aria-hidden="true" viewBox="0 0 16 16"><use href="#i-ok"/></svg>Chin bien cantado</span></div>
+            <figcaption>Un 12 y un 12 arriba, y 4 cartas entre los dos montones.</figcaption>
+          </figure>
+
+          <h3 class="rule__sub">Chin mal cantado</h3>
+          <ul>
+            <li>Si cantás cuando no coinciden o todavía no vale, es Chin mal cantado y los montones te los llevás vos.</li>
+          </ul>
+          <figure class="ex">
+            <div class="ex__row">
+              <div class="ex__item">
+                <div class="ex__pair">
+                  <span class="stand"><img src="assets/cards/oro-11.svg" alt="Once de oro"></span>
+                  <span class="stand"><img src="assets/cards/basto-12.svg" alt="Doce de basto"></span>
+                </div>
+                <span class="tag tag--red"><svg class="px-icon" aria-hidden="true" viewBox="0 0 16 16"><use href="#i-error"/></svg>Mal cantado</span>
+                <p class="lbl">No coinciden: 11 y 12.</p>
+              </div>
+              <div class="ex__item">
+                <div class="ex__pair">
+                  <span class="stand"><img src="assets/cards/copa-12.svg" alt="Doce de copa"></span>
+                  <span class="stand"><img src="assets/cards/basto-12.svg" alt="Doce de basto"></span>
+                </div>
+                <span class="tag tag--red"><svg class="px-icon" aria-hidden="true" viewBox="0 0 16 16"><use href="#i-error"/></svg>Mal cantado</span>
+                <p class="lbl">Coinciden, pero son solo 2 cartas.</p>
+              </div>
+            </div>
+            <figcaption>En los dos casos, te llevás los dos montones.</figcaption>
+          </figure>
+        </section>
+
+        <section class="rule" id="power-ups" aria-labelledby="h-power">
+          <h2 class="rule__h" id="h-power"><span class="num" aria-hidden="true">6</span>Power ups</h2>
+          <ul>
+            <li>Si están activados, cada jugador recibe 3 al azar por partida y cada uno se gasta al usarlo.</li>
+            <li>Cantar bien un Chin te devuelve, al azar, uno de los que ya gastaste.</li>
+            <li>Los que engañan, como el Espejismo, no se anuncian cuando los usa el rival: hay que pescarlos mirando la mesa.</li>
+          </ul>
+          <h3 class="rule__sub">Tipos de power up</h3>
+          <ul class="legend" aria-label="Tipos de power up">
+            <li><svg aria-hidden="true" viewBox="0 0 14 14"><use href="#b-ataque"/></svg>Ataque: perjudica al rival.</li>
+            <li><svg aria-hidden="true" viewBox="0 0 14 14"><use href="#b-defensa"/></svg>Defensa: te protege.</li>
+            <li><svg aria-hidden="true" viewBox="0 0 14 14"><use href="#b-ventaja"/></svg>Ventaja: te ayuda a vos.</li>
+          </ul>
+        </section>
+
+        <div class="end">
+          <hr class="filete">
+          <button class="btn btn--primary btn--block" type="button"><svg class="px-icon" aria-hidden="true" viewBox="0 0 16 16" style="margin-right:var(--s-8)"><use href="#i-back"/></svg>Volver</button>
+        </div>
+      </div>
+    </article>
+  </div>
+</main>
+</div>
+</body>
+</html>

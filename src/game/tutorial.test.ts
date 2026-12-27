@@ -73,3 +73,18 @@ describe('tutorial', () => {
   });
 
 });
+
+describe('cues of the prepared tables', () => {
+  it('point at the same places as before the Tutor was redrawn', () => {
+    const cues = Object.fromEntries(LESSONS.map((l) => [l.id, cueFor(l.steps[0], tableFrom(l.setup, l.options))]));
+    expect(cues).toEqual({
+      jugada: { kind: 'drag', from: 0, to: { pile: 0 } },
+      circular: { kind: 'drag', from: 0, to: { pile: 0 } },
+      comodin: { kind: 'drag', from: 0, to: { pile: 0 } },
+      apilar: { kind: 'drag', from: 0, to: { slot: 1 } },
+      reposicion: { kind: 'tap', on: 'deck' },
+      chin: { kind: 'tap', on: 'chin' },
+      power: { kind: 'tap', on: 'power' },
+    });
+  });
+});
