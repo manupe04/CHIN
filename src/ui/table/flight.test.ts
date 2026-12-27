@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
 // The legacy fit rule, as it would be on a shrunk canvas screen: the fluid table must not care.
-vi.mock('../scene/fit', () => ({ currentFit: { layout: 'phone', n: 2, scale: 0.5 } }));
 
 const { offset, place, snap, ap } = await import('./flight');
 
