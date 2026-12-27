@@ -1,12 +1,7 @@
 import type { Card } from '../../engine/types';
-import { INDEX_DIGITS } from './digits';
-import { SUITS } from './suits';
-import { FIGURES } from './figures';
-import { JESTER } from './comodin';
-import { MEDALLION, ORNAMENT } from './back';
+import { CARDS, GRIDS } from './deck';
 import { CARD_H, CARD_W, INDEX } from './fields';
-import type { BackColour, PipSuit } from './palette';
-import type { FigureRank, Grid, PipValue, Turn } from './types';
+import type { BackColour } from './palette';
 
 export { CARD_H, CARD_W };
 
@@ -16,12 +11,13 @@ export const GAME_BACK: BackColour = 'rojo';
 export interface Placement {
   id: string;
   role: 'index' | 'pip' | 'ace' | 'figure' | 'joker' | 'count' | 'ornament';
-  /** La caja que ocupa en la carta, ya girado. */
+  /** La caja que ocupa en la carta. */
   x: number;
   y: number;
   w: number;
   h: number;
-  turn?: Turn;
+  /** El número de abajo a la derecha va dado vuelta. */
+  turn?: 180;
 }
 
 export interface CardLayout {
@@ -36,27 +32,25 @@ export interface LayoutOptions {
   backColour?: BackColour;
 }
 
-const size = (g: Grid, turn: Turn = 0) => (turn === 90 || turn === 270 ? { w: g.length, h: g[0].length } : { w: g[0].length, h: g.length });
-const digitsOf = (n: number) => String(n).split('').map(Number);
+const size = (id: string) => ({ w: GRIDS[id][0].length, h: GRIDS[id].length });
+const digitsOf = (n: number) => String(n).split('').map((d) => `px-di-${d}`);
 
 /** El `transform` de SVG que lleva un dibujo a su caja, con el giro que le toca. */
 export function placementTransform(p: Placement): string {
-  if (p.turn === 90) return `translate(${p.x + p.w} ${p.y}) rotate(90)`;
   if (p.turn === 180) return `translate(${p.x + p.w} ${p.y + p.h}) rotate(180)`;
-  if (p.turn === 270) return `translate(${p.x} ${p.y + p.h}) rotate(270)`;
   return `translate(${p.x} ${p.y})`;
 }
 
 /** Una fila de dígitos a partir de `x`. */
 function digitRow(n: number, role: Placement['role'], x: number, y: number): Placement[] {
-  return digitsOf(n).map((d) => {
-    const p = { id: `px-di-${d}`, role, x, y, ...size(INDEX_DIGITS[d]) };
+  return digitsOf(n).map((id) => {
+    const p = { id, role, x, y, ...size(id) };
     x += p.w + INDEX.gap;
     return p;
   });
 }
 
-const rowWidth = (n: number) => digitsOf(n).reduce((sum, d) => sum + INDEX_DIGITS[d][0].length, 0) + INDEX.gap * (digitsOf(n).length - 1);
+const rowWidth = (n: number) => digitsOf(n).reduce((sum, id) => sum + size(id).w + INDEX.gap, -INDEX.gap);
 
 /** El número de arriba a la izquierda y su copia girada abajo a la derecha. */
 function corners(n: number): Placement[] {
@@ -65,37 +59,22 @@ function corners(n: number): Placement[] {
   return [...top, ...turned];
 }
 
-/** Un dibujo centrado en la carta. */
-const centred = (id: string, role: Placement['role'], g: Grid): Placement => {
-  const s = size(g);
-  return { id, role, x: Math.round((CARD_W - s.w) / 2), y: Math.round((CARD_H - s.h) / 2), ...s };
-};
+/** Los dibujos de una carta, donde los dejó Pixelorama. */
+const drawings = (key: string, role: Placement['role']): Placement[] => CARDS[key].map((p) => ({ ...p, role, ...size(p.id) }));
 
 /** Dónde va cada dibujo de una carta. Lo usan la carta del juego, la galería y las pruebas. */
 export function cardLayout(card: Card | null, opts: LayoutOptions = {}): CardLayout {
   if (!card || opts.back) {
-    const base = `px-back-${opts.backColour ?? GAME_BACK}`;
-    if (opts.count === null || opts.count === undefined) {
-      const o = size(ORNAMENT);
-      return { base, parts: [{ id: 'px-ornament', role: 'ornament', x: Math.round(MEDALLION.cx - o.w / 2), y: Math.round(MEDALLION.cy - o.h / 2), ...o }] };
-    }
-    const x = Math.round(MEDALLION.cx - rowWidth(opts.count) / 2);
-    return { base, parts: digitRow(opts.count, 'count', x, Math.round(MEDALLION.cy - INDEX.h / 2)) };
+    const colour = opts.backColour ?? GAME_BACK;
+    const base = `px-back-${colour}`;
+    if (opts.count === null || opts.count === undefined) return { base, parts: drawings(`back-${colour}`, 'ornament') };
+    const x = Math.round((CARD_W - rowWidth(opts.count)) / 2);
+    return { base, parts: digitRow(opts.count, 'count', x, Math.round((CARD_H - INDEX.h) / 2)) };
   }
 
   const base = `px-frame-${card.s}`;
   // El comodín va solo: sin número ni nada en las esquinas.
-  if (card.v === 0 || card.s === 'comodin') return { base, parts: [centred('px-comodin', 'joker', JESTER)] };
-
-  const suit = card.s as PipSuit;
-  const art = SUITS[suit];
-  if (card.v === 1) return { base, parts: [centred(`px-${suit}-ace`, 'ace', art.ace), ...corners(1)] };
-  if (card.v >= 10) {
-    const rank = card.v as FigureRank;
-    return { base, parts: [centred(`px-fig-${rank}-${suit}`, 'figure', FIGURES[rank][suit]), ...corners(rank)] };
-  }
-  const pips = art.arrangements[card.v as PipValue].map(
-    (p): Placement => ({ id: `px-${suit}-pip-${p.pip}`, role: 'pip', x: p.x, y: p.y, ...size(art.pips[p.pip], p.turn), turn: p.turn }),
-  );
-  return { base, parts: [...pips, ...corners(card.v)] };
+  if (card.v === 0 || card.s === 'comodin') return { base, parts: drawings('comodin', 'joker') };
+  const role = card.v === 1 ? 'ace' : card.v >= 10 ? 'figure' : 'pip';
+  return { base, parts: [...drawings(`${card.s}-${card.v}`, role), ...corners(card.v)] };
 }

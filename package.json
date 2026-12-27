@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "check": "svelte-check --tsconfig ./tsconfig.json",
-    "cartas": "node design/cartas-pixel/generar.mjs"
+    "cartas": "node design/cartas-pixel/generar.mjs",
+    "cartas:importar": "node design/cartas-pixel/importar.mjs && node design/cartas-pixel/generar.mjs"
   },
   "devDependencies": {
     "@fontsource-variable/josefin-sans": "^5.3.1",
