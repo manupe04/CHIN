@@ -1,0 +1,139 @@
+# CHIN CHIN: design reference
+
+How the interface in `src/` is built. The HTML pages in this folder, `tokens.css` and `README.md` are the first
+mockups, drawn on a fixed canvas. Where they differ from this file or from `src/`, `src/` wins.
+
+## Identity
+
+- Name: CHIN CHIN. World: a Buenos Aires bodegón at night: wine walls, a tin counter over petrol and
+  bone tiles, brass frames, a checkered tablecloth, warm lamp, chalkboards, painted signs. Brown wood belongs to the match
+  table only, so that nothing outside a Partida looks like it.
+- Tagline: "¿Cerramos números, varón?".
+- One theme, pixel art. Vocabulary comes from `GLOSSARY.md`.
+
+## Fluid layout
+
+See `docs/adr/0005-layout-fluido-en-vez-de-lienzo-fijo-escalado.md`. No canvas and no scaling of the page: layout uses
+the whole width, phone first, and on desktop the content grows to a maximum width and is centred.
+
+- The phone layout is the default, from 360 x 640.
+- `(min-width: 768px)`: wide layout.
+- `(orientation: landscape) and (max-height: 560px)`: short landscape, two columns.
+- `(min-width: 900px) and (min-height: 880px)`: big screen, art at 2x.
+- Laptops are shorter than that (1920x1080 at 125% leaves about 1536x729): the bar scene raises `--art` to 2 on its own root
+  from 1100x640, the table and the catalogue from 900x640. Always check 1536x729 and 474x642.
+
+Add a breakpoint only when the content needs it. Check every screen on a small phone, a large phone and a desktop, in
+Spanish and English.
+
+## Screen parts
+
+**Shell** (`src/ui/scene/Shell.svelte`) is the root of every screen. It fills the viewport and respects the safe areas.
+The page never scrolls; the shell body does, and the `foot` snippet stays put.
+
+- `label`: accessible name of the screen.
+- `background`: `plain` (default: flat plaster, sparse dots, dimmed edges) or `bar`.
+- `width`: `narrow` (30rem) or `wide` (64rem), for `plain` screens.
+- `onback`: draws the back button.
+
+**BackButton** (`src/ui/atoms/BackButton.svelte`): always top-left, always "Volver" / "Back". Screens do not draw
+their own. Home and the first-run welcome have none. On a `bar` screen it lies on the wall, which reaches the top edge.
+
+**BarScene** (`src/ui/scene/BarScene.svelte`): the bodegón seen from the customers' side: wall, Mozo, counter and red
+stools. It has two arrangements at one scale: three columns (Home) and two halves (`split`: Options and the tutorial).
+The Mozo has one size and height on all of them. It never scrolls. It appears only on those screens, inside `<Shell background="bar">`. Every other screen uses the
+plain background; the table draws its own surface.
+
+**MenuBoard** (`src/ui/scene/MenuBoard.svelte`): the framed chalkboard with a title and buttons. It is the menu of Home,
+of Options and of the end of the tutorial.
+
+**Garland** (`src/ui/scene/Garland.svelte`): pennants on a cord that sags between two nails.
+
+## Art size
+
+`--art` is the only factor images grow by: 1, or 2 on big screens. Size art as its native size times the factor,
+with `image-rendering: pixelated`:
+
+```css
+width: calc(56px * var(--art));
+height: calc(72px * var(--art));
+```
+
+Never size art with `%`, `vw` or `scale()`. The Mozo uses his own whole factor (2, or 3 on big screens). Cards are
+72 x 100 (`.stand`, `--card-w`, `--card-h`). The table is the exception: it draws each card at a whole multiple and
+lays it in perspective with `matrix3d` (`src/ui/table/layout.ts`).
+
+## Tokens
+
+Colour by role: `--wall-*` wine for walls and panels, `--teal-*` petrol enamel for buttons, `--brass-*` (as `--c-frame`)
+for frames, thumbs and scrollbars, `--slate-*` for boards and rows of a list, `--red-*` for the primary action, `--gold-*`
+for selected and focus, `--wood-*` for the match table, skin and hair.
+
+In `src/styles/tokens.css`. Components read role tokens (`--c-*`), not hex values.
+
+- Type, in rem: `--fs-small`, `--fs-body`, `--fs-lead`, `--fs-h2`, `--fs-h1`, `--fs-display`, `--fs-title`,
+  `--fs-btn-lg`, `--fs-tagline`, each text size with a unitless `--lh-*` except the last two.
+  Display font Jersey 10 (`--font-display`), text font VT323 (`--font-text`).
+- Space: `--s-1` to `--s-64` (CSS px), `--gutter`.
+- Controls: `--h-ctl` 48px, `--h-ctl-lg` 56px. Touch targets are 44px or more.
+- Colour: `--c-text`, `--c-text-muted`, `--c-dim`, `--c-glow`. Power up kinds: `--c-ataque` red, `--c-defensa` blue,
+  `--c-ventaja` gold.
+
+Component classes (`.sign`, `.panel`, `.panel--chalk`, `.seg`, `.input`, `.tag`, `.stand`, `.filete`) are in
+`src/styles/pixel.css` and work inside a shell. Inside a shell `box-sizing` is `content-box`.
+
+## Rules for any screen
+
+- No lines behind text.
+- State is never colour alone: add a word, an icon or a check.
+- Focus is always visible.
+- Motion respects `prefers-reduced-motion`.
+
+## Art: sources and exports
+
+| What | Source | What the game loads |
+| --- | --- | --- |
+| Logo (240 x 84) | `design/pixel/sources/brand/` | `src/assets/pixel/brand/` |
+| Wall pieces | `design/pixel/sources/wall/` | `src/assets/pixel/scenery/wall/` |
+| CHIN button, toast and spilled glass of a wrong Chin | `design/pixel/sources/table/` | `src/assets/pixel/scenery/table/` |
+| Cards, suits, figures, card back | code in `src/ui/pixel/` | the same code |
+| Stool (48 x 60), Mozo of the bar (96 x 136) | `design/pixel/sources/bar/` | `src/assets/pixel/scenery/` |
+| Bottles (58 tall, 20 to 26 wide) | `design/pixel/sources/bottles/` | `src/assets/pixel/scenery/bottles/` |
+| Power ups: icons, frame, effects | `design/pixel/sources/powerups/` | `src/assets/pixel/powerups/`, written by `npm run powerups` |
+| Avatars, power up badges (`marks.svg`), props, lamp | the SVG itself, edited by hand | `src/assets/pixel/` |
+
+Wall pieces, native size: `frame-diez` 56 x 72; `pennant-1` to `pennant-4` and `pennant-argentina`
+32 x 48; `board-frame` 24 x 24, stretched in slices of 8. Not in the game now, only their `.pxo`: `frame-obelisco`, `frame-copa`,
+`frame-fileteado`, `menu-board`, `flag`, `clock`.
+
+Frames and pennants show no recognisable face, real crest or name.
+
+## Pixelorama workflow
+
+For new or retouched art. Art that is not being touched stays as it is.
+
+1. Draw at native size, with the colours of `tokens.css` section 3, on a transparent background.
+2. Save the `.pxo` under `design/pixel/sources/<group>/`.
+3. Export a PNG at 1x to the matching folder in `src/assets/pixel/`.
+4. If the size changed, update it where the piece is placed (`PIECE` in `BarScene.svelte` for the wall).
+
+### Power ups
+
+Open a file of `design/pixel/sources/powerups/` in Pixelorama, change it, save it and run `npm run powerups`. Drawings,
+number of frames and times reach the game with no code change; `npm run dev` shows them after a reload. The command
+names what it refuses (canvas, missing tag, half transparent pixels, blend modes) and warns about colours outside
+`tokens.css` and effects that run long.
+
+| File | Canvas | Tags |
+| --- | --- | --- |
+| `<id>.pxo` | 32 x 32 | `ready` still; `pick` when chosen or used, 250 to 400 ms; `spent` still; `back` when it returns, 400 to 700 ms, ending on `ready` |
+| `<id>-fx.pxo` | 64 x 64 over a card, 160 x 64 over the whole Mano (96 x 64 also works) | `use`, 450 to 700 ms, centred on what it hits. `escudo-fx` also has `block`; `estocada-fx` also has `hit`, the frame inside `use` where the sword lands and the cards jump |
+| `frame.pxo` | 44 x 44, icon at (6, 6) | `ataque`, `defensa`, `ventaja`, `spent`. Cut as a nine-slice of 6 px edges that repeat every 8 px |
+
+An effect has 900 ms at most: 200 for the icon to cross the table and 700 of drawing. The game draws all of it at
+whole multiples and shows only `ready` and `spent` under "reduce motion".
+
+## Open for the owner
+
+- The bottles follow the shape and colours of real drinks, but their labels only say what the drink is (FERNET, ROSSO,
+  BITTER, SODA), with no brand name or logo. Legal review is the owner's call.

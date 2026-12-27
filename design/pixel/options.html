@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CHIN CHIN: opciones</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+
+  :root {
+    /* Avatar-only colours not in the palette (also listed in the design notes). */
+    --skin-fair: #f0c8a4; --skin-fair-hi: #fbe3cc; --skin-fair-lo: #c8906c; --skin-ebony: #5a301a; --skin-ebony-lo: #3a1d0e; --hair-ginger: #c4551f;
+  }
+  .sk0 { --skin: #f0c8a4; --skin-hi: #fbe3cc; --skin-lo: #c8906c; }
+  .sk1 { --skin: var(--wood-300); --skin-hi: #f0c8a4; --skin-lo: var(--wood-500); }
+  .sk2 { --skin: var(--wood-500); --skin-hi: var(--wood-300); --skin-lo: var(--wood-700); }
+  .sk3 { --skin: var(--wood-600); --skin-hi: var(--wood-500); --skin-lo: var(--wood-800); }
+  .sk4 { --skin: var(--wood-700); --skin-hi: var(--wood-600); --skin-lo: var(--wood-900); }
+  .sk5 { --skin: #5a301a; --skin-hi: var(--wood-600); --skin-lo: #3a1d0e; }
+  .hc0 { --hair: var(--ink); --hair-hi: var(--wood-800); --hair-lo: var(--ink-0); }
+  .hc1 { --hair: var(--wood-700); --hair-hi: var(--wood-500); --hair-lo: var(--wood-900); }
+  .hc2 { --hair: #c4551f; --hair-hi: var(--gold-600); --hair-lo: var(--gold-700); }
+  .hc3 { --hair: var(--gold-500); --hair-hi: var(--gold-100); --hair-lo: var(--gold-600); }
+  .hc4 { --hair: var(--bone-200); --hair-hi: var(--bone-100); --hair-lo: var(--bone-400); }
+  .hc5 { --hair: var(--red-700); --hair-hi: var(--red-500); --hair-lo: var(--red-900); }
+  .cl0 { --cloth: var(--blue-500); --cloth-hi: var(--blue-300); --cloth-lo: var(--blue-900); }
+  .cl1 { --cloth: var(--bone-200); --cloth-hi: var(--bone-100); --cloth-lo: var(--bone-300); }
+  .cl2 { --cloth: var(--red-700); --cloth-hi: var(--red-500); --cloth-lo: var(--red-900); }
+  .cl3 { --cloth: var(--gold-600); --cloth-hi: var(--gold-500); --cloth-lo: var(--gold-700); }
+  .cl4 { --cloth: var(--green-700); --cloth-hi: var(--green-500); --cloth-lo: var(--green-900); }
+  .cl5 { --cloth: var(--slate-700); --cloth-hi: var(--chalk-dim); --cloth-lo: var(--slate-900); }
+  .bg0 { --bg: var(--wall-600); --bg-2: var(--wall-700); }
+  .bg1 { --bg: var(--red-900); --bg-2: var(--red-700); }
+  .bg2 { --bg: var(--green-900); --bg-2: var(--green-700); }
+  .bg3 { --bg: var(--blue-900); --bg-2: var(--blue-500); }
+  .bg4 { --bg: var(--gold-700); --bg-2: var(--gold-600); }
+  .bg5 { --bg: var(--slate-800); --bg-2: var(--slate-700); }
+  .avatar--hero { --av: 128; }
+  /* ---- shared screen frame (settings, customize): wall strip + shelf strip cut from the room art, then the counter ---- */
+  :root { --sw: 390; --rw: 390; --rh: 392; --wall-h: 160; --bar-y: 252; --bar-h: 72; --sign-y: 94; --room: url("assets/scenery/scene-phone-room.svg"); }
+  @media (min-width: 900px) { :root { --sw: 720; --rw: 720; --rh: 214; --wall-h: 108; --bar-y: 142; --bar-h: 50; --sign-y: 46; --room: url("assets/scenery/scene-wide-room.svg"); } }
+  html { background: var(--ink-0); }
+  .shot { width: min(100%, calc(var(--px) * var(--sw))); margin: 0 auto; background: var(--wall-800); position: relative; }
+  .wall, .shelf { position: relative; background: var(--wall-800) var(--room) 0 0 / calc(var(--px) * var(--rw)) calc(var(--px) * var(--rh)) no-repeat; image-rendering: pixelated; }
+  .wall { height: calc(var(--px) * var(--wall-h)); }
+  .shelf { height: calc(var(--px) * var(--bar-h)); background-position: 0 calc(var(--px) * var(--bar-y) * -1); }
+  .sign { position: absolute; left: 0; right: 0; top: calc(var(--px) * var(--sign-y)); margin: 0; white-space: nowrap; text-align: center; font: 400 var(--fs-display)/var(--lh-display) var(--font-display); color: var(--bone-100);
+    text-shadow:
+      calc(var(--px) * -2) 0 0 var(--ink-0), calc(var(--px) * 2) 0 0 var(--ink-0), 0 calc(var(--px) * -2) 0 var(--ink-0), 0 calc(var(--px) * 2) 0 var(--ink-0),
+      calc(var(--px) * -2) calc(var(--px) * -2) 0 var(--ink-0), calc(var(--px) * 2) calc(var(--px) * -2) 0 var(--ink-0), calc(var(--px) * -2) calc(var(--px) * 2) 0 var(--ink-0),
+      calc(var(--px) * 1) calc(var(--px) * 2) 0 var(--red-700), calc(var(--px) * 2) calc(var(--px) * 3) 0 var(--red-700), calc(var(--px) * 3) calc(var(--px) * 4) 0 var(--red-700), calc(var(--px) * 4) calc(var(--px) * 5) 0 var(--red-700),
+      calc(var(--px) * 3) calc(var(--px) * 6) 0 var(--ink-0), calc(var(--px) * 4) calc(var(--px) * 7) 0 var(--ink-0), calc(var(--px) * 5) calc(var(--px) * 7) 0 var(--ink-0), calc(var(--px) * 6) calc(var(--px) * 6) 0 var(--ink-0), calc(var(--px) * 6) calc(var(--px) * 5) 0 var(--ink-0); }
+  /* counter: the bar top the panels sit on. Darker than the table under the lamp, same plank seams. */
+  .counter { position: relative; background-color: var(--wood-800);
+    background-image: repeating-linear-gradient(0deg, transparent 0 calc(var(--px) * 31), rgba(26, 16, 12, 0.4) 0 calc(var(--px) * 32)), repeating-linear-gradient(0deg, transparent 0 calc(var(--px) * 64), rgba(255, 210, 140, 0.05) 0 calc(var(--px) * 96));
+    box-shadow: inset 0 var(--px) 0 0 var(--ink-0), inset 0 calc(var(--px) * 3) 0 0 var(--wood-500), inset 0 calc(var(--px) * 4) 0 0 var(--wood-300), inset 0 calc(var(--px) * 6) 0 0 var(--wood-600), inset 0 calc(var(--px) * 7) 0 0 var(--ink-0); }
+  .base { height: calc(var(--px) * 20); background: linear-gradient(0deg, var(--ink-0) 0 calc(var(--px) * 6), var(--wood-900) 0 calc(var(--px) * 12), var(--wood-600) 0 calc(var(--px) * 14), var(--wood-500) 0 calc(var(--px) * 16), var(--ink-0) 0 calc(var(--px) * 17), var(--wood-700) 0); }
+  .prop { position: absolute; display: block; image-rendering: pixelated; }
+  .prop::after { content: ""; position: absolute; z-index: -1; left: calc(var(--px) * 2); right: calc(var(--px) * -4); bottom: calc(var(--px) * -3); height: calc(var(--px) * 4); background: rgba(26, 16, 12, 0.6); }
+  .set-label { font: 400 var(--fs-h2)/var(--lh-h2) var(--font-display); color: var(--c-text-strong); margin: 0; }
+  .frame-label { box-sizing: border-box; margin: 0; padding: var(--s-6) var(--s-12); background: var(--ink-0); color: var(--bone-300); font: 400 var(--fs-body)/var(--lh-body) var(--font-text); border-top: calc(var(--px) * 2) solid var(--wood-800); }
+  .frame-label b { color: var(--gold-500); font-weight: 400; }
+  .ico { display: block; shape-rendering: crispEdges; flex: none; width: calc(var(--px) * 16); height: calc(var(--px) * 12); }
+  .ico--sq { height: calc(var(--px) * 16); }
+  .btn { padding-inline: var(--s-16); }
+  .btn--danger { --btn-face: var(--red-900); --btn-face-hover: #7a1726; --btn-hi: var(--red-700); --btn-lo: var(--ink-0); --btn-text: var(--red-100); --ol-c: var(--red-500); }
+  .btn svg { color: currentColor; }
+  .seg--full { display: flex; width: 100%; }
+  .seg--full .seg__opt { padding-inline: var(--s-8); }
+  .scrim { position: absolute; inset: 0; z-index: 8; background-color: rgba(26, 16, 12, 0.62); background-image: conic-gradient(var(--ink-0) 25%, transparent 0 50%, var(--ink-0) 0 75%, transparent 0); background-size: calc(var(--px) * 2) calc(var(--px) * 2); }
+
+
+  /* Options: a big chalkboard menu hung over the back bar. Positions are art pixels in the scene frame (see tokens.css section 16). */
+  .scene__frame { overflow: hidden; }
+  .opt__board { --x: 25; --y: 100; z-index: 3; box-sizing: border-box; width: calc(var(--px) * 340); padding: var(--s-12) var(--s-12) var(--s-8); margin: 0; }
+  .opt__board::before, .opt__board::after { content: ""; position: absolute; top: calc(var(--px) * -14); width: var(--s-3); height: calc(var(--px) * 14); background: var(--ink-0); box-shadow: inset var(--px) 0 0 0 var(--wood-500); }
+  .opt__board::before { left: calc(var(--px) * 48); } .opt__board::after { right: calc(var(--px) * 48); }
+  .opt__title { margin: 0 var(--s-4) var(--s-6); color: var(--chalk); text-align: center; }
+  .opt__rule { margin: 0 0 var(--s-4); opacity: 0.9; }
+  .opt__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr; }
+  .opt__row { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: var(--s-8); box-sizing: border-box; min-height: calc(var(--px) * 56); padding: var(--s-4) var(--s-8); color: var(--chalk); text-decoration: none;
+    background: linear-gradient(90deg, var(--slate-700) 50%, transparent 0) left bottom / calc(var(--px) * 4) var(--px) repeat-x; }
+  .opt__list li:last-child .opt__row { background-image: none; }
+  .opt__name { font: 400 var(--fs-h2)/var(--lh-h2) var(--font-display); color: var(--bone-100); }
+  .opt__desc { grid-column: 1; font: 400 var(--fs-body)/var(--lh-body) var(--font-text); color: var(--chalk-dim); }
+  .opt__go { grid-column: 2; grid-row: 1 / span 2; color: var(--chalk-dim); width: calc(var(--px) * 6); height: calc(var(--px) * 11); }
+  .opt__row:hover, .opt__row.is-hover { background-color: var(--slate-700); }
+  .opt__row:hover .opt__name { color: var(--gold-500); }
+  .opt__row:hover .opt__go { color: var(--gold-500); }
+  .opt__row:focus-visible { outline: calc(var(--px) * 2) solid var(--c-focus); outline-offset: calc(var(--px) * -4); background-color: var(--slate-700); }
+  .opt__mozo { --x: 24; --y: 500; z-index: 3; }
+  .opt__mozo .avatar { margin: 0; }
+  .opt__mozo::after { content: ""; position: absolute; z-index: -1; left: calc(var(--px) * -3); bottom: calc(var(--px) * -4); width: calc(100% + var(--px) * 12); height: calc(var(--px) * 8); background: rgba(26, 16, 12, 0.62);
+    clip-path: polygon(0 0, 100% 0, 100% calc(var(--px) * 2), calc(100% - var(--px) * 3) calc(var(--px) * 2), calc(100% - var(--px) * 3) calc(var(--px) * 5), calc(100% - var(--px) * 6) calc(var(--px) * 5), calc(100% - var(--px) * 6) 100%, 0 100%); }
+  .opt__say { --x: 148; --y: 526; z-index: 3; box-sizing: border-box; width: calc(var(--px) * 218); margin: 0; padding: var(--s-8) var(--s-12); }
+  .opt__say p { margin: 0; font: 400 var(--fs-h2)/var(--lh-h2) var(--font-display); color: var(--chalk); }
+  .opt__say span { display: block; font: 400 var(--fs-body)/var(--lh-body) var(--font-text); color: var(--chalk-dim); }
+  .opt__back { --x: 47; --y: 696; width: calc(var(--px) * 296); }
+  .opt__back .btn { margin: 0; }
+  .opt__prop { z-index: 2; }
+  @media (min-width: 900px) {
+    .opt__board { --x: 187; --y: 46; width: calc(var(--px) * 356); padding: var(--s-8) var(--s-12) var(--s-4); }
+    .opt__board::before, .opt__board::after { display: none; }
+    .opt__title { margin-bottom: var(--s-4); }
+    .opt__list { grid-template-columns: 1fr 1fr; column-gap: var(--s-12); }
+    .opt__list li:nth-last-child(2) .opt__row { background-image: none; }
+    .opt__row { min-height: calc(var(--px) * 56); }
+    .opt__mozo { --x: 150; --y: 248; }
+    .opt__say { --x: 274; --y: 274; width: calc(var(--px) * 190); }
+    .opt__back { --x: 270; --y: 360; width: calc(var(--px) * 180); }
+  }
+
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false" shape-rendering="crispEdges">
+
+<symbol id="i-ok" viewBox="0 0 16 16"><path fill="currentColor" d="M14 3h2v1h-2zM13 4h3v1h-3zM12 5h3v1h-3zM2 6h2v1h-2zM11 6h3v1h-3zM2 7h3v1h-3zM10 7h3v1h-3zM3 8h3v1h-3zM9 8h3v1h-3zM4 9h3v1h-3zM8 9h3v1h-3zM5 10h5v1h-5zM6 11h3v1h-3zM7 12h1v1h-1z"/></symbol>
+<symbol id="i-warn" viewBox="0 0 16 16"><path fill="currentColor" d="M7 1h2v1h-2zM7 2h2v1h-2zM6 3h4v1h-4zM6 4h4v1h-4zM5 5h2v1h-2zM9 5h2v1h-2zM5 6h2v1h-2zM9 6h2v1h-2zM4 7h3v1h-3zM9 7h3v1h-3zM4 8h3v1h-3zM9 8h3v1h-3zM3 9h4v1h-4zM9 9h4v1h-4zM3 10h10v1h-10zM2 11h4v1h-4zM10 11h4v1h-4zM2 12h12v1h-12zM1 13h14v1h-14z"/><path fill="#1a100c" d="M7 5h2v1h-2zM7 6h2v1h-2zM7 7h2v1h-2zM7 8h2v1h-2zM7 9h2v1h-2zM6 11h4v1h-4z"/></symbol>
+<symbol id="i-info" viewBox="0 0 16 16"><path fill="currentColor" d="M6 1h4v1h-4zM6 2h4v1h-4zM6 4h4v1h-4zM6 5h4v1h-4zM6 6h4v1h-4zM6 7h4v1h-4zM6 8h4v1h-4zM6 9h4v1h-4zM6 10h4v1h-4zM5 11h6v1h-6z"/></symbol>
+<symbol id="i-speaker" viewBox="0 0 16 12"><path fill="currentColor" d="M7 1h1v1h-1zM6 2h2v1h-2zM11 2h1v1h-1zM5 3h3v1h-3zM12 3h1v1h-1zM0 4h4v1h-4zM5 4h3v1h-3zM10 4h1v1h-1zM13 4h1v1h-1zM0 5h4v1h-4zM5 5h3v1h-3zM11 5h1v1h-1zM14 5h1v1h-1zM0 6h4v1h-4zM5 6h3v1h-3zM11 6h1v1h-1zM14 6h1v1h-1zM0 7h4v1h-4zM5 7h3v1h-3zM10 7h1v1h-1zM13 7h1v1h-1zM5 8h3v1h-3zM12 8h1v1h-1zM6 9h2v1h-2zM11 9h1v1h-1zM7 10h1v1h-1z"/></symbol>
+<symbol id="i-speaker-off" viewBox="0 0 16 12"><path fill="currentColor" d="M7 1h1v1h-1zM6 2h2v1h-2zM5 3h3v1h-3zM9 3h1v1h-1zM14 3h1v1h-1zM0 4h4v1h-4zM5 4h3v1h-3zM10 4h1v1h-1zM13 4h1v1h-1zM0 5h4v1h-4zM5 5h3v1h-3zM11 5h2v1h-2zM0 6h4v1h-4zM5 6h3v1h-3zM11 6h2v1h-2zM0 7h4v1h-4zM5 7h3v1h-3zM10 7h1v1h-1zM13 7h1v1h-1zM5 8h3v1h-3zM9 8h1v1h-1zM14 8h1v1h-1zM6 9h2v1h-2zM7 10h1v1h-1z"/></symbol>
+<symbol id="i-chevron" viewBox="0 0 6 11"><path fill="currentColor" d="M0 0h1v1h-1zM0 1h2v1h-2zM1 2h2v1h-2zM2 3h2v1h-2zM3 4h2v1h-2zM4 5h2v1h-2zM3 6h2v1h-2zM2 7h2v1h-2zM1 8h2v1h-2zM0 9h2v1h-2zM0 10h1v1h-1z"/></symbol>
+<symbol id="i-die" viewBox="0 0 16 16"><path fill="currentColor" d="M1 1h14v1h-14zM1 2h1v1h-1zM14 2h1v1h-1zM1 3h1v1h-1zM14 3h1v1h-1zM1 4h1v1h-1zM4 4h2v1h-2zM10 4h2v1h-2zM14 4h1v1h-1zM1 5h1v1h-1zM4 5h2v1h-2zM10 5h2v1h-2zM14 5h1v1h-1zM1 6h1v1h-1zM14 6h1v1h-1zM1 7h1v1h-1zM7 7h2v1h-2zM14 7h1v1h-1zM1 8h1v1h-1zM7 8h2v1h-2zM14 8h1v1h-1zM1 9h1v1h-1zM14 9h1v1h-1zM1 10h1v1h-1zM4 10h2v1h-2zM10 10h2v1h-2zM14 10h1v1h-1zM1 11h1v1h-1zM4 11h2v1h-2zM10 11h2v1h-2zM14 11h1v1h-1zM1 12h1v1h-1zM14 12h1v1h-1zM1 13h1v1h-1zM14 13h1v1h-1zM1 14h14v1h-14z"/></symbol>
+<symbol id="i-back" viewBox="0 0 9 9"><path fill="currentColor" d="M4 0h1v1h-1zM3 1h2v1h-2zM2 2h3v1h-3zM1 3h4v1h-4zM0 4h9v1h-9zM1 5h4v1h-4zM2 6h3v1h-3zM3 7h2v1h-2zM4 8h1v1h-1z"/></symbol>
+
+</svg>
+
+<main class="scene" id="main">
+  <div class="scene__frame">
+    <div class="scene__room" aria-hidden="true"></div>
+    <div class="scene__table" aria-hidden="true"></div>
+
+    <nav class="opt__board panel panel--chalk at" aria-labelledby="opt-h">
+      <h1 class="opt__title t-h1" id="opt-h">Opciones</h1>
+      <hr class="opt__rule filete">
+      <ul class="opt__list">
+        <li><a class="opt__row" href="customize.html"><span class="opt__name">Personalización</span><span class="opt__desc">Nombre y Avatar</span><svg class="opt__go" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></a></li>
+        <li><a class="opt__row" href="settings.html"><span class="opt__name">Ajustes</span><span class="opt__desc">Sonido y texto</span><svg class="opt__go" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></a></li>
+        <li><a class="opt__row" href="#reglas"><span class="opt__name">Reglas</span><span class="opt__desc">Cómo se juega</span><svg class="opt__go" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></a></li>
+        <li><a class="opt__row" href="#tutorial"><span class="opt__name">Tutorial</span><span class="opt__desc">Con el Mozo</span><svg class="opt__go" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></a></li>
+      </ul>
+    </nav>
+
+    <div class="opt__mozo at">
+      <span class="avatar avatar--xl"><span class="avatar__art"><img class="px-img" src="assets/avatars/mozo-large.svg" alt="El Mozo, con delantal y bandeja"></span></span>
+    </div>
+    <p class="opt__say panel panel--chalk at"><span class="sr-only">El Mozo dice: </span>¿Qué se te ofrece?<span>Elegí en la pizarra.</span></p>
+
+    <div class="opt__back at"><a class="btn btn--secondary btn--block" href="home.html">Volver</a></div>
+  </div>
+</main>
+</body>
+</html>

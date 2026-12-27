@@ -1,0 +1,537 @@
+/*
+ * CHIN CHIN pixel foundation: the single source every screen imports.
+ *
+ * DENSITY RULE: the whole page is one canvas of art pixels. One art pixel (ap) = --px = N CSS px, and N is the
+ * same integer for chrome, text and cards: N = 1 on phones, N = 2 from 900 px wide. No fluid sizes, no
+ * fractional scales. A card is 72 x 100 ap. Write every size as calc(var(--px) * k).
+ * Exception: control heights are whole multiples of 24 CSS px (48 / 72) so touch targets stay >= 44 CSS px.
+ *
+ * Sections: 1 fonts, 2 density + spacing, 3 palette, 4 type, 5 pixel helpers, 6 room + table,
+ *           7 button, 8 panel + chalkboard, 9 segmented, 10 input, 11 tag, 12 avatar, 13 power up, 14 toast, 15 misc,
+ *           16 perspective scene + stage layout (.scene, .at, .stand, .stage__*, .zone).
+ *           17 power up states, 18 avatar helpers, 19 star rating (merged from page-local copies, see DESIGN.md).
+ */
+
+/* 1. Fonts (self-hosted, OFL). Jersey 10 = display, VT323 = text. */
+@font-face {
+  font-family: "Jersey 10";
+  src: url("fonts/jersey-10-latin-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: block;
+}
+@font-face {
+  font-family: "VT323";
+  src: url("fonts/vt323-latin-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: block;
+}
+
+/* 2. Density and spacing. */
+:root {
+  --n: 1;                              /* CSS px per art pixel: 1 phone, 2 desktop. Integers only. */
+  --px: calc(1px * var(--n));          /* one art pixel */
+  --s-1: calc(var(--px) * 1);
+  --s-2: calc(var(--px) * 2);
+  --s-3: calc(var(--px) * 3);
+  --s-4: calc(var(--px) * 4);
+  --s-6: calc(var(--px) * 6);
+  --s-8: calc(var(--px) * 8);
+  --s-12: calc(var(--px) * 12);
+  --s-16: calc(var(--px) * 16);
+  --s-24: calc(var(--px) * 24);
+  --s-32: calc(var(--px) * 32);
+  --s-48: calc(var(--px) * 48);
+  --s-64: calc(var(--px) * 64);
+  --h-ctl: 48px;                       /* interactive control height: multiple of 24 CSS px (72 on desktop) */
+  --h-ctl-lg: 72px;                    /* 96 on desktop */
+  --card-w: calc(var(--px) * 72);      /* the card art grid is 72 x 100 ap */
+  --card-h: calc(var(--px) * 100);
+}
+@media (min-width: 900px) {
+  :root { --n: 2; --h-ctl: 72px; --h-ctl-lg: 96px; }
+}
+
+/* 3. Palette. Ramps (primitives) first; components use the role tokens below them. */
+:root {
+  --ink-0: #1a100c;                    /* deepest outline and hard shadow */
+  --ink: #2a1c16;                      /* card ink, text on light faces */
+  /* wall: wine-brown plaster */
+  --wall-900: #24120f; --wall-800: #331a15; --wall-joint: #3a1d17; --wall-700: #442219; --wall-600: #572b1f;
+  /* wood (card wood ramp + two in-betweens) */
+  --wood-900: #40220f; --wood-800: #57301a; --wood-700: #6e3f22; --wood-600: #85502c;
+  --wood-500: #a5673a; --wood-300: #d9a066; --wood-100: #ecc896;
+  /* bone (card face) */
+  --bone-100: #fffaf0; --bone-200: #f3e9d0; --bone-300: #d6c193; --bone-400: #c9b690;
+  /* chalkboard slate and chalk */
+  --slate-900: #15221c; --slate-800: #1d2e26; --slate-700: #284036; --chalk: #e8e4d2; --chalk-dim: #b7c2b0;
+  /* functional hues, same hexes as the card palette */
+  --red-100: #ff9d8a; --red-500: #e23b34; --red-600: #c42b36; --red-700: #a81f2e; --red-900: #63121f;
+  --gold-100: #fff1a8; --gold-500: #f6c83a; --gold-600: #d8901c; --gold-700: #8f5514;
+  --green-100: #c8ee8a; --green-500: #5fbb4b; --green-700: #2e8038; --green-900: #164a24;
+  --blue-100: #dff3ff; --blue-300: #7cc6f2; --blue-500: #3a86c8; --blue-900: #1f4c80;
+
+  /* surfaces */
+  --c-room: var(--wall-800);           /* wall behind everything */
+  --c-room-deep: var(--wall-900);
+  --c-surface: var(--wood-700);        /* wood panels, table top */
+  --c-surface-hi: var(--wood-500);     /* bevel light */
+  --c-surface-lo: var(--wood-900);     /* bevel shade */
+  --c-sunk: var(--ink-0);              /* inputs, wells */
+  --c-card-face: var(--bone-200);
+  --c-line: var(--ink-0);              /* outlines */
+  --c-shadow: var(--ink-0);            /* hard drop shadows */
+  /* text */
+  --c-text: var(--bone-200);           /* 13.4:1 on wall-800 */
+  --c-text-strong: var(--bone-100);
+  --c-text-muted: var(--bone-400);     /* 8.1:1 on wall-800, 4.4:1 on wood: use only on wall or sunk */
+  --c-text-on-light: var(--ink);
+  --c-chalk: var(--chalk);
+  /* accents by function */
+  --c-action: var(--red-700);          /* primary action: Jugar, confirm */
+  --c-action-hi: var(--red-500);
+  --c-action-lo: var(--red-900);
+  --c-secondary: var(--wood-700);      /* secondary action */
+  --c-selected: var(--gold-500);       /* selected option, highlight, focus */
+  --c-focus: var(--gold-500);          /* 10.2:1 on wall-800, 5.5:1 on wood-700 */
+  /* suits (card palette) */
+  --c-oro: var(--gold-500); --c-copa: var(--red-500); --c-espada: var(--blue-500); --c-basto: var(--green-700);
+  /* state: always paired with an icon and a word, never colour alone */
+  --c-ok: var(--green-500); --c-warn: var(--gold-500); --c-danger: var(--red-500); --c-info: var(--blue-300);
+  /* power up kinds */
+  --c-ataque: var(--red-500); --c-defensa: var(--blue-500); --c-ventaja: var(--gold-500);
+}
+
+/* 4. Type. Allowed sizes only: display = Jersey 10 at 1U..4U (U = 18.667 px x N, its native pixel grid),
+ *    text = VT323 at 1T or 2T (T = 16 px x N). Never anything in between. */
+:root {
+  --font-display: "Jersey 10", "Arial Narrow", sans-serif;
+  --font-text: "VT323", "Courier New", monospace;
+  --u: calc(18.6667px * var(--n));
+  --t: calc(16px * var(--n));
+  --fs-title: calc(var(--u) * 4);      /* game title sign */
+  --fs-display: calc(var(--u) * 3);    /* countdown, CHIN banner, big numerals */
+  --fs-h1: calc(var(--u) * 2);         /* screen heading */
+  --fs-h2: var(--u);                   /* buttons, labels, inputs, panel titles */
+  --fs-body: var(--t);                 /* paragraphs, captions */
+  --fs-lead: calc(var(--t) * 2);       /* rare: intro lines on desktop */
+  --lh-title: calc(var(--px) * 76);
+  --lh-display: calc(var(--px) * 56);
+  --lh-h1: calc(var(--px) * 40);
+  --lh-h2: calc(var(--px) * 24);
+  --lh-body: calc(var(--px) * 24);     /* 1.5 */
+  --lh-lead: calc(var(--px) * 48);
+}
+html { font-family: var(--font-text); font-size: var(--fs-body); line-height: var(--lh-body); color: var(--c-text); background: var(--c-room-deep); -webkit-text-size-adjust: 100%; }
+body { margin: 0; }
+.t-title { font: 400 var(--fs-title)/var(--lh-title) var(--font-display); }
+.t-display { font: 400 var(--fs-display)/var(--lh-display) var(--font-display); }
+.t-h1 { font: 400 var(--fs-h1)/var(--lh-h1) var(--font-display); margin: 0; }
+.t-h2 { font: 400 var(--fs-h2)/var(--lh-h2) var(--font-display); margin: 0; }
+.t-body { font: 400 var(--fs-body)/var(--lh-body) var(--font-text); margin: 0; max-width: 62ch; }
+.t-lead { font: 400 var(--fs-lead)/var(--lh-lead) var(--font-text); margin: 0; }
+.t-muted { color: var(--c-text-muted); }
+.t-strong { color: var(--c-text-strong); }
+.t-chalk { color: var(--c-chalk); }
+
+/* 5. Pixel helpers. Every shape is a rectangle plus a 1 ap outline with notched corners (the 4 shifted shadows
+ *    leave the corner pixel empty). Depth = bevel lines inside + one hard offset shadow, zero blur. */
+:root {
+  --c-arrow: var(--gold-500);
+  --c-check: var(--ink);
+}
+/* The outline is declared on every element so --ol-c (outline colour) can be overridden per component. */
+*, *::before, *::after {
+  --pix-outline:
+    0 calc(var(--px) * -1) 0 0 var(--ol-c, var(--c-line)),
+    0 var(--px) 0 0 var(--ol-c, var(--c-line)),
+    calc(var(--px) * -1) 0 0 0 var(--ol-c, var(--c-line)),
+    var(--px) 0 0 0 var(--ol-c, var(--c-line));
+}
+/* 7x7 right-pointing arrow marker, shown on hover and focus (so state is not colour only). */
+.px-arrow::before, .btn::before {
+  content: ""; position: absolute; left: calc(var(--px) * 8); top: calc(50% - var(--px) * 0.5); width: var(--px); height: var(--px);
+  background: var(--c-arrow); pointer-events: none;
+  box-shadow:
+    calc(var(--px) * 0) calc(var(--px) * -3) 0 0 var(--c-arrow),
+    calc(var(--px) * 0) calc(var(--px) * -2) 0 0 var(--c-arrow),
+    calc(var(--px) * 1) calc(var(--px) * -2) 0 0 var(--c-arrow),
+    calc(var(--px) * 0) calc(var(--px) * -1) 0 0 var(--c-arrow),
+    calc(var(--px) * 1) calc(var(--px) * -1) 0 0 var(--c-arrow),
+    calc(var(--px) * 2) calc(var(--px) * -1) 0 0 var(--c-arrow),
+    calc(var(--px) * 1) calc(var(--px) * 0) 0 0 var(--c-arrow),
+    calc(var(--px) * 2) calc(var(--px) * 0) 0 0 var(--c-arrow),
+    calc(var(--px) * 3) calc(var(--px) * 0) 0 0 var(--c-arrow),
+    calc(var(--px) * 0) calc(var(--px) * 1) 0 0 var(--c-arrow),
+    calc(var(--px) * 1) calc(var(--px) * 1) 0 0 var(--c-arrow),
+    calc(var(--px) * 2) calc(var(--px) * 1) 0 0 var(--c-arrow),
+    calc(var(--px) * 0) calc(var(--px) * 2) 0 0 var(--c-arrow),
+    calc(var(--px) * 1) calc(var(--px) * 2) 0 0 var(--c-arrow),
+    calc(var(--px) * 0) calc(var(--px) * 3) 0 0 var(--c-arrow);
+}
+/* 7x6 check mark, used by selected options. */
+.px-check::before {
+  content: ""; display: inline-block; width: var(--px); height: var(--px); margin-inline: 0 calc(var(--px) * 9); align-self: center; flex: none;
+  background: transparent; position: relative; top: calc(var(--px) * -3);
+  box-shadow:
+    calc(var(--px) * 0) calc(var(--px) * 2) 0 0 var(--c-check),
+    calc(var(--px) * 1) calc(var(--px) * 3) 0 0 var(--c-check),
+    calc(var(--px) * 2) calc(var(--px) * 4) 0 0 var(--c-check),
+    calc(var(--px) * 3) calc(var(--px) * 3) 0 0 var(--c-check),
+    calc(var(--px) * 4) calc(var(--px) * 2) 0 0 var(--c-check),
+    calc(var(--px) * 5) calc(var(--px) * 1) 0 0 var(--c-check),
+    calc(var(--px) * 6) calc(var(--px) * 0) 0 0 var(--c-check),
+    calc(var(--px) * 0) calc(var(--px) * 3) 0 0 var(--c-check),
+    calc(var(--px) * 1) calc(var(--px) * 4) 0 0 var(--c-check),
+    calc(var(--px) * 2) calc(var(--px) * 5) 0 0 var(--c-check),
+    calc(var(--px) * 3) calc(var(--px) * 4) 0 0 var(--c-check),
+    calc(var(--px) * 4) calc(var(--px) * 3) 0 0 var(--c-check),
+    calc(var(--px) * 5) calc(var(--px) * 2) 0 0 var(--c-check),
+    calc(var(--px) * 6) calc(var(--px) * 1) 0 0 var(--c-check);
+}
+.px-icon { display: block; width: calc(var(--px) * 16); height: calc(var(--px) * 16); shape-rendering: crispEdges; flex: none; }
+.px-img { image-rendering: pixelated; display: block; }
+
+/* 6. Room (the wall, wainscot and floor of the bodegón at night) and the table top. */
+.room {
+  position: relative; isolation: isolate; overflow: hidden; min-height: 100vh; min-height: 100dvh;
+  background-color: var(--c-room);
+  /* plaster joints: faint 1 ap grid every 24 ap */
+  background-image:
+    linear-gradient(90deg, transparent calc(100% - var(--px)), var(--wall-joint) 0),
+    linear-gradient(0deg, transparent calc(100% - var(--px)), var(--wall-joint) 0);
+  background-size: calc(var(--px) * 24) calc(var(--px) * 24);
+  color: var(--c-text);
+}
+.room > * { position: relative; z-index: 1; }
+/* wainscot: wood planks, rail, baseboard and a checkerboard floor at the bottom. */
+.room::before {
+  content: ""; position: absolute; z-index: 0; left: 0; right: 0; bottom: 0; height: calc(var(--px) * 120);
+  background:
+    conic-gradient(#8c7a5a 25%, var(--ink) 0 50%, #8c7a5a 0 75%, var(--ink) 0) left bottom / calc(var(--px) * 32) calc(var(--px) * 32) repeat-x,
+    linear-gradient(0deg, transparent calc(var(--px) * 32), var(--ink-0) 0 calc(var(--px) * 40), transparent 0) left bottom / 100% 100% no-repeat,
+    linear-gradient(180deg, var(--wood-300) 0 calc(var(--px) * 2), var(--wood-500) 0 calc(var(--px) * 4), var(--ink-0) 0 calc(var(--px) * 5), transparent 0) left top / 100% calc(var(--px) * 5) no-repeat,
+    repeating-linear-gradient(90deg, var(--wood-500) 0 var(--px), var(--wood-700) 0 calc(var(--px) * 30), var(--wood-900) 0 calc(var(--px) * 31), var(--ink-0) 0 calc(var(--px) * 32)) left top / 100% 100%;
+}
+/* Wall-hung lamp light: stepped translucent layers from assets/scenery/light.svg (see home.html). */
+
+.tabletop {
+  position: relative; background-color: var(--wood-700);
+  background-image:
+    repeating-linear-gradient(0deg, transparent 0 calc(var(--px) * 31), rgba(26, 16, 12, 0.4) 0 calc(var(--px) * 32)),
+    repeating-linear-gradient(0deg, transparent 0 calc(var(--px) * 64), rgba(255, 210, 140, 0.07) 0 calc(var(--px) * 96));
+  box-shadow:
+    0 calc(var(--px) * -1) 0 0 var(--ink-0),
+    inset 0 calc(var(--px) * 2) 0 0 var(--wood-300),
+    inset 0 calc(var(--px) * 6) 0 0 var(--wood-500),
+    inset 0 calc(var(--px) * 7) 0 0 var(--wood-900);
+}
+
+/* 7. Button: .btn + .btn--primary | .btn--secondary. Sizes: .btn--lg. Disabled: [disabled] or .is-disabled. */
+.btn {
+  --btn-face: var(--wood-700); --btn-hi: var(--wood-500); --btn-lo: var(--wood-900); --btn-text: var(--bone-100); --drop: 4;
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: var(--s-8);
+  box-sizing: border-box; min-height: var(--h-ctl); padding: 0 var(--s-24); margin: 0;
+  font: 400 var(--fs-h2)/var(--lh-h2) var(--font-display); text-decoration: none; text-align: center; cursor: pointer;
+  color: var(--btn-text); background-color: var(--btn-face); border: 0; border-radius: 0; -webkit-tap-highlight-color: transparent;
+  --ol-c: var(--c-line);
+  box-shadow: var(--pix-outline),
+    inset 0 var(--px) 0 0 var(--btn-hi), inset var(--px) 0 0 0 var(--btn-hi),
+    inset 0 calc(var(--px) * -3) 0 0 var(--btn-lo), inset calc(var(--px) * -1) 0 0 0 var(--btn-lo),
+    0 calc(var(--px) * var(--drop)) 0 0 var(--c-shadow);
+  margin-bottom: calc(var(--px) * 4);  /* room for the hard shadow */
+}
+.btn::before { display: none; }
+.btn:hover, .btn.is-hover { --btn-face: var(--btn-face-hover, var(--wood-600)); }
+.btn:hover::before, .btn:focus-visible::before, .btn.is-hover::before, .btn.is-focus::before { display: block; }
+.btn:focus-visible, .btn.is-focus { outline: calc(var(--px) * 2) solid var(--c-focus); outline-offset: calc(var(--px) * 4); }
+.btn:active, .btn.is-pressed { --drop: 1; transform: translateY(calc(var(--px) * 3)); box-shadow: var(--pix-outline),
+    inset 0 calc(var(--px) * 3) 0 0 var(--btn-lo), inset var(--px) 0 0 0 var(--btn-lo),
+    0 calc(var(--px) * var(--drop)) 0 0 var(--c-shadow); }
+.btn--primary { --btn-face: var(--red-700); --btn-face-hover: var(--red-600); --btn-hi: var(--red-500); --btn-lo: var(--red-900); }
+.btn--secondary { --btn-face: var(--wood-700); --btn-face-hover: var(--wood-600); }
+.btn--lg { min-height: var(--h-ctl-lg); font-size: var(--fs-h1); line-height: var(--lh-h1); padding: 0 var(--s-32); }
+.btn--block { display: flex; width: 100%; }
+.btn[disabled], .btn.is-disabled {
+  --btn-face: var(--wood-800); --btn-hi: var(--wood-800); --btn-lo: var(--wood-900); --btn-text: var(--bone-400); --drop: 2; cursor: not-allowed; transform: none;
+  background-image: conic-gradient(rgba(26, 16, 12, 0.5) 25%, transparent 0 50%, rgba(26, 16, 12, 0.5) 0 75%, transparent 0);
+  background-size: calc(var(--px) * 2) calc(var(--px) * 2);
+}
+.btn[disabled]:hover::before { display: none; }
+
+/* 8. Panels. .panel = wood plank. .panel--chalk = chalkboard in a wood frame. .panel__title = gold plaque title. */
+.panel {
+  position: relative; box-sizing: border-box; padding: var(--s-16); color: var(--c-text);
+  background-color: var(--wood-700);
+  background-image: repeating-linear-gradient(0deg, transparent 0 calc(var(--px) * 11), rgba(26, 16, 12, 0.28) 0 calc(var(--px) * 12));
+  --ol-c: var(--c-line);
+  box-shadow: var(--pix-outline),
+    inset 0 var(--px) 0 0 var(--wood-500), inset var(--px) 0 0 0 var(--wood-500),
+    inset 0 calc(var(--px) * -2) 0 0 var(--wood-900), inset calc(var(--px) * -1) 0 0 0 var(--wood-900),
+    calc(var(--px) * 4) calc(var(--px) * 4) 0 0 var(--c-shadow);
+}
+.panel--chalk {
+  color: var(--chalk); background-color: var(--slate-800); background-image: none;
+  border: calc(var(--px) * 3) solid var(--wood-500);
+  box-shadow: var(--pix-outline),
+    inset 0 0 0 var(--px) var(--ink-0), inset 0 calc(var(--px) * 4) 0 0 rgba(0, 0, 0, 0.25),
+    calc(var(--px) * 4) calc(var(--px) * 4) 0 0 var(--c-shadow);
+}
+.panel__title { margin: 0 0 var(--s-8); font: 400 var(--fs-h2)/var(--lh-h2) var(--font-display); color: var(--gold-500); }
+
+/* 9. Segmented control: <div class="seg" role="radiogroup"> of <button class="seg__opt" role="radio" aria-checked>. */
+.seg { display: inline-flex; box-sizing: border-box; background: var(--c-sunk); padding: var(--s-2); box-shadow: var(--pix-outline); margin-bottom: 0; }
+.seg__opt {
+  position: relative; flex: 1 1 auto; min-height: var(--h-ctl); padding: 0 var(--s-16); display: inline-flex; align-items: center; justify-content: center;
+  font: 400 var(--fs-h2)/var(--lh-h2) var(--font-display); color: var(--bone-300); background: transparent; border: 0; border-radius: 0; cursor: pointer;
+}
+.seg__opt + .seg__opt { box-shadow: inset var(--px) 0 0 0 var(--wood-800); }
+.seg__opt:hover { color: var(--bone-100); background: var(--wood-900); }
+.seg__opt[aria-checked="true"], .seg__opt.is-on {
+  background: var(--gold-500); color: var(--ink); box-shadow: inset 0 var(--px) 0 0 var(--gold-100), inset 0 calc(var(--px) * -3) 0 0 var(--gold-600);
+}
+.seg__opt[aria-checked="true"]::before, .seg__opt.is-on::before { /* check mark = non-colour cue */
+  content: ""; display: inline-block; width: var(--px); height: var(--px); margin-inline-end: calc(var(--px) * 9); position: relative; top: calc(var(--px) * -3);
+  box-shadow:
+    calc(var(--px) * 0) calc(var(--px) * 2) 0 0 var(--ink),
+    calc(var(--px) * 1) calc(var(--px) * 3) 0 0 var(--ink),
+    calc(var(--px) * 2) calc(var(--px) * 4) 0 0 var(--ink),
+    calc(var(--px) * 3) calc(var(--px) * 3) 0 0 var(--ink),
+    calc(var(--px) * 4) calc(var(--px) * 2) 0 0 var(--ink),
+    calc(var(--px) * 5) calc(var(--px) * 1) 0 0 var(--ink),
+    calc(var(--px) * 6) calc(var(--px) * 0) 0 0 var(--ink),
+    calc(var(--px) * 0) calc(var(--px) * 3) 0 0 var(--ink),
+    calc(var(--px) * 1) calc(var(--px) * 4) 0 0 var(--ink),
+    calc(var(--px) * 2) calc(var(--px) * 5) 0 0 var(--ink),
+    calc(var(--px) * 3) calc(var(--px) * 4) 0 0 var(--ink),
+    calc(var(--px) * 4) calc(var(--px) * 3) 0 0 var(--ink),
+    calc(var(--px) * 5) calc(var(--px) * 2) 0 0 var(--ink),
+    calc(var(--px) * 6) calc(var(--px) * 1) 0 0 var(--ink);
+}
+.seg__opt:focus-visible, .seg__opt.is-focus { z-index: 1; outline: calc(var(--px) * 2) solid var(--c-focus); outline-offset: calc(var(--px) * 3); }
+
+/* 10. Text input: .input (also on <select>, <textarea>). Invalid: aria-invalid="true" plus a message with a word. */
+.input {
+  box-sizing: border-box; width: 100%; min-height: var(--h-ctl); padding: 0 var(--s-12); margin: 0; border: 0; border-radius: 0;
+  font: 400 var(--fs-h2)/var(--lh-h2) var(--font-display); color: var(--bone-100); background: var(--c-sunk); caret-color: var(--gold-500);
+  --ol-c: var(--wood-300);
+  box-shadow: var(--pix-outline), inset 0 calc(var(--px) * 3) 0 0 #000;
+}
+.input::placeholder { color: var(--bone-400); opacity: 1; }
+.input:focus-visible, .input.is-focus { outline: calc(var(--px) * 2) solid var(--c-focus); outline-offset: calc(var(--px) * 3); }
+.input[aria-invalid="true"] { --ol-c: var(--red-500); box-shadow: var(--pix-outline), inset 0 calc(var(--px) * 3) 0 0 #000, inset calc(var(--px) * 4) 0 0 0 var(--red-500); }
+.input[disabled] { color: var(--bone-400); --ol-c: var(--wood-800); background-image: conic-gradient(rgba(87, 48, 26, 0.6) 25%, transparent 0 50%, rgba(87, 48, 26, 0.6) 0 75%, transparent 0); background-size: calc(var(--px) * 2) calc(var(--px) * 2); cursor: not-allowed; }
+.field__label { display: block; margin-bottom: var(--s-6); font: 400 var(--fs-h2)/var(--lh-h2) var(--font-display); color: var(--c-text); }
+.field__hint { margin: var(--s-6) 0 0; font: 400 var(--fs-body)/var(--lh-body) var(--font-text); color: var(--c-text-muted); }
+.field__hint--error { color: var(--red-100); }
+
+/* 11. Tag: .tag + --gold | --red | --green | --blue | --plain. Always a word, never only a colour. */
+.tag {
+  display: inline-flex; align-items: center; gap: var(--s-4); box-sizing: border-box; min-height: calc(var(--px) * 24); padding: 0 var(--s-8);
+  font: 400 var(--fs-body)/var(--lh-h2) var(--font-text); color: var(--bone-100); background: var(--wood-800);
+  --ol-c: var(--c-line); box-shadow: var(--pix-outline), inset 0 var(--px) 0 0 rgba(255, 255, 255, 0.14);
+}
+.tag--gold { background: var(--gold-500); color: var(--ink); }
+.tag--red { background: var(--red-700); }
+.tag--green { background: var(--green-900); color: var(--bone-100); }
+.tag--blue { background: var(--blue-900); }
+.tag--plain { background: transparent; color: var(--c-text-muted); --ol-c: var(--wood-500); box-shadow: var(--pix-outline); }
+
+/* 12. Avatar frame: .avatar + size --sm 32 | --md 48 | --lg 64 | --xl 96 (art pixels inside the frame).
+ *     Put the portrait (svg or img, same size) in .avatar__art. .avatar--empty = free slot. */
+.avatar { --av: 48; position: relative; display: block; box-sizing: border-box; flex: none; padding: var(--s-4);
+  width: calc(var(--px) * (var(--av) + 8)); height: calc(var(--px) * (var(--av) + 8)); background: var(--wood-500); --ol-c: var(--c-line);
+  box-shadow: var(--pix-outline), inset 0 var(--px) 0 0 var(--wood-300), inset 0 calc(var(--px) * -1) 0 0 var(--wood-900), calc(var(--px) * 3) calc(var(--px) * 3) 0 0 var(--c-shadow); }
+.avatar--sm { --av: 32; } .avatar--md { --av: 48; } .avatar--lg { --av: 64; } .avatar--xl { --av: 96; }
+.avatar__art { display: block; width: calc(var(--px) * var(--av)); height: calc(var(--px) * var(--av)); background: var(--wall-700); box-shadow: 0 0 0 var(--px) var(--ink-0); overflow: hidden; }
+.avatar__art > svg, .avatar__art > img { display: block; width: 100%; height: 100%; shape-rendering: crispEdges; image-rendering: pixelated; }
+.avatar--empty { background: transparent; box-shadow: none;
+  background-image:
+    linear-gradient(90deg, var(--wood-500) 50%, transparent 0), linear-gradient(90deg, var(--wood-500) 50%, transparent 0),
+    linear-gradient(0deg, var(--wood-500) 50%, transparent 0), linear-gradient(0deg, var(--wood-500) 50%, transparent 0);
+  background-size: calc(var(--px) * 8) var(--s-2), calc(var(--px) * 8) var(--s-2), var(--s-2) calc(var(--px) * 8), var(--s-2) calc(var(--px) * 8);
+  background-position: left top, left bottom, left top, right top; background-repeat: repeat-x, repeat-x, repeat-y, repeat-y; }
+.avatar--empty .avatar__art { background: var(--wall-900); opacity: 0.85; }
+
+/* 13. Power up icon frame: .pu + size --sm 32 | --md 48 | --lg 64 and kind --ataque | --defensa | --ventaja.
+ *     Kind = colour AND corner badge shape AND a text label next to it. Icon art goes in .pu__art. */
+.pu { --av: 48; --pu-c: var(--c-ataque); position: relative; display: block; box-sizing: border-box; flex: none; padding: var(--s-6);
+  width: calc(var(--px) * (var(--av) + 12)); height: calc(var(--px) * (var(--av) + 12)); background: var(--pu-c); --ol-c: var(--c-line);
+  box-shadow: var(--pix-outline), inset 0 var(--px) 0 0 rgba(255, 255, 255, 0.35), inset 0 calc(var(--px) * -2) 0 0 rgba(0, 0, 0, 0.4), calc(var(--px) * 3) calc(var(--px) * 3) 0 0 var(--c-shadow); }
+.pu--sm { --av: 32; } .pu--md { --av: 48; } .pu--lg { --av: 64; }
+.pu--ataque { --pu-c: var(--c-ataque); } .pu--defensa { --pu-c: var(--c-defensa); } .pu--ventaja { --pu-c: var(--c-ventaja); }
+.pu__art { display: block; width: calc(var(--px) * var(--av)); height: calc(var(--px) * var(--av)); background: var(--slate-900); box-shadow: 0 0 0 var(--px) var(--ink-0); overflow: hidden; }
+.pu__art > svg, .pu__art > img { display: block; width: 100%; height: 100%; shape-rendering: crispEdges; image-rendering: pixelated; }
+.pu__badge { position: absolute; top: calc(var(--px) * -6); right: calc(var(--px) * -6); width: calc(var(--px) * 14); height: calc(var(--px) * 14); shape-rendering: crispEdges; }
+
+/* 14. Toast: .toast + --ok | --warn | --error | --info. Icon + a word in the copy + a side bar. */
+.toast {
+  --tc: var(--c-info); display: flex; align-items: center; gap: var(--s-12); box-sizing: border-box; padding: var(--s-8) var(--s-12) var(--s-8) var(--s-8);
+  min-height: calc(var(--px) * 40); background: var(--wall-900); color: var(--c-text-strong); font: 400 var(--fs-body)/var(--lh-body) var(--font-text);
+  --ol-c: var(--c-line); box-shadow: var(--pix-outline), inset calc(var(--px) * 4) 0 0 0 var(--tc), inset 0 0 0 calc(var(--px) * 5) var(--ink-0), calc(var(--px) * 4) calc(var(--px) * 4) 0 0 var(--c-shadow);
+  padding-inline-start: calc(var(--px) * 14);
+}
+.toast--ok { --tc: var(--c-ok); } .toast--warn { --tc: var(--c-warn); } .toast--error { --tc: var(--c-danger); } .toast--info { --tc: var(--c-info); }
+.toast__icon { color: var(--tc); }
+.toast__title { font: 400 var(--fs-h2)/var(--lh-h2) var(--font-display); color: var(--tc); margin: 0 var(--s-4) 0 0; }
+.toast--float { position: fixed; left: 50%; bottom: var(--s-24); transform: translateX(-50%); z-index: 20; max-width: calc(100vw - var(--s-32)); }
+@media (prefers-reduced-motion: no-preference) {
+  .toast--float { animation: toast-in 240ms steps(4) both; }
+  @keyframes toast-in { from { transform: translate(-50%, calc(var(--px) * 24)); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
+}
+
+/* 15. Misc. .filete = painted-sign divider (red + gold lines, ink between). .stack/.cluster = layout helpers. */
+.filete { height: calc(var(--px) * 8); border: 0; margin: 0;
+  background:
+    linear-gradient(0deg, var(--ink-0) 0 var(--px), var(--gold-500) 0 calc(var(--px) * 3), var(--ink-0) 0 calc(var(--px) * 4), var(--red-700) 0 calc(var(--px) * 6), var(--ink-0) 0 calc(var(--px) * 7), transparent 0); }
+.stack { display: flex; flex-direction: column; gap: var(--s-12); }
+.cluster { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-12); }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+/* 16. Perspective scene. The viewer sits at the near end of the table. One fixed canvas in art pixels, centred:
+ *     390 x 844 ap on phone (N = 1), 720 x 450 ap from 900 px (N = 2). The art is two layers: the ROOM (wall, back bar,
+ *     lamp, bar counter) hangs from the top, the TABLE (floor, tabletop in perspective, front edge) sits on the bottom.
+ *     Content is placed in art pixels inside .scene__frame with .at (--x, --y from the frame's top-left) or .at--b.
+ *     Variants: .scene (home / menus: tall room) and .scene--stage (gameplay: short room, deep table).
+ *     Cards are never transformed: they stand upright as billboards, see .stand and README "Cards in perspective". */
+.scene { --sw: 390; --sh: 844; --sr: 392; --yf: 412; position: relative; isolation: isolate; overflow: hidden; min-height: 100vh; min-height: 100dvh; background: var(--wall-900); color: var(--c-text); }
+.scene--stage { --sr: 268; --yf: 288; --hud-y: 10; --mid-y: 360; --near-y: 680; }
+@media (min-width: 900px) {
+  .scene { --sw: 720; --sh: 450; --sr: 214; --yf: 228; }
+  .scene--stage { --sr: 150; --yf: 164; --hud-y: 10; --mid-y: 180; --near-y: 316; }
+}
+.scene__frame { position: relative; width: calc(var(--px) * var(--sw)); height: max(calc(var(--px) * var(--sh)), 100vh); height: max(calc(var(--px) * var(--sh)), 100dvh); margin: 0 auto; background: var(--ink-0); }
+.scene__room, .scene__table { position: absolute; left: 0; width: 100%; z-index: 0; background-repeat: no-repeat; background-size: 100% 100%; image-rendering: pixelated; pointer-events: none; }
+.scene__room { top: 0; height: calc(var(--px) * var(--sr)); background-image: url("assets/scenery/scene-phone-room.svg"); }
+.scene__table { bottom: 0; height: calc(var(--px) * (var(--sh) - var(--sr))); background-image: url("assets/scenery/scene-phone-table.svg"); }
+.scene--stage .scene__room { background-image: url("assets/scenery/scene-stage-phone-room.svg"); }
+.scene--stage .scene__table { background-image: url("assets/scenery/scene-stage-phone-table.svg"); }
+@media (min-width: 900px) {
+  .scene__room { background-image: url("assets/scenery/scene-wide-room.svg"); }
+  .scene__table { background-image: url("assets/scenery/scene-wide-table.svg"); }
+  .scene--stage .scene__room { background-image: url("assets/scenery/scene-stage-wide-room.svg"); }
+  .scene--stage .scene__table { background-image: url("assets/scenery/scene-stage-wide-table.svg"); }
+}
+.at { position: absolute; z-index: 2; left: calc(var(--px) * var(--x, 0)); top: calc(var(--px) * var(--y, 0)); }
+.at--c { left: 0; right: 0; margin-inline: auto; width: max-content; }   /* centred in the frame (no transform, stays on the grid) */
+/* Upright card: frontal 72 x 100 art, hard ground shadow stepped on the grid, cast away from the lamp (right). */
+.stand { position: relative; display: block; flex: none; isolation: isolate; width: var(--card-w); height: var(--card-h); }
+.stand > img, .stand > svg { position: relative; display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.stand::after { content: ""; position: absolute; z-index: -1; left: calc(var(--px) * -3); bottom: calc(var(--px) * -4); width: calc(100% + var(--px) * 12); height: calc(var(--px) * 8);
+  background: rgba(26, 16, 12, 0.62);
+  clip-path: polygon(0 0, 100% 0, 100% calc(var(--px) * 2), calc(100% - var(--px) * 3) calc(var(--px) * 2), calc(100% - var(--px) * 3) calc(var(--px) * 5), calc(100% - var(--px) * 6) calc(var(--px) * 5), calc(100% - var(--px) * 6) 100%, 0 100%); }
+.stand--l::after { left: auto; right: calc(var(--px) * -3); transform: scaleX(-1); }  /* mirrored shadow for the left half (scaleX(-1) only mirrors a flat shadow; no art is scaled) */
+.stand--peek { height: calc(var(--px) * 52); overflow: hidden; }   /* far hand: top 52 ap of the card, as if held behind the table edge */
+.stand--peek::after { display: none; }
+.stand--peek > img { height: var(--card-h); }
+
+/* Stage layout (gameplay). Zones are positioned in the frame; every child is a .zone placeholder until the real UI lands.
+ *   .stage__hud   top strip: power up slots left, pause right (lamp stays visible between)
+ *   .stage__far   row sitting on the far table edge: Rival avatar, their hand (peeking), their Mazo
+ *   .stage__mid   the two Montones and the CHIN call button (below them on phone, to the right on desktop)
+ *   .stage__near  your hand (fan of 4, 16 ap overlap) and your Mazo, resting near the front edge */
+.stage__hud { position: absolute; z-index: 2; left: var(--s-8); right: var(--s-8); top: calc(var(--px) * var(--hud-y)); display: flex; align-items: flex-start; justify-content: space-between; }
+.stage__far { position: absolute; z-index: 2; left: 0; right: 0; top: calc(var(--px) * (var(--yf) - 56)); height: calc(var(--px) * 56); display: flex; align-items: flex-end; justify-content: center; gap: var(--s-8); }
+.stage__mid { position: absolute; z-index: 2; left: 0; right: 0; top: calc(var(--px) * var(--mid-y)); display: grid; justify-items: center; row-gap: calc(var(--px) * 40); }
+.stage__piles { display: flex; gap: var(--s-16); }
+.stage__near { position: absolute; z-index: 2; left: 0; right: 0; top: calc(var(--px) * var(--near-y)); display: flex; align-items: flex-start; justify-content: center; gap: var(--s-12); }
+.stage__hand { display: flex; }
+.stage__hand > .zone { justify-content: flex-start; }
+.stage__hand > .zone:last-child { justify-content: center; }
+.stage__hand > * + * { margin-left: calc(var(--px) * -16); }
+.stage__far .stage__hand > * + * { margin-left: calc(var(--px) * -48); }
+@media (min-width: 900px) {
+  .stage__mid { grid-template-columns: 1fr auto 1fr; row-gap: 0; align-items: center; }
+  .stage__mid .stage__piles { grid-column: 2; }
+  .stage__mid .stage__call { grid-column: 3; justify-self: start; margin-left: var(--s-24); }
+}
+/* Placeholder zone: dashed 2 ap outline (gold), dark flat fill so the label stays readable over the wood. */
+.zone { --zw: 72; --zh: 100; position: relative; box-sizing: border-box; flex: none; display: flex; align-items: center; justify-content: center; text-align: center; padding: var(--s-4);
+  width: calc(var(--px) * var(--zw)); height: calc(var(--px) * var(--zh)); color: var(--bone-100); font: 400 var(--fs-body)/calc(var(--px) * 14) var(--font-text);
+  background-color: rgba(26, 16, 12, 0.62);
+  background-image:
+    linear-gradient(90deg, var(--gold-500) 50%, transparent 0), linear-gradient(90deg, var(--gold-500) 50%, transparent 0),
+    linear-gradient(0deg, var(--gold-500) 50%, transparent 0), linear-gradient(0deg, var(--gold-500) 50%, transparent 0);
+  background-size: calc(var(--px) * 8) var(--s-2), calc(var(--px) * 8) var(--s-2), var(--s-2) calc(var(--px) * 8), var(--s-2) calc(var(--px) * 8);
+  background-position: left top, left bottom, left top, right top; background-repeat: repeat-x, repeat-x, repeat-y, repeat-y; }
+.zone--peek { --zh: 52; align-items: flex-start; }
+.zone--slot { --zw: 44; --zh: 44; }
+.zone--avatar { --zw: 56; --zh: 56; }
+.zone--btn { --zw: 160; --zh: 36; }
+.zone--tall { --zh: 100; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* 17. Power up states (merged from the page-local copies; seven pages carry an identical copy). Kind mark along the bottom
+ *     edge (spikes = Ataque, solid bar = Defensa, studs = Ventaja), button reset, hover lift, focus ring, and the state classes
+ *     .is-armed (raised + gold ring + arrow), .is-spent (sunk, checker), .is-recovered (spark; markup .pu__recover).
+ *     Add-only: the pages keep their own copies for now. Remove those copies when the
+ *     implementation branch builds the PowerUp component. */
+button.pu { border: 0; font: inherit; color: inherit; cursor: pointer; appearance: none; }
+.pu { transition: none; }
+button.pu:hover { transform: translateY(calc(var(--px) * -2)); }
+.pu:focus-visible { outline: var(--s-2) solid var(--c-focus); outline-offset: var(--s-4); }
+.pu__art { position: relative; }
+/* kind mark along the bottom edge, 3 ap tall: spikes (Ataque), solid bar (Defensa), studs (Ventaja). Ink on the kind colour. */
+.pu::before { content: ""; position: absolute; left: var(--s-6); width: calc(var(--px) * var(--av)); bottom: var(--s-3); height: var(--s-3); background-repeat: repeat-x; }
+.pu--ataque::before {
+  background-image: linear-gradient(90deg, transparent var(--s-2), var(--ink-0) 0 var(--s-4), transparent 0), linear-gradient(90deg, transparent var(--s-1), var(--ink-0) 0 calc(var(--px) * 5), transparent 0), linear-gradient(var(--ink-0), var(--ink-0));
+  background-size: var(--s-6) var(--s-1), var(--s-6) var(--s-1), 100% var(--s-1); background-position: 0 0, 0 var(--s-1), 0 var(--s-2); }
+.pu--defensa::before { background: var(--ink-0); }
+.pu--ventaja::before {
+  background-image: linear-gradient(90deg, transparent var(--s-2), var(--ink-0) 0 var(--s-4), transparent 0), linear-gradient(90deg, transparent var(--s-2), var(--ink-0) 0 var(--s-4), transparent 0);
+  background-size: var(--s-6) var(--s-1), var(--s-6) var(--s-1); background-position: 0 var(--s-1), 0 var(--s-2); }
+.pu__recover { position: absolute; left: calc(var(--px) * -5); bottom: calc(var(--px) * -5); width: calc(var(--px) * 14); height: calc(var(--px) * 14); shape-rendering: crispEdges; }
+/* armed: raised, gold ring, arrow above */
+.pu.is-armed { transform: translateY(calc(var(--px) * -4)); }
+.pu.is-armed { box-shadow: var(--pix-outline), 0 0 0 var(--s-3) var(--c-focus), inset 0 var(--px) 0 0 rgba(255,255,255,.35), inset 0 calc(var(--px) * -2) 0 0 rgba(0,0,0,.4), calc(var(--px) * 3) calc(var(--px) * 7) 0 0 var(--c-shadow); }
+.pu.is-armed::after { content: ""; position: absolute; left: calc(50% - var(--px) * 4); top: calc(var(--px) * -14); width: calc(var(--px) * 8); height: calc(var(--px) * 8);
+  background: linear-gradient(var(--c-focus), var(--c-focus)) 0 0 / calc(var(--px) * 8) calc(var(--px) * 2) no-repeat,
+              linear-gradient(var(--c-focus), var(--c-focus)) calc(var(--px) * 1) calc(var(--px) * 2) / calc(var(--px) * 6) calc(var(--px) * 2) no-repeat,
+              linear-gradient(var(--c-focus), var(--c-focus)) calc(var(--px) * 2) calc(var(--px) * 4) / calc(var(--px) * 4) calc(var(--px) * 2) no-repeat,
+              linear-gradient(var(--c-focus), var(--c-focus)) calc(var(--px) * 3) calc(var(--px) * 6) / calc(var(--px) * 2) calc(var(--px) * 2) no-repeat; }
+/* spent: sunk, brown frame, half of the art pixels switched off with a 1 ap checker */
+.pu.is-spent { --pu-c: var(--wood-800); transform: translateY(var(--s-2)); cursor: default;
+  box-shadow: var(--pix-outline), inset 0 calc(var(--px) * 2) 0 0 rgba(0,0,0,.5); }
+.pu.is-spent .pu__art::after { content: ""; position: absolute; inset: 0;
+  background: conic-gradient(var(--ink-0) 25%, transparent 0 50%, var(--ink-0) 0 75%, transparent 0) 0 0 / var(--s-2) var(--s-2); }
+/* recovered: spark on the corner and the green plus mark (markup .pu__recover) */
+.pu.is-recovered::after { content: ""; position: absolute; left: calc(var(--px) * -6); top: calc(var(--px) * -6); width: var(--px); height: var(--px); background: var(--gold-100);
+  box-shadow: var(--px) 0 0 0 var(--gold-500), calc(var(--px) * -1) 0 0 0 var(--gold-500), 0 var(--px) 0 0 var(--gold-500), 0 calc(var(--px) * -1) 0 0 var(--gold-500),
+              calc(var(--px) * 2) 0 0 0 var(--gold-500), calc(var(--px) * -2) 0 0 0 var(--gold-500), 0 calc(var(--px) * 2) 0 0 var(--gold-500), 0 calc(var(--px) * -2) 0 0 var(--gold-500),
+              calc(var(--px) * 3) 0 0 0 var(--gold-100), calc(var(--px) * -3) 0 0 0 var(--gold-100), 0 calc(var(--px) * 3) 0 0 var(--gold-100), 0 calc(var(--px) * -3) 0 0 var(--gold-100); }
+
+/* 18. Avatar helpers (merged from avatars.html, customize.html, options.html, settings.html, rivals/prep/result.html; copies are identical).
+ *     Palette hooks for the 32 x 32 portrait SVGs: skin .sk0-.sk5, hair .hc0-.hc5, cloth .cl0-.cl5, background .bg0-.bg5 set
+ *     --skin/--hair/--cloth/--bg (+ -hi / -lo) and the art reads them. The six extra colours are used only by avatar art. */
+:root {
+  --skin-fair: #f0c8a4; --skin-fair-hi: #fbe3cc; --skin-fair-lo: #c8906c; --skin-ebony: #5a301a; --skin-ebony-lo: #3a1d0e; --hair-ginger: #c4551f;
+}
+.sk0 { --skin: #f0c8a4; --skin-hi: #fbe3cc; --skin-lo: #c8906c; }
+.sk1 { --skin: var(--wood-300); --skin-hi: #f0c8a4; --skin-lo: var(--wood-500); }
+.sk2 { --skin: var(--wood-500); --skin-hi: var(--wood-300); --skin-lo: var(--wood-700); }
+.sk3 { --skin: var(--wood-600); --skin-hi: var(--wood-500); --skin-lo: var(--wood-800); }
+.sk4 { --skin: var(--wood-700); --skin-hi: var(--wood-600); --skin-lo: var(--wood-900); }
+.sk5 { --skin: #5a301a; --skin-hi: var(--wood-600); --skin-lo: #3a1d0e; }
+.hc0 { --hair: var(--ink); --hair-hi: var(--wood-800); --hair-lo: var(--ink-0); }
+.hc1 { --hair: var(--wood-700); --hair-hi: var(--wood-500); --hair-lo: var(--wood-900); }
+.hc2 { --hair: #c4551f; --hair-hi: var(--gold-600); --hair-lo: var(--gold-700); }
+.hc3 { --hair: var(--gold-500); --hair-hi: var(--gold-100); --hair-lo: var(--gold-600); }
+.hc4 { --hair: var(--bone-200); --hair-hi: var(--bone-100); --hair-lo: var(--bone-400); }
+.hc5 { --hair: var(--red-700); --hair-hi: var(--red-500); --hair-lo: var(--red-900); }
+.cl0 { --cloth: var(--blue-500); --cloth-hi: var(--blue-300); --cloth-lo: var(--blue-900); }
+.cl1 { --cloth: var(--bone-200); --cloth-hi: var(--bone-100); --cloth-lo: var(--bone-300); }
+.cl2 { --cloth: var(--red-700); --cloth-hi: var(--red-500); --cloth-lo: var(--red-900); }
+.cl3 { --cloth: var(--gold-600); --cloth-hi: var(--gold-500); --cloth-lo: var(--gold-700); }
+.cl4 { --cloth: var(--green-700); --cloth-hi: var(--green-500); --cloth-lo: var(--green-900); }
+.cl5 { --cloth: var(--slate-700); --cloth-hi: var(--chalk-dim); --cloth-lo: var(--slate-900); }
+.bg0 { --bg: var(--wall-600); --bg-2: var(--wall-700); }
+.bg1 { --bg: var(--red-900); --bg-2: var(--red-700); }
+.bg2 { --bg: var(--green-900); --bg-2: var(--green-700); }
+.bg3 { --bg: var(--blue-900); --bg-2: var(--blue-500); }
+.bg4 { --bg: var(--gold-700); --bg-2: var(--gold-600); }
+.bg5 { --bg: var(--slate-800); --bg-2: var(--slate-700); }
+.avatar--hero { --av: 128; } /* 128 ap = 4x the 32 x 32 portrait; used by customize, options and settings */
+
+/* 19. Star rating and Rival summary row (identical in avatars, rivals, prep and result). Stars are 11 ap SVGs, `.rival__score` is the number next to them. */
+.rival__nick { font: 400 var(--fs-body)/var(--lh-body) var(--font-text); color: var(--gold-100); }
+.rival__stars { display: flex; align-items: center; gap: var(--s-2); height: calc(var(--px) * 16); margin: var(--s-4) 0 var(--s-4); }
+.rival__score { margin-left: var(--s-6); color: var(--c-text-strong); }
+.star { display: block; width: calc(var(--px) * 11); height: calc(var(--px) * 11); shape-rendering: crispEdges; }

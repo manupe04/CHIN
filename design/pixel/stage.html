@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CHIN CHIN: mesa (escenario vacío)</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  /* Empty stage: the gameplay scene with labelled placeholder zones only. The table screen replaces each .zone with the
+     real component (avatar, cards, Mazo, buttons). Layout comes entirely from tokens.css (.scene--stage, .stage__*). */
+  .zone b { font-weight: 400; display: block; }
+  .stage__call .zone { --zw: 160; --zh: 56; }
+  .stage__hud .zone { --zw: 44; --zh: 44; }
+  .stage__slots { display: flex; gap: var(--s-6); }
+  .zone--avatar { padding: 0; }
+</style>
+</head>
+<body>
+<main class="scene scene--stage">
+  <div class="scene__frame">
+    <div class="scene__room" aria-hidden="true"></div>
+    <div class="scene__table" aria-hidden="true"></div>
+
+    <div class="stage__hud">
+      <div class="stage__slots">
+        <div class="zone zone--slot">Power up</div>
+        <div class="zone zone--slot">Power up</div>
+        <div class="zone zone--slot">Power up</div>
+      </div>
+      <div class="zone zone--slot">Pausa</div>
+    </div>
+
+    <section class="stage__far" aria-label="Rival">
+      <div class="zone zone--avatar">Rival</div>
+      <div class="stage__hand">
+        <div class="zone zone--peek"></div>
+        <div class="zone zone--peek"></div>
+        <div class="zone zone--peek"></div>
+        <div class="zone zone--peek">Mano del Rival</div>
+      </div>
+      <div class="zone zone--peek">Mazo del Rival</div>
+    </section>
+
+    <section class="stage__mid" aria-label="Centro de la mesa">
+      <div class="stage__piles">
+        <div class="zone">Montón 1</div>
+        <div class="zone">Montón 2</div>
+      </div>
+      <div class="stage__call"><div class="zone">Botón CHIN</div></div>
+    </section>
+
+    <section class="stage__near" aria-label="Tu lugar">
+      <div class="stage__hand">
+        <div class="zone">Carta 1</div>
+        <div class="zone">Carta 2</div>
+        <div class="zone">Carta 3</div>
+        <div class="zone">Carta 4</div>
+      </div>
+      <div class="zone">Tu Mazo</div>
+    </section>
+  </div>
+</main>
+</body>
+</html>

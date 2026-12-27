@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CHIN CHIN: ajustes</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+
+  :root {
+    /* Avatar-only colours not in the palette (also listed in the design notes). */
+    --skin-fair: #f0c8a4; --skin-fair-hi: #fbe3cc; --skin-fair-lo: #c8906c; --skin-ebony: #5a301a; --skin-ebony-lo: #3a1d0e; --hair-ginger: #c4551f;
+  }
+  .sk0 { --skin: #f0c8a4; --skin-hi: #fbe3cc; --skin-lo: #c8906c; }
+  .sk1 { --skin: var(--wood-300); --skin-hi: #f0c8a4; --skin-lo: var(--wood-500); }
+  .sk2 { --skin: var(--wood-500); --skin-hi: var(--wood-300); --skin-lo: var(--wood-700); }
+  .sk3 { --skin: var(--wood-600); --skin-hi: var(--wood-500); --skin-lo: var(--wood-800); }
+  .sk4 { --skin: var(--wood-700); --skin-hi: var(--wood-600); --skin-lo: var(--wood-900); }
+  .sk5 { --skin: #5a301a; --skin-hi: var(--wood-600); --skin-lo: #3a1d0e; }
+  .hc0 { --hair: var(--ink); --hair-hi: var(--wood-800); --hair-lo: var(--ink-0); }
+  .hc1 { --hair: var(--wood-700); --hair-hi: var(--wood-500); --hair-lo: var(--wood-900); }
+  .hc2 { --hair: #c4551f; --hair-hi: var(--gold-600); --hair-lo: var(--gold-700); }
+  .hc3 { --hair: var(--gold-500); --hair-hi: var(--gold-100); --hair-lo: var(--gold-600); }
+  .hc4 { --hair: var(--bone-200); --hair-hi: var(--bone-100); --hair-lo: var(--bone-400); }
+  .hc5 { --hair: var(--red-700); --hair-hi: var(--red-500); --hair-lo: var(--red-900); }
+  .cl0 { --cloth: var(--blue-500); --cloth-hi: var(--blue-300); --cloth-lo: var(--blue-900); }
+  .cl1 { --cloth: var(--bone-200); --cloth-hi: var(--bone-100); --cloth-lo: var(--bone-300); }
+  .cl2 { --cloth: var(--red-700); --cloth-hi: var(--red-500); --cloth-lo: var(--red-900); }
+  .cl3 { --cloth: var(--gold-600); --cloth-hi: var(--gold-500); --cloth-lo: var(--gold-700); }
+  .cl4 { --cloth: var(--green-700); --cloth-hi: var(--green-500); --cloth-lo: var(--green-900); }
+  .cl5 { --cloth: var(--slate-700); --cloth-hi: var(--chalk-dim); --cloth-lo: var(--slate-900); }
+  .bg0 { --bg: var(--wall-600); --bg-2: var(--wall-700); }
+  .bg1 { --bg: var(--red-900); --bg-2: var(--red-700); }
+  .bg2 { --bg: var(--green-900); --bg-2: var(--green-700); }
+  .bg3 { --bg: var(--blue-900); --bg-2: var(--blue-500); }
+  .bg4 { --bg: var(--gold-700); --bg-2: var(--gold-600); }
+  .bg5 { --bg: var(--slate-800); --bg-2: var(--slate-700); }
+  .avatar--hero { --av: 128; }
+  /* ---- shared screen frame (settings, customize): wall strip + shelf strip cut from the room art, then the counter ---- */
+  :root { --sw: 390; --rw: 390; --rh: 392; --wall-h: 160; --bar-y: 252; --bar-h: 72; --sign-y: 94; --room: url("assets/scenery/scene-phone-room.svg"); }
+  @media (min-width: 900px) { :root { --sw: 720; --rw: 720; --rh: 214; --wall-h: 108; --bar-y: 142; --bar-h: 50; --sign-y: 46; --room: url("assets/scenery/scene-wide-room.svg"); } }
+  html { background: var(--ink-0); }
+  .shot { width: min(100%, calc(var(--px) * var(--sw))); margin: 0 auto; background: var(--wall-800); position: relative; }
+  .wall, .shelf { position: relative; background: var(--wall-800) var(--room) 0 0 / calc(var(--px) * var(--rw)) calc(var(--px) * var(--rh)) no-repeat; image-rendering: pixelated; }
+  .wall { height: calc(var(--px) * var(--wall-h)); }
+  .shelf { height: calc(var(--px) * var(--bar-h)); background-position: 0 calc(var(--px) * var(--bar-y) * -1); }
+  .sign { position: absolute; left: 0; right: 0; top: calc(var(--px) * var(--sign-y)); margin: 0; white-space: nowrap; text-align: center; font: 400 var(--fs-display)/var(--lh-display) var(--font-display); color: var(--bone-100);
+    text-shadow:
+      calc(var(--px) * -2) 0 0 var(--ink-0), calc(var(--px) * 2) 0 0 var(--ink-0), 0 calc(var(--px) * -2) 0 var(--ink-0), 0 calc(var(--px) * 2) 0 var(--ink-0),
+      calc(var(--px) * -2) calc(var(--px) * -2) 0 var(--ink-0), calc(var(--px) * 2) calc(var(--px) * -2) 0 var(--ink-0), calc(var(--px) * -2) calc(var(--px) * 2) 0 var(--ink-0),
+      calc(var(--px) * 1) calc(var(--px) * 2) 0 var(--red-700), calc(var(--px) * 2) calc(var(--px) * 3) 0 var(--red-700), calc(var(--px) * 3) calc(var(--px) * 4) 0 var(--red-700), calc(var(--px) * 4) calc(var(--px) * 5) 0 var(--red-700),
+      calc(var(--px) * 3) calc(var(--px) * 6) 0 var(--ink-0), calc(var(--px) * 4) calc(var(--px) * 7) 0 var(--ink-0), calc(var(--px) * 5) calc(var(--px) * 7) 0 var(--ink-0), calc(var(--px) * 6) calc(var(--px) * 6) 0 var(--ink-0), calc(var(--px) * 6) calc(var(--px) * 5) 0 var(--ink-0); }
+  /* counter: the bar top the panels sit on. Darker than the table under the lamp, same plank seams. */
+  .counter { position: relative; background-color: var(--wood-800);
+    background-image: repeating-linear-gradient(0deg, transparent 0 calc(var(--px) * 31), rgba(26, 16, 12, 0.4) 0 calc(var(--px) * 32)), repeating-linear-gradient(0deg, transparent 0 calc(var(--px) * 64), rgba(255, 210, 140, 0.05) 0 calc(var(--px) * 96));
+    box-shadow: inset 0 var(--px) 0 0 var(--ink-0), inset 0 calc(var(--px) * 3) 0 0 var(--wood-500), inset 0 calc(var(--px) * 4) 0 0 var(--wood-300), inset 0 calc(var(--px) * 6) 0 0 var(--wood-600), inset 0 calc(var(--px) * 7) 0 0 var(--ink-0); }
+  .base { height: calc(var(--px) * 20); background: linear-gradient(0deg, var(--ink-0) 0 calc(var(--px) * 6), var(--wood-900) 0 calc(var(--px) * 12), var(--wood-600) 0 calc(var(--px) * 14), var(--wood-500) 0 calc(var(--px) * 16), var(--ink-0) 0 calc(var(--px) * 17), var(--wood-700) 0); }
+  .prop { position: absolute; display: block; image-rendering: pixelated; }
+  .prop::after { content: ""; position: absolute; z-index: -1; left: calc(var(--px) * 2); right: calc(var(--px) * -4); bottom: calc(var(--px) * -3); height: calc(var(--px) * 4); background: rgba(26, 16, 12, 0.6); }
+  .set-label { font: 400 var(--fs-h2)/var(--lh-h2) var(--font-display); color: var(--c-text-strong); margin: 0; }
+  .frame-label { box-sizing: border-box; margin: 0; padding: var(--s-6) var(--s-12); background: var(--ink-0); color: var(--bone-300); font: 400 var(--fs-body)/var(--lh-body) var(--font-text); border-top: calc(var(--px) * 2) solid var(--wood-800); }
+  .frame-label b { color: var(--gold-500); font-weight: 400; }
+  .ico { display: block; shape-rendering: crispEdges; flex: none; width: calc(var(--px) * 16); height: calc(var(--px) * 12); }
+  .ico--sq { height: calc(var(--px) * 16); }
+  .btn { padding-inline: var(--s-16); }
+  .btn--danger { --btn-face: var(--red-900); --btn-face-hover: #7a1726; --btn-hi: var(--red-700); --btn-lo: var(--ink-0); --btn-text: var(--red-100); --ol-c: var(--red-500); }
+  .btn svg { color: currentColor; }
+  .seg--full { display: flex; width: 100%; }
+  .seg--full .seg__opt { padding-inline: var(--s-8); }
+  .scrim { position: absolute; inset: 0; z-index: 8; background-color: rgba(26, 16, 12, 0.62); background-image: conic-gradient(var(--ink-0) 25%, transparent 0 50%, var(--ink-0) 0 75%, transparent 0); background-size: calc(var(--px) * 2) calc(var(--px) * 2); }
+
+
+  /* ---- Ajustes ---- */
+  .setp { position: relative; padding: var(--s-16) var(--s-16) 0; }
+  .sets { box-sizing: border-box; display: grid; gap: 0; padding: var(--s-16); margin: 0; }
+  .sets__col { display: grid; align-content: start; }
+  .set { position: relative; padding-block: var(--s-12) var(--s-12); border: 0; margin: 0; min-width: 0;
+    background: linear-gradient(180deg, var(--wood-900) 0 var(--px), var(--wood-500) 0 calc(var(--px) * 2), transparent 0) 0 0 / 100% calc(var(--px) * 2) no-repeat; }
+  .sets__col:first-child > .set:first-child { background: none; padding-top: 0; }
+  .sets__col:last-child > .set:last-child { padding-bottom: 0; }
+  .set__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-8); margin: 0 0 var(--s-8); padding: 0; }
+  .set__val { font: 400 var(--fs-h2)/var(--lh-h2) var(--font-display); color: var(--gold-500); }
+  .set__hint { margin: var(--s-6) 0 0; font: 400 var(--fs-body)/var(--lh-body) var(--font-text); color: var(--bone-200); max-width: 46ch; }
+  .vol { display: flex; align-items: center; gap: var(--s-8); }
+  .btn--mute { padding-inline: var(--s-8); gap: var(--s-6); margin: 0; flex: none; }
+  .btn--mute[aria-pressed="true"] { --btn-face: var(--wood-900); --btn-text: var(--gold-100); box-shadow: var(--pix-outline), inset 0 calc(var(--px) * 3) 0 0 var(--ink-0), inset var(--px) 0 0 0 var(--ink-0), 0 var(--px) 0 0 var(--c-shadow); transform: translateY(calc(var(--px) * 3)); }
+  .slider { -webkit-appearance: none; appearance: none; box-sizing: border-box; margin: 0; padding: 0; width: calc(var(--px) * 190); height: var(--h-ctl); background: transparent; cursor: pointer; flex: none; }
+  .slider::-webkit-slider-runnable-track { height: calc(var(--px) * 16); background:
+      repeating-linear-gradient(90deg, transparent 0 calc(var(--px) * 17), rgba(26, 16, 12, 0.75) 0 calc(var(--px) * 18)),
+      linear-gradient(90deg, var(--fillc, var(--gold-500)) 0 calc(var(--px) * var(--fill)), transparent 0), var(--ink-0);
+    box-shadow: 0 calc(var(--px) * -1) 0 0 var(--wood-300), 0 var(--px) 0 0 var(--wood-300), calc(var(--px) * -1) 0 0 0 var(--wood-300), var(--px) 0 0 0 var(--wood-300), inset 0 calc(var(--px) * 3) 0 0 rgba(0, 0, 0, 0.55); }
+  .slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: calc(var(--px) * 10); height: calc(var(--px) * 32); margin-top: calc(var(--px) * -8); border: 0; border-radius: 0; background: var(--wood-300);
+    box-shadow: 0 0 0 var(--px) var(--ink-0), inset 0 var(--px) 0 0 var(--wood-100), inset var(--px) 0 0 0 var(--wood-100), inset 0 calc(var(--px) * -3) 0 0 var(--wood-500), inset calc(var(--px) * -1) 0 0 0 var(--wood-500), 0 calc(var(--px) * 3) 0 0 var(--c-shadow); }
+  .slider::-moz-range-track { height: calc(var(--px) * 16); background: var(--ink-0); box-shadow: 0 0 0 var(--px) var(--wood-300); }
+  .slider::-moz-range-progress { height: calc(var(--px) * 16); background: var(--gold-500); }
+  .slider::-moz-range-thumb { width: calc(var(--px) * 10); height: calc(var(--px) * 32); border: var(--px) solid var(--ink-0); border-radius: 0; background: var(--wood-300); box-sizing: border-box; }
+  .slider:focus-visible { outline: none; }
+  .slider:focus-visible::-webkit-slider-thumb, .slider.is-focus::-webkit-slider-thumb { outline: calc(var(--px) * 2) solid var(--c-focus); outline-offset: calc(var(--px) * 3); }
+  .slider:disabled { cursor: not-allowed; --fillc: var(--wood-600); }
+  .slider:disabled::-webkit-slider-thumb { background: var(--wood-600); box-shadow: 0 0 0 var(--px) var(--ink-0), inset 0 var(--px) 0 0 var(--wood-500), inset 0 calc(var(--px) * -3) 0 0 var(--wood-800); }
+  .switch { display: flex; align-items: center; gap: var(--s-12); min-height: var(--h-ctl); padding: 0; margin: 0; border: 0; background: none; color: var(--bone-100); font: 400 var(--fs-h2)/var(--lh-h2) var(--font-display); cursor: pointer; text-align: start; }
+  .switch:focus-visible { outline: calc(var(--px) * 2) solid var(--c-focus); outline-offset: calc(var(--px) * 4); }
+  .switch__track { position: relative; flex: none; width: calc(var(--px) * 44); height: calc(var(--px) * 24); background: var(--ink-0); box-shadow: var(--pix-outline); --ol-c: var(--wood-300); box-shadow: var(--pix-outline), inset 0 calc(var(--px) * 3) 0 0 #000; }
+  .switch__thumb { position: absolute; top: calc(var(--px) * 3); left: calc(var(--px) * 3); width: calc(var(--px) * 16); height: calc(var(--px) * 18); background: var(--wood-300); box-shadow: 0 0 0 var(--px) var(--ink-0), inset 0 var(--px) 0 0 var(--wood-100), inset 0 calc(var(--px) * -3) 0 0 var(--wood-500); }
+  .switch[aria-checked="true"] .switch__track { background: var(--green-700); --ol-c: var(--green-500); }
+  .switch[aria-checked="true"] .switch__thumb { left: calc(var(--px) * 25); background: var(--bone-100); }
+  .switch__text { min-width: calc(var(--px) * 24); }
+  .demo { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-12); margin-top: var(--s-12); }
+  .demo__cell { margin: 0; padding: var(--s-8); background: var(--wall-900); box-shadow: var(--pix-outline); --ol-c: var(--ink-0); }
+  .demo__cell figcaption { margin: 0 0 var(--s-6); font: 400 var(--fs-body)/var(--lh-body) var(--font-text); color: var(--bone-100); }
+  .demo__row { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-8); }
+  .demo__card { position: relative; margin-top: calc(var(--px) * 12); flex: none; width: var(--card-w); height: var(--card-h); }
+  .demo__card img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+  .demo__card::before { content: ""; position: absolute; inset: 0; box-shadow: 0 0 0 calc(var(--px) * 2) var(--gold-500); pointer-events: none; }
+  .demo__cell--on .demo__card::before { box-shadow: 0 0 0 calc(var(--px) * 2) var(--ink-0), 0 0 0 calc(var(--px) * 6) var(--gold-500), 0 0 0 calc(var(--px) * 7) var(--ink-0); }
+  .demo__mark { position: absolute; left: calc(50% - var(--px) * 5); top: calc(var(--px) * -17); width: calc(var(--px) * 11); height: calc(var(--px) * 6); color: var(--gold-500); }
+  .demo__pu { display: grid; justify-items: center; gap: var(--s-8); text-align: center; font: 400 var(--fs-body)/var(--lh-body) var(--font-text); color: var(--bone-100); }
+  .pu--pat .pu__pat { position: absolute; inset: calc(var(--px) * 1); pointer-events: none; background: conic-gradient(rgba(26, 16, 12, 0.55) 25%, transparent 0 50%, rgba(26, 16, 12, 0.55) 0 75%, transparent 0) 0 0 / calc(var(--px) * 2) calc(var(--px) * 2); -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); padding: calc(var(--px) * 5); box-sizing: border-box; }
+  .foot { position: relative; height: calc(var(--px) * 92); margin-top: var(--s-12); }
+  .foot .btn { position: absolute; left: calc(50% - var(--px) * 80); top: calc(var(--px) * 14); width: calc(var(--px) * 160); margin: 0; }
+  .foot .prop--l { left: calc(var(--px) * 30); top: calc(var(--px) * 30); } .foot .prop--r { right: calc(var(--px) * 30); top: calc(var(--px) * 38); }
+  .auto { margin: var(--s-12) auto 0; max-width: none; text-align: center; color: var(--c-text-muted); }
+  /* second frame: the screen under a confirmation dialog */
+  .vp { position: relative; width: min(100%, calc(var(--px) * var(--sw))); height: calc(var(--px) * 844); margin: 0 auto; overflow: hidden; background: var(--wall-900); display: flex; align-items: flex-end; }
+  .vp .shot { width: 100%; }
+  .dlg { position: absolute; z-index: 9; left: 0; right: 0; top: calc(var(--px) * 250); margin-inline: auto; box-sizing: border-box; width: calc(var(--px) * 340); padding: var(--s-16); }
+  .dlg__title { display: flex; align-items: center; gap: var(--s-8); margin: 0 0 var(--s-8); font: 400 var(--fs-h1)/var(--lh-h1) var(--font-display); color: var(--red-100); }
+  .dlg p { margin: 0 0 var(--s-8); font: 400 var(--fs-body)/var(--lh-body) var(--font-text); color: var(--chalk); }
+  .dlg__btns { display: grid; gap: var(--s-12); margin-top: var(--s-16); }
+  .dlg__btns .btn { margin: 0; }
+  /* third frame: states and the text size sketch */
+  .states { padding: var(--s-16) 0; display: grid; gap: var(--s-16); }
+  .states > .panel { margin-inline: var(--s-16); }
+  .states > p, .sketch-wrap > p { padding-inline: var(--s-16); }
+  .sketch-wrap { display: grid; gap: var(--s-12); }
+  .sketch-lab { margin: 0; color: var(--gold-500); }
+  .sketch { position: relative; width: calc(var(--px) * 390); height: calc(var(--px) * 300); margin: 0 auto; overflow: hidden; background: var(--ink-0) url("assets/scenery/scene-stage-phone-table.svg") 0 calc(100% + var(--px) * 18) / calc(var(--px) * 390) calc(var(--px) * 576) no-repeat; image-rendering: pixelated; }
+  .sketch > * { position: absolute; }
+  .sketch .toast { left: calc(var(--px) * 24); right: calc(var(--px) * 24); top: calc(var(--px) * 12); }
+  .sketch .chin { left: calc(50% - var(--px) * 70); width: calc(var(--px) * 140); top: calc(var(--px) * 86); margin: 0; }
+  .sketch .hand { left: calc(var(--px) * 33); top: calc(var(--px) * 186); display: flex; }
+  .sketch .hand .stand + .stand { margin-left: calc(var(--px) * -16); }
+  .sketch .mazo { left: calc(var(--px) * 285); top: calc(var(--px) * 186); }
+  .sketch .hand img, .sketch .mazo img { display: block; width: 100%; }
+  .sketch--big .toast { top: calc(var(--px) * 8); } .sketch--big .chin { top: calc(var(--px) * 92); width: calc(var(--px) * 200); left: calc(50% - var(--px) * 100); }
+  .t-grande { --fs-body: var(--fs-lead); --lh-body: var(--lh-lead); --fs-h2: var(--fs-h1); --lh-h2: var(--lh-h1); --h-ctl: var(--h-ctl-lg); }
+  .states .only-desktop { display: none; }
+  @media (min-width: 900px) {
+    .sets { grid-template-columns: 1fr 1fr; column-gap: var(--s-24); width: calc(var(--px) * 640); margin-inline: auto; }
+    .sets__col:last-child > .set:first-child { background: none; padding-top: 0; }
+    .sets__col:first-child > .set:last-child { padding-bottom: 0; }
+    .foot { height: calc(var(--px) * 80); }
+    .foot .btn { left: calc(50% - var(--px) * 80); }
+    .foot .prop--l { left: calc(var(--px) * 120); } .foot .prop--r { right: calc(var(--px) * 120); }
+    .vp { height: calc(var(--px) * 450); } .dlg { top: calc(var(--px) * 100); width: calc(var(--px) * 360); }
+    .sketch-wrap { display: none; } .states .only-desktop { display: block; }
+  }
+
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false" shape-rendering="crispEdges">
+
+<symbol id="i-ok" viewBox="0 0 16 16"><path fill="currentColor" d="M14 3h2v1h-2zM13 4h3v1h-3zM12 5h3v1h-3zM2 6h2v1h-2zM11 6h3v1h-3zM2 7h3v1h-3zM10 7h3v1h-3zM3 8h3v1h-3zM9 8h3v1h-3zM4 9h3v1h-3zM8 9h3v1h-3zM5 10h5v1h-5zM6 11h3v1h-3zM7 12h1v1h-1z"/></symbol>
+<symbol id="i-warn" viewBox="0 0 16 16"><path fill="currentColor" d="M7 1h2v1h-2zM7 2h2v1h-2zM6 3h4v1h-4zM6 4h4v1h-4zM5 5h2v1h-2zM9 5h2v1h-2zM5 6h2v1h-2zM9 6h2v1h-2zM4 7h3v1h-3zM9 7h3v1h-3zM4 8h3v1h-3zM9 8h3v1h-3zM3 9h4v1h-4zM9 9h4v1h-4zM3 10h10v1h-10zM2 11h4v1h-4zM10 11h4v1h-4zM2 12h12v1h-12zM1 13h14v1h-14z"/><path fill="#1a100c" d="M7 5h2v1h-2zM7 6h2v1h-2zM7 7h2v1h-2zM7 8h2v1h-2zM7 9h2v1h-2zM6 11h4v1h-4z"/></symbol>
+<symbol id="i-info" viewBox="0 0 16 16"><path fill="currentColor" d="M6 1h4v1h-4zM6 2h4v1h-4zM6 4h4v1h-4zM6 5h4v1h-4zM6 6h4v1h-4zM6 7h4v1h-4zM6 8h4v1h-4zM6 9h4v1h-4zM6 10h4v1h-4zM5 11h6v1h-6z"/></symbol>
+<symbol id="i-speaker" viewBox="0 0 16 12"><path fill="currentColor" d="M7 1h1v1h-1zM6 2h2v1h-2zM11 2h1v1h-1zM5 3h3v1h-3zM12 3h1v1h-1zM0 4h4v1h-4zM5 4h3v1h-3zM10 4h1v1h-1zM13 4h1v1h-1zM0 5h4v1h-4zM5 5h3v1h-3zM11 5h1v1h-1zM14 5h1v1h-1zM0 6h4v1h-4zM5 6h3v1h-3zM11 6h1v1h-1zM14 6h1v1h-1zM0 7h4v1h-4zM5 7h3v1h-3zM10 7h1v1h-1zM13 7h1v1h-1zM5 8h3v1h-3zM12 8h1v1h-1zM6 9h2v1h-2zM11 9h1v1h-1zM7 10h1v1h-1z"/></symbol>
+<symbol id="i-speaker-off" viewBox="0 0 16 12"><path fill="currentColor" d="M7 1h1v1h-1zM6 2h2v1h-2zM5 3h3v1h-3zM9 3h1v1h-1zM14 3h1v1h-1zM0 4h4v1h-4zM5 4h3v1h-3zM10 4h1v1h-1zM13 4h1v1h-1zM0 5h4v1h-4zM5 5h3v1h-3zM11 5h2v1h-2zM0 6h4v1h-4zM5 6h3v1h-3zM11 6h2v1h-2zM0 7h4v1h-4zM5 7h3v1h-3zM10 7h1v1h-1zM13 7h1v1h-1zM5 8h3v1h-3zM9 8h1v1h-1zM14 8h1v1h-1zM6 9h2v1h-2zM7 10h1v1h-1z"/></symbol>
+<symbol id="i-chevron" viewBox="0 0 6 11"><path fill="currentColor" d="M0 0h1v1h-1zM0 1h2v1h-2zM1 2h2v1h-2zM2 3h2v1h-2zM3 4h2v1h-2zM4 5h2v1h-2zM3 6h2v1h-2zM2 7h2v1h-2zM1 8h2v1h-2zM0 9h2v1h-2zM0 10h1v1h-1z"/></symbol>
+<symbol id="i-die" viewBox="0 0 16 16"><path fill="currentColor" d="M1 1h14v1h-14zM1 2h1v1h-1zM14 2h1v1h-1zM1 3h1v1h-1zM14 3h1v1h-1zM1 4h1v1h-1zM4 4h2v1h-2zM10 4h2v1h-2zM14 4h1v1h-1zM1 5h1v1h-1zM4 5h2v1h-2zM10 5h2v1h-2zM14 5h1v1h-1zM1 6h1v1h-1zM14 6h1v1h-1zM1 7h1v1h-1zM7 7h2v1h-2zM14 7h1v1h-1zM1 8h1v1h-1zM7 8h2v1h-2zM14 8h1v1h-1zM1 9h1v1h-1zM14 9h1v1h-1zM1 10h1v1h-1zM4 10h2v1h-2zM10 10h2v1h-2zM14 10h1v1h-1zM1 11h1v1h-1zM4 11h2v1h-2zM10 11h2v1h-2zM14 11h1v1h-1zM1 12h1v1h-1zM14 12h1v1h-1zM1 13h1v1h-1zM14 13h1v1h-1zM1 14h14v1h-14z"/></symbol>
+<symbol id="i-back" viewBox="0 0 9 9"><path fill="currentColor" d="M4 0h1v1h-1zM3 1h2v1h-2zM2 2h3v1h-3zM1 3h4v1h-4zM0 4h9v1h-9zM1 5h4v1h-4zM2 6h3v1h-3zM3 7h2v1h-2zM4 8h1v1h-1z"/></symbol>
+
+<symbol id="b-ataque" viewBox="0 0 14 14"><path fill="#1a100c" d="M0 0h14v1h-14zM0 1h1v1h-1zM13 1h1v1h-1zM0 2h1v1h-1zM8 2h1v1h-1zM13 2h1v1h-1zM0 3h1v1h-1zM7 3h3v1h-3zM13 3h1v1h-1zM0 4h1v1h-1zM6 4h5v1h-5zM13 4h1v1h-1zM0 5h1v1h-1zM5 5h2v1h-2zM8 5h4v1h-4zM13 5h1v1h-1zM0 6h1v1h-1zM4 6h2v1h-2zM9 6h3v1h-3zM13 6h1v1h-1zM0 7h1v1h-1zM3 7h2v1h-2zM10 7h4v1h-4zM0 8h1v1h-1zM7 8h1v1h-1zM13 8h1v1h-1zM0 9h1v1h-1zM7 9h1v1h-1zM13 9h1v1h-1zM0 10h1v1h-1zM7 10h1v1h-1zM13 10h1v1h-1zM0 11h1v1h-1zM13 11h1v1h-1zM0 12h1v1h-1zM13 12h1v1h-1zM0 13h14v1h-14z"/><path fill="#e23b34" d="M1 1h12v1h-12zM1 2h7v1h-7zM9 2h4v1h-4zM1 3h6v1h-6zM10 3h3v1h-3zM1 4h5v1h-5zM11 4h2v1h-2zM1 5h4v1h-4zM7 5h1v1h-1zM12 5h1v1h-1zM1 6h3v1h-3zM6 6h3v1h-3zM12 6h1v1h-1zM1 7h2v1h-2zM5 7h5v1h-5zM1 8h6v1h-6zM8 8h5v1h-5zM1 9h6v1h-6zM8 9h5v1h-5zM1 10h6v1h-6zM8 10h5v1h-5zM1 11h12v1h-12zM1 12h12v1h-12z"/></symbol>
+<symbol id="b-defensa" viewBox="0 0 14 14"><path fill="#1a100c" d="M0 0h14v1h-14zM0 1h1v1h-1zM13 1h1v1h-1zM0 2h1v1h-1zM3 2h8v1h-8zM13 2h1v1h-1zM0 3h1v1h-1zM3 3h1v1h-1zM10 3h1v1h-1zM13 3h1v1h-1zM0 4h1v1h-1zM3 4h1v1h-1zM10 4h1v1h-1zM13 4h1v1h-1zM0 5h1v1h-1zM3 5h1v1h-1zM10 5h1v1h-1zM13 5h1v1h-1zM0 6h1v1h-1zM3 6h1v1h-1zM10 6h1v1h-1zM13 6h1v1h-1zM0 7h1v1h-1zM4 7h1v1h-1zM9 7h1v1h-1zM13 7h1v1h-1zM0 8h1v1h-1zM4 8h1v1h-1zM9 8h1v1h-1zM13 8h1v1h-1zM0 9h1v1h-1zM5 9h1v1h-1zM8 9h1v1h-1zM13 9h1v1h-1zM0 10h1v1h-1zM6 10h2v1h-2zM13 10h1v1h-1zM0 11h1v1h-1zM13 11h1v1h-1zM0 12h1v1h-1zM13 12h1v1h-1zM0 13h14v1h-14z"/><path fill="#3a86c8" d="M1 1h12v1h-12zM1 2h2v1h-2zM11 2h2v1h-2zM1 3h2v1h-2zM4 3h6v1h-6zM11 3h2v1h-2zM1 4h2v1h-2zM4 4h6v1h-6zM11 4h2v1h-2zM1 5h2v1h-2zM4 5h6v1h-6zM11 5h2v1h-2zM1 6h2v1h-2zM4 6h6v1h-6zM11 6h2v1h-2zM1 7h3v1h-3zM5 7h4v1h-4zM10 7h3v1h-3zM1 8h3v1h-3zM5 8h4v1h-4zM10 8h3v1h-3zM1 9h4v1h-4zM6 9h2v1h-2zM9 9h4v1h-4zM1 10h5v1h-5zM8 10h5v1h-5zM1 11h12v1h-12zM1 12h12v1h-12z"/></symbol>
+<symbol id="b-ventaja" viewBox="0 0 14 14"><path fill="#1a100c" d="M0 0h14v1h-14zM0 1h1v1h-1zM13 1h1v1h-1zM0 2h1v1h-1zM6 2h2v1h-2zM13 2h1v1h-1zM0 3h1v1h-1zM6 3h2v1h-2zM13 3h1v1h-1zM0 4h1v1h-1zM6 4h2v1h-2zM13 4h1v1h-1zM0 5h1v1h-1zM3 5h8v1h-8zM13 5h1v1h-1zM0 6h1v1h-1zM3 6h8v1h-8zM13 6h1v1h-1zM0 7h1v1h-1zM6 7h2v1h-2zM13 7h1v1h-1zM0 8h1v1h-1zM6 8h2v1h-2zM13 8h1v1h-1zM0 9h1v1h-1zM6 9h2v1h-2zM13 9h1v1h-1zM0 10h1v1h-1zM13 10h1v1h-1zM0 11h1v1h-1zM13 11h1v1h-1zM0 12h1v1h-1zM13 12h1v1h-1zM0 13h14v1h-14z"/><path fill="#f6c83a" d="M1 1h12v1h-12zM1 2h5v1h-5zM8 2h5v1h-5zM1 3h5v1h-5zM8 3h5v1h-5zM1 4h5v1h-5zM8 4h5v1h-5zM1 5h2v1h-2zM11 5h2v1h-2zM1 6h2v1h-2zM11 6h2v1h-2zM1 7h5v1h-5zM8 7h5v1h-5zM1 8h5v1h-5zM8 8h5v1h-5zM1 9h5v1h-5zM8 9h5v1h-5zM1 10h12v1h-12zM1 11h12v1h-12zM1 12h12v1h-12z"/></symbol>
+<symbol id="i-down" viewBox="0 0 11 6"><path fill="currentColor" d="M1 0h9v1h-9zM2 1h7v1h-7zM3 2h5v1h-5zM4 3h3v1h-3zM5 4h1v1h-1z"/></symbol>
+</svg>
+
+<main id="main">
+  <p class="frame-label"><b>Marco 1.</b> Ajustes, cada cambio al instante.</p>
+  
+<div class="shot">
+  <header class="wall"><h1 class="sign" aria-hidden="true">Ajustes</h1></header>
+  <div class="shelf" aria-hidden="true"></div>
+  <div class="counter">
+    <div class="setp">
+      <div class="sets panel">
+        <div class="sets__col">
+          <div class="set" role="group" aria-labelledby="a-l-vol">
+            <div class="set__head"><span class="set-label" id="a-l-vol">Volumen</span><output class="set__val" for="a-vol">70 %</output></div>
+            <div class="vol">
+              <input class="slider" id="a-vol" type="range" min="0" max="100" step="5" value="70" aria-labelledby="a-l-vol" style="--fill: 131">
+              <button class="btn btn--secondary btn--mute" type="button" aria-pressed="false"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-speaker"/></svg>Silenciar</button>
+            </div>
+          </div>
+          <div class="set">
+            <div class="set__head"><span class="set-label" id="a-l-lang">Idioma</span></div>
+            <div class="seg seg--full" role="radiogroup" aria-labelledby="a-l-lang">
+              <button class="seg__opt" role="radio" aria-checked="true" type="button" lang="es">Español</button>
+              <button class="seg__opt" role="radio" aria-checked="false" type="button" lang="en">English</button>
+            </div>
+          </div>
+          <div class="set">
+            <div class="set__head"><span class="set-label" id="a-l-size">Tamaño del texto</span></div>
+            <div class="seg seg--full" role="radiogroup" aria-labelledby="a-l-size" aria-describedby="a-h-size">
+              <button class="seg__opt" role="radio" aria-checked="true" type="button">Normal</button>
+              <button class="seg__opt" role="radio" aria-checked="false" type="button">Grande</button>
+            </div>
+            <p class="set__hint" id="a-h-size">Grande agranda los textos y los botones. Las cartas no cambian de tamaño.</p>
+          </div>
+          <div class="set">
+            <div class="set__head"><span class="set-label" id="a-l-mov">Movimiento</span></div>
+            <div class="seg seg--full" role="radiogroup" aria-labelledby="a-l-mov" aria-describedby="a-h-mov">
+              <button class="seg__opt" role="radio" aria-checked="true" type="button">Del sistema</button>
+              <button class="seg__opt" role="radio" aria-checked="false" type="button">Reducido</button>
+              <button class="seg__opt" role="radio" aria-checked="false" type="button">Completo</button>
+            </div>
+            <p class="set__hint" id="a-h-mov">Del sistema sigue lo que pide tu dispositivo. Reducido quita las animaciones.</p>
+          </div>
+        </div>
+        <div class="sets__col">
+          <div class="set">
+            <div class="set__head"><span class="set-label" id="a-l-col">No depender del color</span></div>
+            <button class="switch" type="button" role="switch" aria-checked="false" aria-labelledby="a-l-col" aria-describedby="a-h-col"><span class="switch__track"><span class="switch__thumb"></span></span><span class="switch__text">No</span></button>
+            <p class="set__hint" id="a-h-col">Suma forma y contraste a lo que se distingue por color. Así se ve:</p>
+            <div class="demo">
+          <figure class="demo__cell">
+            <figcaption>Ahora</figcaption>
+            <div class="demo__row">
+              <span class="demo__card"><img src="assets/cards/oro-7.svg" alt="Siete de oro, jugable, con marco dorado"></span>
+              <span class="demo__pu">
+                <span class="pu pu--ataque pu--sm"><span class="pu__art"><img class="px-img" src="assets/powerups/estocada.svg" alt=""></span><svg class="pu__badge" aria-hidden="true"><use href="#b-ataque"/></svg></span>
+                
+              </span>
+            </div>
+          </figure>
+          <figure class="demo__cell demo__cell--on">
+            <figcaption>Con la opción</figcaption>
+            <div class="demo__row">
+              <span class="demo__card"><img src="assets/cards/oro-7.svg" alt="Siete de oro, jugable, con flecha y marco doble"><svg class="demo__mark" aria-hidden="true"><use href="#i-down"/></svg></span>
+              <span class="demo__pu">
+                <span class="pu pu--ataque pu--sm pu--pat"><span class="pu__art"><img class="px-img" src="assets/powerups/estocada.svg" alt=""></span><span class="pu__pat"></span><svg class="pu__badge" aria-hidden="true"><use href="#b-ataque"/></svg></span>
+                <span>Ataque</span>
+              </span>
+            </div>
+          </figure>
+            </div>
+          </div>
+          <div class="set">
+            <div class="set__head"><span class="set-label" id="a-l-his">Historial</span></div>
+            <button class="btn btn--danger btn--block" type="button" aria-describedby="a-h-his"><svg class="ico ico--sq" aria-hidden="true" focusable="false"><use href="#i-warn"/></svg>Borrar Historial</button>
+            <p class="set__hint" id="a-h-his">Borra tus Partidas, Chines y power ups. Tu Avatar y tus Ajustes se quedan.</p>
+          </div>
+        </div>
+      </div>
+      <p class="auto t-body">Los cambios se guardan solos.</p>
+      <div class="foot">
+        <img class="prop prop--l px-img" src="assets/scenery/props/cortado.svg" alt="" style="width: calc(var(--px) * 28)">
+        <a class="btn btn--secondary" href="options.html">Volver</a>
+        <img class="prop prop--r px-img" src="assets/scenery/props/mani.svg" alt="" style="width: calc(var(--px) * 28)">
+      </div>
+    </div>
+  </div>
+  <div class="base" aria-hidden="true"></div>
+</div>
+
+  <p class="frame-label"><b>Marco 2.</b> Confirmar Borrar Historial. Foco inicial: Conservar.</p>
+  <div class="vp">
+    <div class="shot" inert aria-hidden="true">
+
+  <header class="wall"><h1 class="sign" aria-hidden="true">Ajustes</h1></header>
+  <div class="shelf" aria-hidden="true"></div>
+  <div class="counter">
+    <div class="setp">
+      <div class="sets panel">
+        <div class="sets__col">
+          <div class="set" role="group" aria-labelledby="b-l-vol">
+            <div class="set__head"><span class="set-label" id="b-l-vol">Volumen</span><output class="set__val" for="b-vol">70 %</output></div>
+            <div class="vol">
+              <input class="slider" id="b-vol" type="range" min="0" max="100" step="5" value="70" aria-labelledby="b-l-vol" style="--fill: 131">
+              <button class="btn btn--secondary btn--mute" type="button" aria-pressed="false"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-speaker"/></svg>Silenciar</button>
+            </div>
+          </div>
+          <div class="set">
+            <div class="set__head"><span class="set-label" id="b-l-lang">Idioma</span></div>
+            <div class="seg seg--full" role="radiogroup" aria-labelledby="b-l-lang">
+              <button class="seg__opt" role="radio" aria-checked="true" type="button" lang="es">Español</button>
+              <button class="seg__opt" role="radio" aria-checked="false" type="button" lang="en">English</button>
+            </div>
+          </div>
+          <div class="set">
+            <div class="set__head"><span class="set-label" id="b-l-size">Tamaño del texto</span></div>
+            <div class="seg seg--full" role="radiogroup" aria-labelledby="b-l-size" aria-describedby="b-h-size">
+              <button class="seg__opt" role="radio" aria-checked="true" type="button">Normal</button>
+              <button class="seg__opt" role="radio" aria-checked="false" type="button">Grande</button>
+            </div>
+            <p class="set__hint" id="b-h-size">Grande agranda los textos y los botones. Las cartas no cambian de tamaño.</p>
+          </div>
+          <div class="set">
+            <div class="set__head"><span class="set-label" id="b-l-mov">Movimiento</span></div>
+            <div class="seg seg--full" role="radiogroup" aria-labelledby="b-l-mov" aria-describedby="b-h-mov">
+              <button class="seg__opt" role="radio" aria-checked="true" type="button">Del sistema</button>
+              <button class="seg__opt" role="radio" aria-checked="false" type="button">Reducido</button>
+              <button class="seg__opt" role="radio" aria-checked="false" type="button">Completo</button>
+            </div>
+            <p class="set__hint" id="b-h-mov">Del sistema sigue lo que pide tu dispositivo. Reducido quita las animaciones.</p>
+          </div>
+        </div>
+        <div class="sets__col">
+          <div class="set">
+            <div class="set__head"><span class="set-label" id="b-l-col">No depender del color</span></div>
+            <button class="switch" type="button" role="switch" aria-checked="false" aria-labelledby="b-l-col" aria-describedby="b-h-col"><span class="switch__track"><span class="switch__thumb"></span></span><span class="switch__text">No</span></button>
+            <p class="set__hint" id="b-h-col">Suma forma y contraste a lo que se distingue por color. Así se ve:</p>
+            <div class="demo">
+          <figure class="demo__cell">
+            <figcaption>Ahora</figcaption>
+            <div class="demo__row">
+              <span class="demo__card"><img src="assets/cards/oro-7.svg" alt="Siete de oro, jugable, con marco dorado"></span>
+              <span class="demo__pu">
+                <span class="pu pu--ataque pu--sm"><span class="pu__art"><img class="px-img" src="assets/powerups/estocada.svg" alt=""></span><svg class="pu__badge" aria-hidden="true"><use href="#b-ataque"/></svg></span>
+                
+              </span>
+            </div>
+          </figure>
+          <figure class="demo__cell demo__cell--on">
+            <figcaption>Con la opción</figcaption>
+            <div class="demo__row">
+              <span class="demo__card"><img src="assets/cards/oro-7.svg" alt="Siete de oro, jugable, con flecha y marco doble"><svg class="demo__mark" aria-hidden="true"><use href="#i-down"/></svg></span>
+              <span class="demo__pu">
+                <span class="pu pu--ataque pu--sm pu--pat"><span class="pu__art"><img class="px-img" src="assets/powerups/estocada.svg" alt=""></span><span class="pu__pat"></span><svg class="pu__badge" aria-hidden="true"><use href="#b-ataque"/></svg></span>
+                <span>Ataque</span>
+              </span>
+            </div>
+          </figure>
+            </div>
+          </div>
+          <div class="set">
+            <div class="set__head"><span class="set-label" id="b-l-his">Historial</span></div>
+            <button class="btn btn--danger btn--block" type="button" aria-describedby="b-h-his"><svg class="ico ico--sq" aria-hidden="true" focusable="false"><use href="#i-warn"/></svg>Borrar Historial</button>
+            <p class="set__hint" id="b-h-his">Borra tus Partidas, Chines y power ups. Tu Avatar y tus Ajustes se quedan.</p>
+          </div>
+        </div>
+      </div>
+      <p class="auto t-body">Los cambios se guardan solos.</p>
+      <div class="foot">
+        <img class="prop prop--l px-img" src="assets/scenery/props/cortado.svg" alt="" style="width: calc(var(--px) * 28)">
+        <a class="btn btn--secondary" href="options.html">Volver</a>
+        <img class="prop prop--r px-img" src="assets/scenery/props/mani.svg" alt="" style="width: calc(var(--px) * 28)">
+      </div>
+    </div>
+  </div>
+  <div class="base" aria-hidden="true"></div>
+</div>
+    <div class="scrim"></div>
+    <div class="dlg panel panel--chalk" role="alertdialog" aria-modal="true" aria-labelledby="d-t" aria-describedby="d-b">
+      <h2 class="dlg__title" id="d-t"><svg class="ico ico--sq" aria-hidden="true" focusable="false"><use href="#i-warn"/></svg>¿Borrar el Historial?</h2>
+      <div id="d-b">
+        <p>Se pierden tus victorias y derrotas contra cada Rival, los Chines que cantaste y los power ups que usaste. No se puede deshacer.</p>
+        <p>Tu Avatar y tus Ajustes se quedan como están.</p>
+      </div>
+      <div class="dlg__btns">
+        <button class="btn btn--secondary btn--block is-focus" type="button">Conservar</button>
+        <button class="btn btn--danger btn--block" type="button">Borrar Historial</button>
+      </div>
+    </div>
+  </div>
+
+  <p class="frame-label"><b>Marco 3.</b> Silenciar activo y texto Grande.</p>
+  <div class="shot"><div class="counter"><div class="states">
+    <div class="panel set">
+      <div class="set__head"><span class="set-label">Volumen, silenciado</span><span class="set__val">Silenciado</span></div>
+      <div class="vol">
+        <input class="slider" type="range" min="0" max="100" step="5" value="70" aria-label="Volumen" style="--fill: 131" disabled>
+        <button class="btn btn--secondary btn--mute" type="button" aria-pressed="true"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-speaker-off"/></svg>Silenciar</button>
+      </div>
+      <p class="set__hint">El control conserva el 70 % para cuando se vuelva a activar el sonido.</p>
+    </div>
+    <div class="sketch-wrap">
+      <p class="t-body" style="color: var(--bone-100)">En la Mesa del teléfono la mano de cuatro cartas y el Mazo no cambian con el texto Grande: solo crecen el aviso y el botón.</p>
+      <p class="t-body sketch-lab">Texto Normal</p>
+      
+  <div class="sketch" role="img" aria-label="Boceto de la Mesa con texto Normal: aviso, botón Chin, mano de cuatro cartas y Mazo">
+    <div class="toast toast--info"><svg class="px-icon toast__icon" aria-hidden="true"><use href="#i-info"/></svg><span>Rufino cantó ¡Chin!</span></div>
+    <a class="btn btn--primary chin" href="#"><span>¡Chin!</span></a>
+    <div class="hand">
+      <span class="stand" style="width: var(--card-w)"><img src="assets/cards/copa-5.svg" alt=""></span>
+      <span class="stand"><img src="assets/cards/espada-10.svg" alt=""></span>
+      <span class="stand"><img src="assets/cards/oro-11.svg" alt=""></span>
+      <span class="stand"><img src="assets/cards/basto-12.svg" alt=""></span>
+    </div>
+    <span class="stand mazo"><img src="assets/cards/back.svg" alt=""></span>
+  </div>
+      <p class="t-body sketch-lab">Texto Grande</p>
+      
+  <div class="sketch sketch--big t-grande" role="img" aria-label="Boceto de la Mesa con texto Grande: aviso, botón Chin, mano de cuatro cartas y Mazo">
+    <div class="toast toast--info"><svg class="px-icon toast__icon" aria-hidden="true"><use href="#i-info"/></svg><span>Rufino cantó ¡Chin!</span></div>
+    <a class="btn btn--primary chin" href="#"><span>¡Chin!</span></a>
+    <div class="hand">
+      <span class="stand" style="width: var(--card-w)"><img src="assets/cards/copa-5.svg" alt=""></span>
+      <span class="stand"><img src="assets/cards/espada-10.svg" alt=""></span>
+      <span class="stand"><img src="assets/cards/oro-11.svg" alt=""></span>
+      <span class="stand"><img src="assets/cards/basto-12.svg" alt=""></span>
+    </div>
+    <span class="stand mazo"><img src="assets/cards/back.svg" alt=""></span>
+  </div>
+    </div>
+    <p class="t-body only-desktop" style="color: var(--bone-100)">El boceto de la Mesa con texto Grande es solo de teléfono: en escritorio la Mesa no cambia.</p>
+  </div></div><div class="base"></div></div>
+</main>
+</body>
+</html>

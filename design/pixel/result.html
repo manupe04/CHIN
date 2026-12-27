@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CHIN CHIN: Resultado</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+/* ===== Shared by rivals, prep and result. PROPOSED for tokens.css: "long scene", .sign, .note, .err, .rec, .cuenta, .tag-row ===== */
+body { background: var(--ink-0); }
+.page { --room-h: 392; --cut-top: 18; --cut-front: 60; --sw: 390; --tab-h: 452; --tab-img: url("assets/scenery/scene-phone-table.svg"); }
+.long__top, .long__front { display: none; }
+.page__body { position: relative; z-index: 2; }
+
+/* Long scene (the page grows with its content). Phone: room layer on top (392 ap), a flat plank table, the front edge of the table
+   layer cropped to its last rows. Desktop: the same with the 214 ap room. Crops are whole art pixels, nothing is scaled. */
+.page--long .scene__frame, .page--long-phone .scene__frame { height: auto; min-height: calc(var(--px) * var(--sh)); }
+@media (max-width: 899px) {
+  .page--long .scene__table, .page--long-phone .scene__table { bottom: auto; top: calc(var(--px) * var(--room-h)); height: calc(var(--px) * var(--cut-top)); background-size: calc(var(--px) * var(--sw)) calc(var(--px) * var(--tab-h)); background-position: 0 0; }
+  .page--long .long__top, .page--long-phone .long__top, .page--long .long__front, .page--long-phone .long__front { display: block; }
+  .page--long .page__body, .page--long-phone .page__body { padding: calc(var(--px) * 424) var(--s-12) calc(var(--px) * 80); display: flex; flex-direction: column; gap: var(--s-12); }
+}
+@media (min-width: 900px) {
+  .page { --room-h: 214; --cut-top: 12; --cut-front: 52; --sw: 720; --tab-h: 236; --tab-img: url("assets/scenery/scene-wide-table.svg"); }
+  .page--long .scene__table { bottom: auto; top: calc(var(--px) * var(--room-h)); height: calc(var(--px) * var(--cut-top)); background-size: calc(var(--px) * var(--sw)) calc(var(--px) * var(--tab-h)); background-position: 0 0; }
+  .page--long .long__top, .page--long .long__front { display: block; }
+}
+.long__top { position: absolute; z-index: 0; left: 0; right: 0; top: calc(var(--px) * (var(--room-h) + var(--cut-top))); bottom: calc(var(--px) * var(--cut-front));
+  background-color: var(--wood-700);
+  background-image:
+    repeating-linear-gradient(90deg, transparent 0 calc(var(--px) * 61), rgba(26, 16, 12, 0.5) 0 calc(var(--px) * 62)),
+    repeating-linear-gradient(0deg, transparent 0 calc(var(--px) * 95), rgba(26, 16, 12, 0.3) 0 calc(var(--px) * 96)),
+    repeating-linear-gradient(90deg, rgba(255, 210, 140, 0.07) 0 calc(var(--px) * 31), transparent 0 calc(var(--px) * 62));
+  box-shadow: 0 calc(var(--px) * -1) 0 0 var(--ink-0), inset 0 calc(var(--px) * 2) 0 0 var(--wood-300), inset 0 calc(var(--px) * 6) 0 0 var(--wood-500), inset 0 calc(var(--px) * 7) 0 0 var(--wood-900),
+    inset calc(var(--px) * 6) 0 0 0 rgba(26, 16, 12, 0.3), inset calc(var(--px) * -6) 0 0 0 rgba(26, 16, 12, 0.3); }
+.long__front { position: absolute; z-index: 0; left: 0; right: 0; bottom: 0; height: calc(var(--px) * var(--cut-front)); background-image: var(--tab-img); background-repeat: no-repeat;
+  background-size: calc(var(--px) * var(--sw)) calc(var(--px) * var(--tab-h)); background-position: 0 100%; image-rendering: pixelated; pointer-events: none; }
+
+/* Title on the wall: bone letters, ink outline, red extrusion (home.html sign, one size smaller). */
+.sign { margin-block: 0; z-index: 3; white-space: nowrap; text-align: center; font: 400 var(--fs-h1)/var(--lh-h1) var(--font-display); color: var(--bone-100);
+  text-shadow:
+    calc(var(--px) * -2) 0 0 var(--ink-0), calc(var(--px) * 2) 0 0 var(--ink-0), 0 calc(var(--px) * -2) 0 var(--ink-0), 0 calc(var(--px) * 2) 0 var(--ink-0),
+    calc(var(--px) * -2) calc(var(--px) * -2) 0 var(--ink-0), calc(var(--px) * 2) calc(var(--px) * -2) 0 var(--ink-0), calc(var(--px) * -2) calc(var(--px) * 2) 0 var(--ink-0),
+    calc(var(--px) * 1) calc(var(--px) * 2) 0 var(--ex, var(--red-700)), calc(var(--px) * 2) calc(var(--px) * 3) 0 var(--ex, var(--red-700)), calc(var(--px) * 3) calc(var(--px) * 4) 0 var(--ex, var(--red-700)),
+    calc(var(--px) * 2) calc(var(--px) * 5) 0 var(--ink-0), calc(var(--px) * 3) calc(var(--px) * 5) 0 var(--ink-0), calc(var(--px) * 4) calc(var(--px) * 5) 0 var(--ink-0), calc(var(--px) * 4) calc(var(--px) * 4) 0 var(--ink-0), calc(var(--px) * 5) calc(var(--px) * 4) 0 var(--ink-0); }
+.sign--gold { color: var(--gold-500); }
+.sign--xl { font-size: var(--fs-display); line-height: var(--lh-display); }
+
+/* Copy on wood must use --c-text, never the muted tone (4.4:1 on wood). */
+.note { margin: var(--s-4) 0 0; color: var(--c-text); font: 400 var(--fs-body)/var(--lh-body) var(--font-text); }
+.panel > .note:first-child { margin-top: 0; }
+/* Error chip: ink well, 4 ap red bar, icon and a message that starts with a word. red-100 on ink = 9:1 (on wood it is only 4.3:1). */
+.err { display: flex; align-items: flex-start; gap: var(--s-6); margin: var(--s-6) 0 0; padding: var(--s-4) var(--s-8); color: var(--red-100); background: var(--ink-0);
+  box-shadow: inset calc(var(--px) * 4) 0 0 0 var(--red-500); padding-inline-start: calc(var(--px) * 12); font: 400 var(--fs-body)/var(--lh-body) var(--font-text); }
+.err svg { flex: none; width: calc(var(--px) * 16); height: calc(var(--px) * 16); margin-top: var(--s-4); }
+/* Record: tags with words (Ganaste N, Perdiste N), never colour only. */
+.tag-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-6); margin: 0; }
+.tag-row .tag { min-height: calc(var(--px) * 24); }
+
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.set { display: block; }
+.set > legend { padding: 0; display: block; width: 100%; }
+.seg--full { display: flex; width: 100%; }
+.seg--full .seg__opt { padding: 0 var(--s-8); white-space: nowrap; }
+.sec-gap { margin-top: var(--s-12); }
+.panel .tag--plain { color: var(--c-text); }
+.page--long, .page--long-phone { min-height: 0; }
+@media (min-width: 900px) { .page--long-phone { min-height: 100vh; min-height: 100dvh; } }
+
+
+/* Verbatim from avatars.html (star and rival helpers). */
+  .rival__nick { font: 400 var(--fs-body)/var(--lh-body) var(--font-text); color: var(--gold-100); }
+  .rival__stars { display: flex; align-items: center; gap: var(--s-2); height: calc(var(--px) * 16); margin: var(--s-4) 0 var(--s-4); }
+  .rival__score { margin-left: var(--s-6); color: var(--c-text-strong); }
+  .star { display: block; width: calc(var(--px) * 11); height: calc(var(--px) * 11); shape-rendering: crispEdges; }
+/* Verbatim from powerups-icons.html (PROPOSED .pu states). */
+/* --- PROPOSED: .pu button reset, interaction, kind mark, states --- */
+button.pu { border: 0; font: inherit; color: inherit; cursor: pointer; appearance: none; }
+.pu { transition: none; }
+button.pu:hover { transform: translateY(calc(var(--px) * -2)); }
+.pu:focus-visible { outline: var(--s-2) solid var(--c-focus); outline-offset: var(--s-4); }
+.pu__art { position: relative; }
+/* kind mark along the bottom edge, 3 ap tall: spikes (Ataque), solid bar (Defensa), studs (Ventaja). Ink on the kind colour. */
+.pu::before { content: ""; position: absolute; left: var(--s-6); width: calc(var(--px) * var(--av)); bottom: var(--s-3); height: var(--s-3); background-repeat: repeat-x; }
+.pu--ataque::before {
+  background-image: linear-gradient(90deg, transparent var(--s-2), var(--ink-0) 0 var(--s-4), transparent 0), linear-gradient(90deg, transparent var(--s-1), var(--ink-0) 0 calc(var(--px) * 5), transparent 0), linear-gradient(var(--ink-0), var(--ink-0));
+  background-size: var(--s-6) var(--s-1), var(--s-6) var(--s-1), 100% var(--s-1); background-position: 0 0, 0 var(--s-1), 0 var(--s-2); }
+.pu--defensa::before { background: var(--ink-0); }
+.pu--ventaja::before {
+  background-image: linear-gradient(90deg, transparent var(--s-2), var(--ink-0) 0 var(--s-4), transparent 0), linear-gradient(90deg, transparent var(--s-2), var(--ink-0) 0 var(--s-4), transparent 0);
+  background-size: var(--s-6) var(--s-1), var(--s-6) var(--s-1); background-position: 0 var(--s-1), 0 var(--s-2); }
+.pu__recover { position: absolute; left: calc(var(--px) * -5); bottom: calc(var(--px) * -5); width: calc(var(--px) * 14); height: calc(var(--px) * 14); shape-rendering: crispEdges; }
+/* armed: raised, gold ring, arrow above */
+.pu.is-armed { transform: translateY(calc(var(--px) * -4)); }
+.pu.is-armed { box-shadow: var(--pix-outline), 0 0 0 var(--s-3) var(--c-focus), inset 0 var(--px) 0 0 rgba(255,255,255,.35), inset 0 calc(var(--px) * -2) 0 0 rgba(0,0,0,.4), calc(var(--px) * 3) calc(var(--px) * 7) 0 0 var(--c-shadow); }
+.pu.is-armed::after { content: ""; position: absolute; left: calc(50% - var(--px) * 4); top: calc(var(--px) * -14); width: calc(var(--px) * 8); height: calc(var(--px) * 8);
+  background: linear-gradient(var(--c-focus), var(--c-focus)) 0 0 / calc(var(--px) * 8) calc(var(--px) * 2) no-repeat,
+              linear-gradient(var(--c-focus), var(--c-focus)) calc(var(--px) * 1) calc(var(--px) * 2) / calc(var(--px) * 6) calc(var(--px) * 2) no-repeat,
+              linear-gradient(var(--c-focus), var(--c-focus)) calc(var(--px) * 2) calc(var(--px) * 4) / calc(var(--px) * 4) calc(var(--px) * 2) no-repeat,
+              linear-gradient(var(--c-focus), var(--c-focus)) calc(var(--px) * 3) calc(var(--px) * 6) / calc(var(--px) * 2) calc(var(--px) * 2) no-repeat; }
+/* spent: sunk, brown frame, half of the art pixels switched off with a 1 ap checker */
+.pu.is-spent { --pu-c: var(--wood-800); transform: translateY(var(--s-2)); cursor: default;
+  box-shadow: var(--pix-outline), inset 0 calc(var(--px) * 2) 0 0 rgba(0,0,0,.5); }
+.pu.is-spent .pu__art::after { content: ""; position: absolute; inset: 0;
+  background: conic-gradient(var(--ink-0) 25%, transparent 0 50%, var(--ink-0) 0 75%, transparent 0) 0 0 / var(--s-2) var(--s-2); }
+/* recovered: spark on the corner and the green plus mark (markup .pu__recover) */
+.pu.is-recovered::after { content: ""; position: absolute; left: calc(var(--px) * -6); top: calc(var(--px) * -6); width: var(--px); height: var(--px); background: var(--gold-100);
+  box-shadow: var(--px) 0 0 0 var(--gold-500), calc(var(--px) * -1) 0 0 0 var(--gold-500), 0 var(--px) 0 0 var(--gold-500), 0 calc(var(--px) * -1) 0 0 var(--gold-500),
+              calc(var(--px) * 2) 0 0 0 var(--gold-500), calc(var(--px) * -2) 0 0 0 var(--gold-500), 0 calc(var(--px) * 2) 0 0 var(--gold-500), 0 calc(var(--px) * -2) 0 0 var(--gold-500),
+              calc(var(--px) * 3) 0 0 0 var(--gold-100), calc(var(--px) * -3) 0 0 0 var(--gold-100), 0 calc(var(--px) * 3) 0 0 var(--gold-100), 0 calc(var(--px) * -3) 0 0 var(--gold-100); }
+
+
+/* Rival portrait reactions: a few pixels drawn over the 32 x 32 art, in the same grid (--q = one art pixel of the portrait). */
+.avatar__art { position: relative; }
+.react { position: absolute; left: 0; top: 0; width: var(--q); height: var(--q); --q: calc(var(--px) * var(--av) / 32); pointer-events: none; }
+.react--smug { box-shadow:
+    calc(var(--q) * 13) calc(var(--q) * 17) 0 0 #63121f,
+    calc(var(--q) * 18) calc(var(--q) * 17) 0 0 #63121f,
+    calc(var(--q) * 5) calc(var(--q) * 4) 0 0 var(--gold-500),
+    calc(var(--q) * 4) calc(var(--q) * 5) 0 0 var(--gold-500),
+    calc(var(--q) * 6) calc(var(--q) * 5) 0 0 var(--gold-500),
+    calc(var(--q) * 5) calc(var(--q) * 6) 0 0 var(--gold-500),
+    calc(var(--q) * 5) calc(var(--q) * 5) 0 0 var(--gold-100); }
+.react--sweat { box-shadow:
+    calc(var(--q) * 13) calc(var(--q) * 19) 0 0 #63121f,
+    calc(var(--q) * 18) calc(var(--q) * 19) 0 0 #63121f,
+    calc(var(--q) * 26) calc(var(--q) * 14) 0 0 var(--ink-0),
+    calc(var(--q) * 28) calc(var(--q) * 13) 0 0 var(--ink-0),
+    calc(var(--q) * 27) calc(var(--q) * 14) 0 0 var(--ink-0),
+    calc(var(--q) * 29) calc(var(--q) * 12) 0 0 var(--ink-0),
+    calc(var(--q) * 28) calc(var(--q) * 10) 0 0 var(--ink-0),
+    calc(var(--q) * 27) calc(var(--q) * 9) 0 0 var(--ink-0),
+    calc(var(--q) * 24) calc(var(--q) * 10) 0 0 var(--ink-0),
+    calc(var(--q) * 25) calc(var(--q) * 9) 0 0 var(--ink-0),
+    calc(var(--q) * 23) calc(var(--q) * 12) 0 0 var(--ink-0),
+    calc(var(--q) * 24) calc(var(--q) * 13) 0 0 var(--ink-0),
+    calc(var(--q) * 26) calc(var(--q) * 8) 0 0 var(--ink-0),
+    calc(var(--q) * 29) calc(var(--q) * 11) 0 0 var(--ink-0),
+    calc(var(--q) * 25) calc(var(--q) * 14) 0 0 var(--ink-0),
+    calc(var(--q) * 23) calc(var(--q) * 11) 0 0 var(--ink-0),
+    calc(var(--q) * 26) calc(var(--q) * 13) 0 0 var(--blue-300),
+    calc(var(--q) * 25) calc(var(--q) * 11) 0 0 var(--blue-100),
+    calc(var(--q) * 26) calc(var(--q) * 10) 0 0 var(--blue-300),
+    calc(var(--q) * 27) calc(var(--q) * 13) 0 0 var(--blue-300),
+    calc(var(--q) * 28) calc(var(--q) * 12) 0 0 var(--blue-300),
+    calc(var(--q) * 27) calc(var(--q) * 10) 0 0 var(--blue-300),
+    calc(var(--q) * 25) calc(var(--q) * 10) 0 0 var(--blue-300),
+    calc(var(--q) * 24) calc(var(--q) * 12) 0 0 var(--blue-300),
+    calc(var(--q) * 26) calc(var(--q) * 9) 0 0 var(--blue-300),
+    calc(var(--q) * 28) calc(var(--q) * 11) 0 0 var(--blue-300),
+    calc(var(--q) * 25) calc(var(--q) * 13) 0 0 var(--blue-300),
+    calc(var(--q) * 26) calc(var(--q) * 12) 0 0 var(--blue-300),
+    calc(var(--q) * 24) calc(var(--q) * 11) 0 0 var(--blue-300),
+    calc(var(--q) * 27) calc(var(--q) * 12) 0 0 var(--blue-300),
+    calc(var(--q) * 26) calc(var(--q) * 11) 0 0 var(--blue-300),
+    calc(var(--q) * 27) calc(var(--q) * 11) 0 0 var(--blue-300),
+    calc(var(--q) * 25) calc(var(--q) * 12) 0 0 var(--blue-300); }
+
+/* ---- Result page ---- */
+.sign--cold { --ex: var(--blue-900); color: var(--bone-200); }
+.rs-sign { --y: 86; }
+.rs-portrait { --x: 14; --y: 152; z-index: 3; margin: 0; }
+.rs-say { --x: 132; --y: 160; width: calc(var(--px) * 244); box-sizing: border-box; margin: 0; padding: var(--s-6) var(--s-8) var(--s-8); }
+.rs-say .panel__title { margin: 0; }
+.rs-say p { margin: 0; color: var(--chalk); }
+.cuenta { margin: 0; }
+.cuenta .panel__title { margin-bottom: var(--s-4); }
+.cuenta dl { margin: 0; }
+.cuenta .row { display: flex; align-items: baseline; gap: var(--s-6); }
+.cuenta dt { color: var(--chalk); }
+.cuenta .dots { flex: 1 1 auto; min-width: var(--s-8); height: calc(var(--px) * 18); align-self: flex-end;
+  background: linear-gradient(90deg, var(--chalk-dim) 50%, transparent 0) 0 calc(var(--px) * 16) / calc(var(--px) * 4) var(--px) repeat-x; }
+.cuenta dd { margin: 0; font: 400 var(--fs-h2)/var(--lh-h2) var(--font-display); color: var(--c-text-strong); }
+.hist { margin: 0; }
+.hist .panel__title { margin-bottom: var(--s-4); }
+.rs-actions { display: grid; grid-template-columns: 1fr; gap: var(--s-12); }
+.rs-actions .btn { margin: 0 0 var(--s-4); }
+.rs-actions__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-12); }
+.result + .result { margin-top: 0; }
+@media (min-width: 900px) {
+  .sign--xl { font-size: var(--fs-title); line-height: var(--lh-title); }
+  .rs-sign { --y: 40; }
+  .rs-portrait { --x: 596; --y: 12; }
+  .page--result { min-height: 0; }
+  .page--result .scene__frame { height: calc(var(--px) * 450); }
+  .rs-say { --x: 180; --y: 128; width: calc(var(--px) * 360); }
+  .page--result .page__body { position: absolute; inset: 0; padding: 0; display: block; }
+  .cuenta { position: absolute; left: calc(var(--px) * 40); top: calc(var(--px) * 230); width: calc(var(--px) * 316); box-sizing: border-box; }
+  .hist { position: absolute; left: calc(var(--px) * 372); top: calc(var(--px) * 230); width: calc(var(--px) * 308); box-sizing: border-box; }
+  .rs-actions { position: absolute; left: calc(var(--px) * 372); top: calc(var(--px) * 322); width: calc(var(--px) * 308); }
+}
+body:has(#derrota:target) #victoria, body:has(#victoria:target) #derrota { display: none; }
+
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" shape-rendering="crispEdges"><symbol id="star-full" viewBox="0 0 11 11"><path fill="var(--ink-0)" d="M5 0h1v1h-1zM4 1h1v1h-1zM6 1h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM1 3h3v1h-3zM7 3h3v1h-3zM0 4h1v1h-1zM10 4h1v1h-1zM1 5h1v1h-1zM9 5h1v1h-1zM2 6h1v1h-1zM8 6h1v1h-1zM2 7h1v1h-1zM8 7h1v1h-1zM2 8h1v1h-1zM5 8h1v1h-1zM8 8h1v1h-1zM3 9h2v1h-2zM6 9h2v1h-2z"/><path fill="var(--gold-500)" d="M5 1h1v1h-1zM5 2h1v1h-1zM5 3h2v1h-2zM5 4h5v1h-5zM2 5h7v1h-7zM3 6h5v1h-5z"/><path fill="var(--gold-100)" d="M4 3h1v1h-1zM1 4h4v1h-4z"/><path fill="var(--gold-600)" d="M3 7h5v1h-5zM3 8h2v1h-2zM6 8h2v1h-2z"/></symbol><symbol id="star-half" viewBox="0 0 11 11"><path fill="var(--ink-0)" d="M5 0h1v1h-1zM4 1h1v1h-1zM6 1h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM1 3h3v1h-3zM7 3h3v1h-3zM0 4h1v1h-1zM10 4h1v1h-1zM1 5h1v1h-1zM9 5h1v1h-1zM2 6h1v1h-1zM8 6h1v1h-1zM2 7h1v1h-1zM8 7h1v1h-1zM2 8h1v1h-1zM5 8h1v1h-1zM8 8h1v1h-1zM3 9h2v1h-2zM6 9h2v1h-2z"/><path fill="var(--gold-500)" d="M5 1h1v1h-1zM5 2h1v1h-1zM5 3h1v1h-1zM5 4h1v1h-1zM2 5h4v1h-4zM3 6h3v1h-3z"/><path fill="var(--gold-100)" d="M4 3h1v1h-1zM1 4h4v1h-4z"/><path fill="var(--wood-800)" d="M6 3h1v1h-1zM6 4h4v1h-4zM6 5h3v1h-3zM6 6h2v1h-2zM6 7h2v1h-2zM6 8h2v1h-2z"/><path fill="var(--gold-600)" d="M3 7h3v1h-3zM3 8h2v1h-2z"/></symbol><symbol id="star-empty" viewBox="0 0 11 11"><path fill="var(--ink-0)" d="M5 0h1v1h-1zM4 1h1v1h-1zM6 1h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM1 3h3v1h-3zM7 3h3v1h-3zM0 4h1v1h-1zM10 4h1v1h-1zM1 5h1v1h-1zM9 5h1v1h-1zM2 6h1v1h-1zM8 6h1v1h-1zM2 7h1v1h-1zM8 7h1v1h-1zM2 8h1v1h-1zM5 8h1v1h-1zM8 8h1v1h-1zM3 9h2v1h-2zM6 9h2v1h-2z"/><path fill="var(--wood-800)" d="M5 1h1v1h-1zM5 2h1v1h-1zM4 3h3v1h-3zM1 4h9v1h-9zM2 5h7v1h-7zM3 6h5v1h-5zM3 7h5v1h-5zM3 8h2v1h-2zM6 8h2v1h-2z"/></symbol><symbol id="i-ok" viewBox="0 0 16 16"><path fill="currentColor" d="M14 3h2v1h-2zM13 4h3v1h-3zM12 5h3v1h-3zM2 6h2v1h-2zM11 6h3v1h-3zM2 7h3v1h-3zM10 7h3v1h-3zM3 8h3v1h-3zM9 8h3v1h-3zM4 9h3v1h-3zM8 9h3v1h-3zM5 10h5v1h-5zM6 11h3v1h-3zM7 12h1v1h-1z"/></symbol><symbol id="i-error" viewBox="0 0 16 16"><path fill="currentColor" d="M2 2h2v1h-2zM12 2h2v1h-2zM2 3h3v1h-3zM11 3h3v1h-3zM3 4h3v1h-3zM10 4h3v1h-3zM4 5h3v1h-3zM9 5h3v1h-3zM5 6h6v1h-6zM6 7h4v1h-4zM6 8h4v1h-4zM5 9h6v1h-6zM4 10h3v1h-3zM9 10h3v1h-3zM3 11h3v1h-3zM10 11h3v1h-3zM2 12h3v1h-3zM11 12h3v1h-3zM2 13h2v1h-2zM12 13h2v1h-2z"/></symbol><symbol id="b-ataque" viewBox="0 0 14 14"><path fill="#1a100c" d="M0 0h14v1h-14zM0 1h1v1h-1zM13 1h1v1h-1zM0 2h1v1h-1zM8 2h1v1h-1zM13 2h1v1h-1zM0 3h1v1h-1zM7 3h3v1h-3zM13 3h1v1h-1zM0 4h1v1h-1zM6 4h5v1h-5zM13 4h1v1h-1zM0 5h1v1h-1zM5 5h2v1h-2zM8 5h4v1h-4zM13 5h1v1h-1zM0 6h1v1h-1zM4 6h2v1h-2zM9 6h3v1h-3zM13 6h1v1h-1zM0 7h1v1h-1zM3 7h2v1h-2zM10 7h4v1h-4zM0 8h1v1h-1zM7 8h1v1h-1zM13 8h1v1h-1zM0 9h1v1h-1zM7 9h1v1h-1zM13 9h1v1h-1zM0 10h1v1h-1zM7 10h1v1h-1zM13 10h1v1h-1zM0 11h1v1h-1zM13 11h1v1h-1zM0 12h1v1h-1zM13 12h1v1h-1zM0 13h14v1h-14z"/><path fill="#e23b34" d="M1 1h12v1h-12zM1 2h7v1h-7zM9 2h4v1h-4zM1 3h6v1h-6zM10 3h3v1h-3zM1 4h5v1h-5zM11 4h2v1h-2zM1 5h4v1h-4zM7 5h1v1h-1zM12 5h1v1h-1zM1 6h3v1h-3zM6 6h3v1h-3zM12 6h1v1h-1zM1 7h2v1h-2zM5 7h5v1h-5zM1 8h6v1h-6zM8 8h5v1h-5zM1 9h6v1h-6zM8 9h5v1h-5zM1 10h6v1h-6zM8 10h5v1h-5zM1 11h12v1h-12zM1 12h12v1h-12z"/></symbol><symbol id="b-defensa" viewBox="0 0 14 14"><path fill="#1a100c" d="M0 0h14v1h-14zM0 1h1v1h-1zM13 1h1v1h-1zM0 2h1v1h-1zM3 2h8v1h-8zM13 2h1v1h-1zM0 3h1v1h-1zM3 3h1v1h-1zM10 3h1v1h-1zM13 3h1v1h-1zM0 4h1v1h-1zM3 4h1v1h-1zM10 4h1v1h-1zM13 4h1v1h-1zM0 5h1v1h-1zM3 5h1v1h-1zM10 5h1v1h-1zM13 5h1v1h-1zM0 6h1v1h-1zM3 6h1v1h-1zM10 6h1v1h-1zM13 6h1v1h-1zM0 7h1v1h-1zM4 7h1v1h-1zM9 7h1v1h-1zM13 7h1v1h-1zM0 8h1v1h-1zM4 8h1v1h-1zM9 8h1v1h-1zM13 8h1v1h-1zM0 9h1v1h-1zM5 9h1v1h-1zM8 9h1v1h-1zM13 9h1v1h-1zM0 10h1v1h-1zM6 10h2v1h-2zM13 10h1v1h-1zM0 11h1v1h-1zM13 11h1v1h-1zM0 12h1v1h-1zM13 12h1v1h-1zM0 13h14v1h-14z"/><path fill="#3a86c8" d="M1 1h12v1h-12zM1 2h2v1h-2zM11 2h2v1h-2zM1 3h2v1h-2zM4 3h6v1h-6zM11 3h2v1h-2zM1 4h2v1h-2zM4 4h6v1h-6zM11 4h2v1h-2zM1 5h2v1h-2zM4 5h6v1h-6zM11 5h2v1h-2zM1 6h2v1h-2zM4 6h6v1h-6zM11 6h2v1h-2zM1 7h3v1h-3zM5 7h4v1h-4zM10 7h3v1h-3zM1 8h3v1h-3zM5 8h4v1h-4zM10 8h3v1h-3zM1 9h4v1h-4zM6 9h2v1h-2zM9 9h4v1h-4zM1 10h5v1h-5zM8 10h5v1h-5zM1 11h12v1h-12zM1 12h12v1h-12z"/></symbol><symbol id="b-ventaja" viewBox="0 0 14 14"><path fill="#1a100c" d="M0 0h14v1h-14zM0 1h1v1h-1zM13 1h1v1h-1zM0 2h1v1h-1zM6 2h2v1h-2zM13 2h1v1h-1zM0 3h1v1h-1zM6 3h2v1h-2zM13 3h1v1h-1zM0 4h1v1h-1zM6 4h2v1h-2zM13 4h1v1h-1zM0 5h1v1h-1zM3 5h8v1h-8zM13 5h1v1h-1zM0 6h1v1h-1zM3 6h8v1h-8zM13 6h1v1h-1zM0 7h1v1h-1zM6 7h2v1h-2zM13 7h1v1h-1zM0 8h1v1h-1zM6 8h2v1h-2zM13 8h1v1h-1zM0 9h1v1h-1zM6 9h2v1h-2zM13 9h1v1h-1zM0 10h1v1h-1zM13 10h1v1h-1zM0 11h1v1h-1zM13 11h1v1h-1zM0 12h1v1h-1zM13 12h1v1h-1zM0 13h14v1h-14z"/><path fill="#f6c83a" d="M1 1h12v1h-12zM1 2h5v1h-5zM8 2h5v1h-5zM1 3h5v1h-5zM8 3h5v1h-5zM1 4h5v1h-5zM8 4h5v1h-5zM1 5h2v1h-2zM11 5h2v1h-2zM1 6h2v1h-2zM11 6h2v1h-2zM1 7h5v1h-5zM8 7h5v1h-5zM1 8h5v1h-5zM8 8h5v1h-5zM1 9h5v1h-5zM8 9h5v1h-5zM1 10h12v1h-12zM1 11h12v1h-12zM1 12h12v1h-12z"/></symbol></svg>
+<main class="scene page page--long-phone page--result result" id="victoria">
+  <div class="scene__frame">
+    <div class="scene__room" aria-hidden="true"></div>
+    <div class="scene__table" aria-hidden="true"></div>
+    <div class="long__top" aria-hidden="true"></div>
+    <div class="long__front" aria-hidden="true"></div>
+
+    <h1 class="sign sign--xl sign--gold rs-sign at at--c">¡Victoria!</h1>
+    <div class="rs-portrait at"><span class="avatar avatar--xl"><span class="avatar__art"><img src="assets/avatars/rival-beba.svg" alt=""><span class="react react--sweat" aria-hidden="true"></span></span></span></div>
+    <div class="rs-say panel panel--chalk at">
+      <h2 class="panel__title">Beba dice</h2>
+      <p>¡Ay, qué manos tenés, Parroquiano! Dame la revancha, que así no me quedo.</p>
+    </div>
+
+    <div class="page__body">
+      <section class="panel panel--chalk cuenta" aria-labelledby="cuenta-win">
+        <h2 class="panel__title" id="cuenta-win">La cuenta de la Partida</h2>
+        <dl><div class="row"><dt>Tiempo de partida</dt><span class="dots" aria-hidden="true"></span><dd>03:42</dd></div><div class="row"><dt>Chines bien cantados</dt><span class="dots" aria-hidden="true"></span><dd>6</dd></div><div class="row"><dt>Chines mal cantados</dt><span class="dots" aria-hidden="true"></span><dd>1</dd></div><div class="row"><dt>Power ups usados</dt><span class="dots" aria-hidden="true"></span><dd>2</dd></div><div class="row"><dt>Cartas utilizadas</dt><span class="dots" aria-hidden="true"></span><dd>38</dd></div></dl>
+      </section>
+      <section class="panel hist" aria-labelledby="hist-win">
+        <h2 class="panel__title" id="hist-win">Tu historial con Beba</h2>
+        <p class="tag-row"><span class="tag tag--green">Ganaste 2</span><span class="tag tag--red">Perdiste 3</span><span class="tag tag--gold">+1 victoria</span></p>
+      </section>
+      <div class="rs-actions">
+        <a class="btn btn--primary btn--lg" href="prep.html">Revancha</a>
+        <div class="rs-actions__row">
+          <a class="btn btn--secondary" href="rivals.html">Cambiar de Rival</a>
+          <a class="btn btn--secondary" href="home.html">Inicio</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+<main class="scene page page--long-phone page--result result" id="derrota">
+  <div class="scene__frame">
+    <div class="scene__room" aria-hidden="true"></div>
+    <div class="scene__table" aria-hidden="true"></div>
+    <div class="long__top" aria-hidden="true"></div>
+    <div class="long__front" aria-hidden="true"></div>
+
+    <h1 class="sign sign--xl sign--cold rs-sign at at--c">Derrota</h1>
+    <div class="rs-portrait at"><span class="avatar avatar--xl"><span class="avatar__art"><img src="assets/avatars/rival-beba.svg" alt=""><span class="react react--smug" aria-hidden="true"></span></span></span></div>
+    <div class="rs-say panel panel--chalk at">
+      <h2 class="panel__title">Beba dice</h2>
+      <p>Casi, Parroquiano, casi. Una más y se arma el empate.</p>
+    </div>
+
+    <div class="page__body">
+      <section class="panel panel--chalk cuenta" aria-labelledby="cuenta-lose">
+        <h2 class="panel__title" id="cuenta-lose">La cuenta de la Partida</h2>
+        <dl><div class="row"><dt>Tiempo de partida</dt><span class="dots" aria-hidden="true"></span><dd>04:15</dd></div><div class="row"><dt>Chines bien cantados</dt><span class="dots" aria-hidden="true"></span><dd>3</dd></div><div class="row"><dt>Chines mal cantados</dt><span class="dots" aria-hidden="true"></span><dd>2</dd></div><div class="row"><dt>Power ups usados</dt><span class="dots" aria-hidden="true"></span><dd>1</dd></div><div class="row"><dt>Cartas utilizadas</dt><span class="dots" aria-hidden="true"></span><dd>44</dd></div></dl>
+      </section>
+      <section class="panel hist" aria-labelledby="hist-lose">
+        <h2 class="panel__title" id="hist-lose">Tu historial con Beba</h2>
+        <p class="tag-row"><span class="tag tag--green">Ganaste 1</span><span class="tag tag--red">Perdiste 4</span><span class="tag tag--plain">+1 derrota</span></p>
+      </section>
+      <div class="rs-actions">
+        <a class="btn btn--primary btn--lg" href="prep.html">Revancha</a>
+        <div class="rs-actions__row">
+          <a class="btn btn--secondary" href="rivals.html">Cambiar de Rival</a>
+          <a class="btn btn--secondary" href="home.html">Inicio</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+</body>
+</html>
