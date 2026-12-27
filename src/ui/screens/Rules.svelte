@@ -1,9 +1,8 @@
 <!--
   Rules (S5): the house rules as nine numbered steps in play order, in the chalkboard rows of the power up list,
-  beside the bone sheet of the chosen one, with a worked example in real cards and Anterior / Siguiente. A wide
-  screen has the heading on the row of the back button, the pager under the sheet and "Para acordarte" as a third
-  column. A phone gives the sheet the height: the pager moves to the row of the back button and the steps are a
-  block of three by three. "Para acordarte" is a chalkboard, not a tenth rule: without a third column it closes the
+  beside the bone sheet of the chosen one, with a worked example in real cards. The title of the sheet stands
+  between two arrows, the rule before and the one after, and stays there while the text scrolls. A wide screen has
+  "Para acordarte" as a third column; on a phone the steps are a block of three by three. "Para acordarte" is a chalkboard, not a tenth rule: without a third column it closes the
   first sheet.
 
   The text is the dictionary's `rulesBody`; learning/sections.ts says which lines each rule prints.
@@ -18,7 +17,6 @@
   import { i18n } from '../../lib/i18n.svelte';
   import { sfx } from '../../lib/sound';
   import Icon from '../atoms/Icon.svelte';
-  import Btn from '../Btn.svelte';
   import { KIND_BADGES } from '../icons';
   import Shell from '../scene/Shell.svelte';
   import RulesExample from './learning/RulesExample.svelte';
@@ -31,8 +29,7 @@
   const t = $derived(i18n.t);
   const x = $derived(t.rulesScreen);
 
-  /* The same conditions as the styles below. */
-  const phone = new MediaQuery('(max-height: 560px)');
+  /* The same condition as the styles below. */
   const third = new MediaQuery('(min-width: 1000px) and (min-height: 561px)');
   const KINDS: PowerKind[] = ['ataque', 'defensa', 'ventaja'];
   const IDS = SECTIONS.map((s) => s.id);
@@ -61,8 +58,10 @@
     announce();
   }
 
-  /** Previous and Next. Focus stays on the button; at either end the button is gone, so the sheet takes it. */
-  async function turn(id: SectionId) {
+  /** Previous and Next. Focus stays on the button; at either end the button is off, so the sheet takes it. */
+  async function turn(id?: SectionId) {
+    if (!id) return;
+    sfx('click');
     current = id;
     announce();
     const end = neighbours(IDS, id);
@@ -90,30 +89,7 @@
   </aside>
 {/snippet}
 
-{#snippet pager()}
-  <div class="rules__turn">
-    {#if step.prev}
-      {@const prev = step.prev}
-      <span class="rules__prev">
-        <Btn block onclick={() => turn(prev)}><Icon name="i-chevron" class="rules__left" />{t.prev}</Btn>
-      </span>
-    {/if}
-    <span class="rules__at">{position}</span>
-    {#if step.next}
-      {@const next = step.next}
-      <span class="rules__next">
-        <Btn block onclick={() => turn(next)}>{t.next}<Icon name="i-chevron" /></Btn>
-      </span>
-    {/if}
-  </div>
-{/snippet}
-
-{#snippet bar()}
-  <h1 class="sr-only">{x.heading}</h1>
-  {@render pager()}
-{/snippet}
-
-<Shell label={t.rules} width="wide" {onback} title={x.heading} top={phone.current ? bar : undefined}>
+<Shell label={t.rules} width="wide" {onback} title={x.heading}>
   <div class="rules">
     <p class="sr-only" role="status">{said}</p>
 
@@ -132,10 +108,18 @@
       </nav>
 
       <div class="rules__open">
+        <header class="rules__head">
+          <button class="rules__turn" type="button" aria-label={t.prev} disabled={!step.prev} onclick={() => turn(step.prev)}>
+            <Icon name="i-chevron" class="rules__left" />
+          </button>
+          <h2 class="rules__title" id="rules-title"><span aria-hidden="true">{step.at + 1}.</span> {x.titles[current]}</h2>
+          <button class="rules__turn" type="button" aria-label={t.next} disabled={!step.next} onclick={() => turn(step.next)}>
+            <Icon name="i-chevron" />
+          </button>
+        </header>
         <!-- The sheet is the only scroller, so it takes focus for the keyboard to scroll it. -->
         <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
         <article bind:this={sheet} class="rules__sheet" aria-labelledby="rules-title" tabindex="0" data-scroll>
-          <h2 class="rules__title" id="rules-title"><span aria-hidden="true">{step.at + 1}.</span> {x.titles[current]}</h2>
           {#each section.parts as part, n (n)}
             {@const lines = linesOf(t.rulesBody, part)}
             {#if part.sub}<h3 class="rules__sub">{x.subs[part.sub]}</h3>{/if}
@@ -168,8 +152,6 @@
           {#if !third.current && step.at === 0}{@render recap()}{/if}
           <MoreBelow />
         </article>
-
-        {#if !phone.current}{@render pager()}{/if}
       </div>
 
       {#if third.current}{@render recap()}{/if}
@@ -198,8 +180,8 @@
     min-height: 0;
     display: grid;
     grid-template-columns: minmax(16rem, 2fr) minmax(0, 3fr);
-    grid-template-rows: minmax(0, 1fr) auto;
-    gap: var(--s-12) var(--s-24);
+    grid-template-rows: minmax(0, 1fr);
+    gap: var(--s-24);
   }
 
   /* Room around the rows for their focus ring and shadows. */
@@ -238,26 +220,15 @@
     color: var(--gold-500);
   }
 
-  /* The sheet and the pager take the grid's rows themselves. */
+  /* The sheet: ink on bone paper (12:1) under a red and gold head. Its title and arrows stay; the text scrolls. */
   .rules__open {
-    display: contents;
-  }
-
-  /* The sheet: ink on bone paper (12:1) under a red and gold head. */
-  .rules__sheet {
-    box-sizing: border-box;
     grid-area: 1 / 2;
+    display: flex;
+    flex-direction: column;
     min-width: 0;
     min-height: 0;
     /* room for the hard shadow */
-    margin: var(--s-2) var(--s-4) 0 var(--s-2);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
-    scrollbar-color: var(--c-frame) var(--bone-300);
-    padding: var(--s-16) var(--s-12) var(--s-12);
-    --more-bg: var(--bone-200);
-    --more-ink: var(--red-700);
+    margin: var(--s-2) var(--s-4) var(--s-4) var(--s-2);
     color: var(--ink);
     background-color: var(--bone-200);
     border-top: var(--s-6) solid var(--red-700);
@@ -267,12 +238,73 @@
       inset 0 calc(var(--px) * 3) 0 0 var(--gold-500),
       calc(var(--px) * 4) calc(var(--px) * 4) 0 0 var(--c-shadow);
   }
+  /* an arrow at each end, the title in the middle of the sheet */
+  .rules__head {
+    flex: none;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--s-8);
+    margin: calc(var(--px) * 3) 0 0;
+    padding: var(--s-6) var(--s-12);
+    border-bottom: var(--s-2) solid var(--bone-400);
+    text-align: center;
+  }
+  .rules__turn {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 56px;
+    height: 44px;
+    color: var(--red-700);
+    background: var(--bone-300);
+    box-shadow:
+      var(--pix-outline),
+      inset 0 calc(var(--px) * -3) 0 0 var(--bone-400);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .rules__turn :global(.glyph) {
+    width: calc(var(--px) * 12);
+    height: calc(var(--px) * 22);
+  }
+  /* the only chevron glyph points right */
+  .rules__turn :global(.rules__left) {
+    transform: scaleX(-1);
+  }
+  .rules__turn:disabled {
+    visibility: hidden;
+  }
+  .rules__turn:focus-visible {
+    outline: calc(var(--px) * 2) solid var(--red-700);
+    outline-offset: calc(var(--px) * -3);
+  }
+  .rules__turn:active {
+    background: var(--bone-400);
+  }
+  @media (hover: hover) {
+    .rules__turn:hover {
+      background: var(--bone-100);
+    }
+  }
+  .rules__sheet {
+    box-sizing: border-box;
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--c-frame) var(--bone-300);
+    padding: var(--s-12) var(--s-16);
+    --more-bg: var(--bone-200);
+    --more-ink: var(--red-700);
+  }
   .rules__sheet:focus-visible {
     outline: calc(var(--px) * 2) solid var(--c-focus);
     outline-offset: calc(var(--px) * 3);
   }
   .rules__title {
-    margin: 0 0 var(--s-12);
+    margin: 0;
     font: 400 var(--fs-h1) / var(--lh-h1) var(--font-display);
     color: var(--ink);
     text-wrap: balance;
@@ -282,7 +314,7 @@
     font: 400 var(--fs-h2) / var(--lh-h2) var(--font-display);
     color: var(--red-700);
   }
-  .rules__title + .rules__sub {
+  .rules__sheet > .rules__sub:first-child {
     margin-top: 0;
   }
   .rules__sheet p,
@@ -346,39 +378,6 @@
     shape-rendering: crispEdges;
   }
 
-  /* Previous at the left, Next at the right, each in its own column so neither moves when the other is absent. */
-  .rules__turn {
-    grid-area: 2 / 2;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    align-items: center;
-    gap: var(--s-8);
-    min-height: var(--h-ctl);
-    padding: 0 var(--s-4) var(--s-2) var(--s-2);
-  }
-  .rules__prev {
-    grid-column: 1;
-    grid-row: 1;
-  }
-  .rules__at {
-    grid-column: 2;
-    grid-row: 1;
-    min-width: 4.5em;
-    text-align: center;
-    font: 400 var(--fs-h2) / var(--lh-h2) var(--font-display);
-  }
-  .rules__next {
-    grid-column: 3;
-    grid-row: 1;
-  }
-  .rules__turn :global(.btn) {
-    padding-inline: var(--s-8);
-  }
-  /* the only chevron glyph points right */
-  .rules__turn :global(.rules__left) {
-    transform: scaleX(-1);
-  }
-
   .rules__recap {
     grid-area: 1 / 3;
     align-self: start;
@@ -407,7 +406,7 @@
 
   @media (min-height: 600px) {
     .rules__sheet {
-      padding: var(--s-24) var(--s-24) var(--s-16);
+      padding: var(--s-16) var(--s-24);
     }
   }
   @media (min-width: 1000px) and (min-height: 561px) {
@@ -430,15 +429,14 @@
   @media (max-height: 560px) {
     .rules__main {
       grid-template-columns: clamp(13rem, 34%, 20rem) minmax(0, 1fr);
-      grid-template-rows: minmax(0, 1fr);
-      gap: var(--s-8);
+      gap: var(--s-16);
     }
     .rules__steps {
       height: calc(100% - var(--s-4));
       max-height: none;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       grid-template-rows: repeat(3, minmax(56px, 1fr));
-      gap: var(--s-4);
+      gap: var(--s-8);
       margin: 0;
     }
     .rules__steps :global(.row) {
@@ -463,37 +461,16 @@
     .rules__n {
       font-size: var(--fs-h2);
     }
-    .rules__open {
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-      min-height: 0;
-      /* the hard shadow of the sheet */
-      padding-bottom: var(--s-4);
-    }
-    .rules__sheet {
-      flex: 1;
-    }
-    .rules__sheet {
-      padding: var(--s-12) var(--s-8) var(--s-8);
+    .rules__head {
+      padding: var(--s-4) var(--s-8);
     }
     .rules__title {
-      margin-bottom: var(--s-6);
       font-size: var(--fs-h2);
       line-height: var(--lh-h2);
     }
     .rules__sub {
       margin-top: var(--s-8);
       font-size: var(--fs-body);
-    }
-    /* the pager on the row of the back button, at the end over the sheet */
-    .rules__turn {
-      width: min(100%, 25rem);
-      margin-inline-start: auto;
-      padding: 0 var(--s-4) 0 0;
-    }
-    .rules__turn :global(.btn) {
-      margin: 0;
     }
   }
 </style>

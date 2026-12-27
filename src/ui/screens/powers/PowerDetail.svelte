@@ -163,14 +163,14 @@
   /* A phone: a step down in the text and a tighter head, so more of it shows above the edge. */
   @media (max-height: 560px) {
     .power {
-      padding: var(--s-6) var(--s-8) var(--s-8);
+      padding: var(--s-12) var(--s-16);
     }
     .power__sheet,
     .power__text {
       gap: var(--s-8);
     }
     .power__head {
-      gap: var(--s-8);
+      gap: var(--s-12);
     }
     .power__icon {
       padding: calc(var(--px) * 6) calc(var(--px) * 6) calc(var(--px) * 3) 0;

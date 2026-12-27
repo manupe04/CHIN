@@ -40,9 +40,9 @@ export const CHIN_BEATS = {
   /** ¡CHIN! lands. */
   shout: 300,
   /** Called wrong: the wine hits the table and the words land with it, on the first instant of a frame. */
-  spillHit: 240,
+  spillHit: 225,
   /** The whole spill, from the glass that tips over to the puddle at rest. */
-  spill: 600,
+  spill: 750,
   spillFrames: 10,
   /** Who called it and who takes the Montones. */
   words: 420,

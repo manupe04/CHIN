@@ -1,6 +1,6 @@
 <!--
-  Preparation: who plays against whom (on the row of the back button) and the settings of the Partida (name, power
-  ups, refill, decks), with the power ups dealt for it. Nothing scrolls, and Empezar is always in view.
+  Preparation: who plays against whom (on the row of the back button) and the settings of the Partida (power ups,
+  refill, decks), with the power ups dealt for it. Nothing scrolls, and Empezar is always in view.
 
   Changing an option deals the Partida again, so the power ups in view are the ones that will be played.
 
@@ -25,7 +25,6 @@
   import Btn from '../Btn.svelte';
   import Card from '../Card.svelte';
   import PowerIcon from '../PowerIcon.svelte';
-  import Icon from '../atoms/Icon.svelte';
   import Seg from '../atoms/Seg.svelte';
   import Versus from '../atoms/Versus.svelte';
   import Shell from '../scene/Shell.svelte';
@@ -38,8 +37,6 @@
   /** The same query as the styles below: on a phone Empezar stands beside the settings, not in a footer. */
   const phone = new MediaQuery('(max-height: 560px)');
 
-  /** Longest name the game shows. */
-  const NAME_MAX = 16;
   const DECKS = Array.from({ length: MAX_DECKS }, (_, i) => ({ value: i + 1, label: String(i + 1) }));
   /** The cards that stand in for the power ups of a classic Partida. */
   const CLASSIC: CardData[] = [
@@ -56,19 +53,6 @@
     app.save();
     session.prepare(rival, $state.snapshot(app.settings.options));
   }
-
-  /**
-   * The name is never refused: an empty one plays as the default name, as before. The error only tells the
-   * person what is wrong, and the empty one waits until they have typed in the field, so a first visit with no
-   * name yet does not open on an error.
-   */
-  let nameTouched = $state(false);
-  const nameError = $derived.by(() => {
-    const name = app.settings.name;
-    if (name.length > NAME_MAX) return copy.nameLong(NAME_MAX, name.length - NAME_MAX);
-    if (nameTouched && !name.trim()) return copy.nameEmpty;
-    return undefined;
-  });
 
   const options = $derived(app.settings.options);
   const decks = $derived(deckCount(options.decks));
@@ -102,27 +86,6 @@
 
   <div class="pp">
     <form class="pp__form" aria-label={copy.settings} onsubmit={(e) => e.preventDefault()}>
-      <div class="pp__set">
-        <label class="pp__label" for="{uid}-name">{t.yourName}</label>
-        <input
-          class="input"
-          id="{uid}-name"
-          type="text"
-          maxlength={NAME_MAX}
-          placeholder={t.guest}
-          autocomplete="nickname"
-          spellcheck="false"
-          aria-describedby={nameError ? `${uid}-name-hint ${uid}-name-error` : `${uid}-name-hint`}
-          aria-invalid={nameError ? 'true' : undefined}
-          bind:value={app.settings.name}
-          oninput={() => (nameTouched = true)}
-          onchange={() => app.save()}
-        />
-        <p class="pp__note pp__note--extra" id="{uid}-name-hint">{copy.nameHint(NAME_MAX)}</p>
-        {#if nameError}
-          <p class="err pp__err" id="{uid}-name-error" role="alert"><Icon name="i-error" /><span>{nameError}</span></p>
-        {/if}
-      </div>
       <div class="pp__set pp__set--mode">
         <span class="pp__label" id="{uid}-pu">{t.optPowerUps}</span>
         <Seg
@@ -255,6 +218,7 @@
     font-size: var(--fs-body);
   }
   .pp__form {
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -268,12 +232,9 @@
     column-gap: var(--s-16);
     row-gap: var(--near);
   }
-  .pp__note,
-  .pp__err {
+  .pp__note {
     grid-column: 2;
     margin: 0;
-  }
-  .pp__note {
     font-size: var(--fs-small);
     line-height: var(--lh-small);
     text-wrap: pretty;
@@ -473,15 +434,11 @@
     }
     .pp__form {
       grid-row: 1 / -1;
-      justify-content: center;
-      gap: clamp(var(--s-4), calc((100dvh - 20rem) / 4), var(--s-24));
+      justify-content: space-evenly;
+      gap: var(--s-8);
     }
     .pp__set {
       column-gap: var(--s-4);
-    }
-    /* A name error needs the room the groups were sharing. */
-    .pp__form:has(.pp__err) {
-      gap: var(--s-4);
     }
     .pp__form :global(.seg__opt) {
       padding-inline: var(--s-4);
@@ -494,14 +451,6 @@
       overflow: hidden;
       clip: rect(0 0 0 0);
     }
-    .pp__err {
-      grid-column: 1 / -1;
-    }
-    /* "Con power ups" says it: the label is only heard. */
-    .pp__set--mode {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .pp__set--mode .pp__label,
     .pp__board-title {
       position: absolute;
       width: 1px;
@@ -521,7 +470,7 @@
     .pp__icons {
       display: flex;
       flex: 1;
-      justify-content: space-between;
+      justify-content: space-around;
       gap: var(--s-12);
     }
     .pp__pick {
@@ -542,20 +491,20 @@
     .pp__detail {
       display: block;
     }
-    .pp__list,
-    .pp__cards {
+    .pp__list {
       display: none;
     }
     .pp__classic {
+      --art: 1;
       flex: none;
+      flex-direction: column;
+      gap: var(--s-12);
+      text-align: center;
     }
     .pp__classic .pp__detail {
       max-width: none;
     }
-    /* Sticky: if a name error ever makes the form taller than the screen, Empezar stays in view. */
     .pp__start {
-      position: sticky;
-      bottom: 0;
       align-self: end;
     }
   }
@@ -574,6 +523,17 @@
     .pp__dealt {
       justify-content: space-evenly;
     }
+    .pp__classic {
+      --art: 2;
+    }
+    /* the room for what each choice does */
+    .pp__note:not(.pp__note--extra) {
+      position: static;
+      width: auto;
+      height: auto;
+      margin: 0;
+      clip: auto;
+    }
     .pp__icon {
       --px: 2px;
       width: 104px;
@@ -582,6 +542,20 @@
     .pp__detail {
       font-size: var(--fs-body);
       line-height: var(--lh-body);
+    }
+  }
+  /* A narrow form (a small phone, or a notch at both sides). */
+  @container (max-width: 375px) {
+    /* "Con power ups" says it: the label is only heard, and the two long options take its place. */
+    .pp__set--mode {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .pp__set--mode .pp__label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
     }
   }
 </style>

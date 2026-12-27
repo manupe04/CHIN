@@ -59,16 +59,11 @@
   type Part = keyof AvatarRecipe;
   type Choice = string | number;
   const PARTS: Part[] = ['face', 'skin', 'hair', 'hairColor', 'hat', 'extra', 'bg'];
-  /** What the options of each piece show of the 32 x 32 portrait: a 24 x 24 window. */
-  const CROP: Record<Part, string> = {
-    face: '4 3 24 24',
-    skin: '4 2 24 24',
-    hair: '4 0 24 24',
-    hairColor: '4 2 24 24',
-    hat: '4 0 24 24',
-    extra: '4 6 24 24',
-    bg: '4 8 24 24',
-  };
+  /**
+   * What every option shows of the 32 x 32 portrait: a 28 x 30 window with room for the widest hat and the
+   * neckerchief. One window for all the pieces, so the face stays where it is from one tab to the next.
+   */
+  const CROP = '2 0 28 30';
   const partName = (part: Part) => (part === 'face' ? x.face : t.avatarParts[part]);
 
   let part = $state<Part>('face');
@@ -102,7 +97,7 @@
       // A backdrop tile shows the shirt that comes with that backdrop, which is what choosing it gives.
       if (part === 'bg') delete recipe.cloth;
       // "Ninguno" is shown as a word.
-      const art = value === 'ninguno' ? null : avatarSvg(recipe).replace('viewBox="0 0 32 32"', `viewBox="${CROP[part]}"`);
+      const art = value === 'ninguno' ? null : avatarSvg(recipe).replace('viewBox="0 0 32 32"', `viewBox="${CROP}"`);
       return { value, name: names[i], art };
     });
     // A recipe without a face wears the first one.
@@ -302,10 +297,10 @@
 </div>
 
 <style>
-  /* The portrait on the left, its pieces on the right. --tile is the side of the option art, always a whole
-     multiple of its 24 art pixels; --av (on the portrait) a whole multiple of its 32. */
+  /* The portrait on the left, its pieces on the right. --k is the whole factor of the option art,
+     28 x 30 art pixels; --av (on the portrait) a whole multiple of its 32. */
   .cz {
-    --tile: 72px;
+    --k: 3;
     display: grid;
     grid-template-columns: minmax(0, 20rem) minmax(0, 26rem);
     justify-content: center;
@@ -433,7 +428,7 @@
     display: grid;
     place-items: center;
     min-width: 0;
-    height: calc(var(--tile) + var(--s-8));
+    height: calc(30px * var(--k));
     background: var(--teal-900);
     box-shadow: inset 0 0 0 var(--px) var(--ink-0);
     -webkit-tap-highlight-color: transparent;
@@ -445,8 +440,8 @@
   }
   .tile__art {
     display: block;
-    width: var(--tile);
-    height: var(--tile);
+    width: calc(28px * var(--k));
+    height: calc(30px * var(--k));
     overflow: hidden;
   }
   .tile__art :global(svg) {
@@ -498,7 +493,7 @@
 
   @media (min-height: 880px) {
     .cz {
-      --tile: 96px;
+      --k: 4;
       grid-template-columns: minmax(0, 22rem) minmax(0, 28rem);
       column-gap: var(--s-48);
       margin-top: var(--s-24);
@@ -510,7 +505,7 @@
   /* A tablet: the biggest portrait and options, in the middle of the height. */
   @media (min-height: 561px) and (max-width: 1399px) {
     .cz {
-      --tile: 96px;
+      --k: 4;
       grid-template-columns: minmax(0, 22rem) minmax(0, 28rem);
       column-gap: var(--s-48);
       margin-block: auto;
@@ -523,7 +518,7 @@
   /* A phone lying down: the actions beside a smaller portrait, and no line for the autosave note. */
   @media (max-height: 560px) {
     .cz {
-      --tile: 48px;
+      --k: 2;
       grid-template-columns: minmax(0, 17rem) minmax(0, 24rem);
       column-gap: var(--s-16);
       margin-block: auto;
@@ -552,9 +547,6 @@
     .tiles {
       gap: var(--s-8);
     }
-    .tile {
-      height: var(--tile);
-    }
     .cz :global(.cz__portrait) {
       --av: 96;
     }
@@ -572,11 +564,7 @@
   /* The bigger phones: wider columns, and the biggest portrait and options that fit the height. */
   @media (min-width: 800px) and (min-height: 380px) and (max-height: 560px) {
     .cz {
-      --tile: 72px;
       grid-template-columns: minmax(0, 24rem) minmax(0, 30rem);
-    }
-    .tile {
-      height: var(--tile);
     }
     .cz :global(.cz__portrait) {
       --av: 160;
@@ -588,8 +576,8 @@
     .cz__pick {
       row-gap: var(--s-12);
     }
-    .tile {
-      height: calc(var(--tile) + var(--s-8));
+    .cz {
+      --k: 3;
     }
     .tab {
       min-height: 50px;

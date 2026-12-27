@@ -1,7 +1,7 @@
 <!--
-  Result: one group in two columns, the outcome (Victoria or Derrota and the Rival reacting to it) and the numbers
-  of the Partida with the record against that Rival, with what to do next under both. The two buttons share their
-  edges with the two columns. Nothing scrolls. The back button goes Home.
+  Result: Victoria or Derrota on the row of the back button, and two equal boards: the Rival reacting to it, and the
+  numbers of the Partida with the record against that Rival. What to do next is under them, each button as wide as
+  the board over it. Nothing scrolls. The back button goes Home.
 
   Props
     rival      the Rival of the Partida that ended.
@@ -43,27 +43,26 @@
   const title = $derived(result ? (result.won ? t.victory : t.defeat) : t.title);
 </script>
 
-<Shell label={title} width="wide" onback={onhome}>
+<Shell label={title} {title} tone={result ? (result.won ? 'gold' : 'cold') : undefined} width="wide" onback={onhome}>
   {#if result}
-    <div class="rs">
-      <div class="rs__outcome">
-        <h1 class="sign sign--xl rs__title" class:sign--gold={result.won} class:sign--cold={!result.won}>{title}</h1>
-        <div class="rs__rival" class:rs__rival--quiet={!line}>
-          <div class="rs__portrait">
-            <Portrait recipe={rival.avatar} size="xl" title={line ? '' : rival.name} />
-            <!-- A few pixels drawn over the 32 x 32 portrait, on its own grid: the Rival sweats after losing. -->
-            <span class="rs-react" class:rs-react--sweat={result.won} class:rs-react--smug={!result.won} aria-hidden="true"></span>
-          </div>
-          {#if line}
-            <figure class="rs__say">
-              <figcaption>{copy.says(short)}</figcaption>
-              <blockquote>{line}</blockquote>
-            </figure>
-          {/if}
+    <div class={['rs', line && 'rs--says']}>
+      <div class="panel rs__board rs__rival">
+        <div class="rs__portrait">
+          <Portrait recipe={rival.avatar} size="xl" />
+          <!-- A few pixels drawn over the 32 x 32 portrait, on its own grid: the Rival sweats after losing. -->
+          <span class="rs-react" class:rs-react--sweat={result.won} class:rs-react--smug={!result.won} aria-hidden="true"></span>
         </div>
+        {#if line}
+          <figure class="rs__say">
+            <figcaption>{copy.says(short)}</figcaption>
+            <blockquote>{line}</blockquote>
+          </figure>
+        {:else}
+          <p class="rs__name">{rival.name}</p>
+        {/if}
       </div>
 
-      <div class="rs__numbers">
+      <div class="panel rs__board rs__numbers">
         <section aria-labelledby="{uid}-bill">
           <h2 class="rs__head" id="{uid}-bill">{copy.bill}</h2>
           <dl>
@@ -95,42 +94,42 @@
 </Shell>
 
 <style>
-  /* --f is the whole factor of the portrait and of the pixels drawn over it. The outcome and the numbers fill the
-     height that is left and the actions stay at the bottom. */
+  /* --f is the whole factor of the portrait and of the pixels drawn over it. */
   .rs {
-    --f: 7;
+    --f: 8;
     flex: 1;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: 1fr auto;
-    align-items: center;
-    gap: var(--s-16) var(--s-48);
+    align-content: center;
+    gap: var(--s-24) var(--s-32);
     width: 100%;
-    max-width: 52rem;
+    max-width: 60rem;
     margin-inline: auto;
   }
-  .rs__outcome {
-    display: flex;
-    flex-direction: column;
-    gap: var(--s-16);
-  }
-  .rs__portrait :global(.avatar-frame) {
-    --av: calc(32 * var(--f));
-  }
-  .rs__title {
+  .rs__board {
+    box-sizing: border-box;
+    min-width: 0;
     margin: 0;
+    padding: var(--s-24) var(--s-32);
   }
   .rs__rival {
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: var(--s-16);
-  }
-  .rs__rival--quiet {
     justify-content: center;
+    gap: var(--s-16);
+    text-align: center;
   }
   .rs__portrait {
     position: relative;
     flex: none;
+  }
+  .rs__portrait :global(.avatar-frame) {
+    --av: calc(32 * var(--f));
+  }
+  .rs__name {
+    margin: 0;
+    font: 400 var(--fs-h1) / var(--lh-h1) var(--font-display);
   }
   .rs__say {
     margin: 0;
@@ -149,6 +148,7 @@
   .rs__numbers {
     display: flex;
     flex-direction: column;
+    justify-content: space-evenly;
     gap: var(--s-12);
   }
   .rs__head {
@@ -191,7 +191,7 @@
   .rs__actions {
     grid-column: 1 / -1;
     display: flex;
-    gap: var(--s-48);
+    gap: var(--s-32);
   }
   .rs__actions :global(.btn) {
     flex: 1 1 0;
@@ -261,19 +261,8 @@
 
   /* Tablet and computer: the group in the middle of the screen, big. */
   @media (min-height: 561px) {
-    .rs {
-      grid-template-rows: auto auto;
-      align-content: center;
-      row-gap: var(--s-48);
-      max-width: 56rem;
-    }
-    .rs__title {
-      font-size: calc(var(--type-u) * 4);
-      line-height: var(--lh-title);
-    }
-    .rs__rival {
-      flex-direction: column;
-      text-align: center;
+    .rs--says {
+      --f: 6;
     }
     .rs__numbers {
       gap: var(--s-24);
@@ -294,32 +283,43 @@
   }
   @media (min-height: 880px) {
     .rs {
-      --f: 9;
+      --f: 10;
       --h-ctl-lg: 72px;
       --h-ctl: 72px;
       --fs-lead: 1.75rem;
       --fs-h1: 2.6667rem;
-      max-width: 64rem;
+      max-width: 68rem;
+    }
+    .rs--says {
+      --f: 8;
     }
   }
 
-  /* A phone lying down: the two columns start and end on the same lines, and the buttons line up under them. */
+  /* A phone lying down: the boards take the height the buttons leave. */
   @media (max-height: 560px) {
     .rs {
       --f: 3;
+      align-content: stretch;
+      grid-template-rows: minmax(0, 1fr) auto;
       gap: var(--s-8) var(--s-16);
-      max-width: 44rem;
+      max-width: 50rem;
     }
-    .rs__outcome,
+    .rs__board {
+      padding: var(--s-6) var(--s-16);
+    }
+    .rs__rival {
+      gap: var(--s-6);
+    }
+    /* what the Rival says stands beside the portrait */
+    .rs--says .rs__rival {
+      flex-direction: row;
+      gap: var(--s-16);
+      text-align: start;
+    }
     .rs__numbers {
-      align-self: stretch;
-      justify-content: space-evenly;
-      gap: var(--s-4);
+      gap: var(--s-2);
     }
-    .rs__title {
-      font-size: var(--fs-h1);
-      line-height: var(--lh-h1);
-    }
+    .rs__name,
     .rs__say figcaption,
     .rs__head {
       font-size: var(--fs-body);
@@ -351,26 +351,31 @@
   /* The taller phones: a bigger portrait and more air between the rows. */
   @media (min-height: 380px) and (max-height: 560px) {
     .rs {
+      --f: 5;
+    }
+    .rs--says {
       --f: 4;
     }
-    .rs__title {
-      font-size: var(--fs-display);
-      line-height: var(--lh-display);
+    .rs__board {
+      padding-block: var(--s-12);
+    }
+    .rs__name,
+    .rs__head {
+      font-size: var(--fs-h2);
+    }
+  }
+  @media (min-height: 420px) and (max-height: 560px) {
+    .rs:not(.rs--says) {
+      --f: 6;
     }
     .rs__numbers {
       font-size: var(--fs-lead);
     }
-    .rs__head,
+    .rs__row {
+      line-height: 1.3;
+    }
     .rs__row dd {
       font-size: var(--fs-h2);
-    }
-    .rs__row {
-      line-height: var(--lh-h1);
-    }
-  }
-  @media (min-height: 420px) and (max-height: 560px) {
-    .rs {
-      --f: 5;
     }
   }
 </style>

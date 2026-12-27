@@ -14,6 +14,7 @@
     width       'narrow' (default, --content-narrow) | 'wide' (--content-wide). The column of a 'plain' screen.
     onback      when given, the back button is drawn top-left and stays put while the content scrolls.
     title       the heading (h1) of a 'plain' screen, centred on the same row as the back button.
+    tone        'gold' | 'cold': the colour of `title`, for a victory or a defeat. Bone when absent.
     top         instead of `title`: your own content for the rest of that row (a search field, who plays whom).
                 Neither is drawn on a 'bar' screen, where the button lies on the wall.
     children    the content. It is a flex column that is at least as tall as the space left.
@@ -32,6 +33,7 @@
     width = 'narrow',
     onback = undefined,
     title = undefined,
+    tone = undefined,
     top = undefined,
     children,
     foot = undefined,
@@ -41,6 +43,7 @@
     width?: 'narrow' | 'wide';
     onback?: () => void;
     title?: string;
+    tone?: 'gold' | 'cold';
     top?: Snippet;
     children: Snippet;
     foot?: Snippet;
@@ -54,7 +57,7 @@
       {#if top}
         <div class="shell__lead">{@render top()}</div>
       {:else if title}
-        <h1 class="sign shell__title">{title}</h1>
+        <h1 class={['sign shell__title', tone && `sign--${tone}`]}>{title}</h1>
       {/if}
     </header>
   {/if}
@@ -124,7 +127,8 @@
   .shell__title {
     position: absolute;
     left: 50%;
-    translate: -50% 0;
+    /* level with the face of the button, which keeps 4px under it for its shadow */
+    translate: -50% -2px;
     font-size: var(--fs-display);
     line-height: var(--lh-display);
   }

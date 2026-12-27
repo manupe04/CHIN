@@ -6,8 +6,7 @@
   Props
     ids       the rows, in order.
     chosen    the power up on the board.
-    onmove    the keys moved the choice.
-    onpick    a row was pressed.
+    onpick    a row was pressed, or the keys moved the choice.
 -->
 <script lang="ts">
   import { POWER_KIND, type PowerId } from '../../../engine/types';
@@ -20,16 +19,11 @@
   let {
     ids,
     chosen,
-    onmove,
     onpick,
-  }: { ids: readonly PowerId[]; chosen: PowerId; onmove: (id: PowerId) => void; onpick: (id: PowerId) => void } =
+  }: { ids: readonly PowerId[]; chosen: PowerId; onpick: (id: PowerId) => void } =
     $props();
 
   let list = $state<HTMLElement>();
-
-  export function focus() {
-    list?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus();
-  }
 
   function onkeydown(e: KeyboardEvent) {
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -46,7 +40,7 @@
     if (to === undefined) return;
     e.preventDefault();
     if (to < 0 || to >= ids.length) return;
-    onmove(ids[to]);
+    onpick(ids[to]);
     list!.querySelectorAll<HTMLElement>('[role="option"]')[to].focus();
   }
 </script>
@@ -74,8 +68,7 @@
   .list {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    /* The rows share the height of the board, so both end on the same line, up to a tallest row. A search with
-       few results keeps the same tracks. */
+    /* The rows share the height of the board, so both end on the same line, up to a tallest row. */
     box-sizing: border-box;
     height: calc(100% - var(--s-4));
     max-height: calc(var(--row-max, 80px) * 8 + var(--s-6) * 7);
@@ -94,7 +87,7 @@
       max-height: none;
       /* a name too long for its column takes two lines and its row grows */
       grid-template-rows: repeat(4, minmax(48px, 1fr));
-      gap: var(--s-4);
+      gap: var(--s-8);
     }
     .list :global(.row) {
       grid-template-columns: auto minmax(0, 1fr);
@@ -102,8 +95,9 @@
         'icon name'
         'icon kind';
       align-content: center;
-      column-gap: var(--s-4);
-      padding: 0 var(--s-2);
+      column-gap: var(--s-8);
+      row-gap: var(--s-4);
+      padding: 0 var(--s-8);
       border-width: var(--s-2);
     }
     .list :global(.row__name) {
@@ -122,13 +116,18 @@
       display: none;
     }
   }
-  /* The narrowest phones, and a notch at both sides: the longest names keep to their row. */
-  @media (max-height: 560px) and (max-width: 760px) {
-    .list :global(.row__name) {
-      font-size: 1rem;
+  /* A narrow list (a small phone, or a notch at both sides; Powers.svelte makes its box the container): the name has the row for itself. The frame and the badge of the
+     icon already tell the kind, and the board says it. */
+  @container (max-width: 375px) {
+    .list :global(.row) {
+      grid-template-areas: 'icon name';
     }
-    .list :global(.row .kind) {
-      height: calc(var(--px) * 18);
+    .list :global(.row__kind) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
     }
   }
 </style>
