@@ -8,10 +8,13 @@
     onhome     back to Home.
     onrematch  play the same Rival again (goes to the preparation).
     onrivals   optional: go and pick another Rival. Without it the "Cambiar de Rival" button is not shown.
+    ontour     only for a Partida of a Torneo: go on with La Vuelta. It takes the place of the rematch, which is only
+               offered for a lost Final.
 -->
 <script lang="ts">
   import type { RivalProfile } from '../../bot/bot';
   import { app, session } from '../../game/session.svelte';
+  import { vuelta } from '../../game/vuelta.svelte';
   import { i18n } from '../../lib/i18n.svelte';
   import Btn from '../Btn.svelte';
   import Portrait from '../atoms/Portrait.svelte';
@@ -22,7 +25,14 @@
     onhome,
     onrematch,
     onrivals = undefined,
-  }: { rival: RivalProfile; onhome: () => void; onrematch: () => void; onrivals?: () => void } = $props();
+    ontour = undefined,
+  }: {
+    rival: RivalProfile;
+    onhome: () => void;
+    onrematch: () => void;
+    onrivals?: () => void;
+    ontour?: () => void;
+  } = $props();
 
   const t = $derived(i18n.t);
   const copy = $derived(i18n.t.match);
@@ -35,9 +45,12 @@
   };
 
   const result = $derived(session.result);
-  const short = $derived(copy.short[rival.id]);
-  const lines = $derived(copy.lines[rival.id]);
-  const line = $derived(result && lines ? (result.won ? lines.won : lines.lost)(app.name) : undefined);
+  const says = $derived(i18n.rival(rival.id));
+  const short = $derived(says.short);
+  const line = $derived(result ? (result.won ? says.won : says.lost)(app.name) : undefined);
+  /** What the Partida did to the Tabla, when it was one of a Torneo and not the Final. */
+  const torneo = $derived(result?.torneo);
+  const isFinal = $derived(torneo?.round === 0);
   /** The record against this Rival; the Partida that just ended is already counted in it. */
   const record = $derived(app.history.rivals[rival.id] ?? { w: 0, l: 0 });
   const title = $derived(result ? (result.won ? t.victory : t.defeat) : t.title);
@@ -75,6 +88,15 @@
             <div class="rs__row"><dt>{t.cardsPlayed}</dt><dd>{result.cards}</dd></div>
           </dl>
         </section>
+        {#if torneo && !isFinal}
+          <section aria-labelledby="{uid}-tour">
+            <h2 class="rs__head" id="{uid}-tour">{t.vuelta.regions[torneo.region]}</h2>
+            <p class="rs__record">
+              <span class={torneo.points ? 'rs__won' : 'rs__lost'}>{t.vuelta.earned(torneo.points)}</span>
+              <span>{t.vuelta.nowAt(vuelta.place(torneo.region))}</span>
+            </p>
+          </section>
+        {:else}
         <section aria-labelledby="{uid}-hist">
           <h2 class="rs__head" id="{uid}-hist">{copy.historyWith(short)}</h2>
           <p class="rs__record">
@@ -83,11 +105,22 @@
             <span class="rs__plus">{result.won ? copy.plusWin : copy.plusLoss}</span>
           </p>
         </section>
+        {/if}
       </div>
 
       <div class="rs__actions">
-        <Btn variant="primary" size="lg" block onclick={onrematch}>{t.rematch}</Btn>
-        {#if onrivals}<Btn block onclick={onrivals}>{copy.changeRival}</Btn>{/if}
+        {#if ontour}
+          <!-- A Partida of the Tabla is played once; only a lost Final can be tried again. -->
+          {#if isFinal && !result.won}
+            <Btn variant="primary" size="lg" block onclick={onrematch}>{t.vuelta.retryFinal}</Btn>
+            <Btn size="lg" block onclick={ontour}>{t.vuelta.toTable}</Btn>
+          {:else}
+            <Btn variant="primary" size="lg" block onclick={ontour}>{t.next}</Btn>
+          {/if}
+        {:else}
+          <Btn variant="primary" size="lg" block onclick={onrematch}>{t.rematch}</Btn>
+          {#if onrivals}<Btn block onclick={onrivals}>{copy.changeRival}</Btn>{/if}
+        {/if}
       </div>
     </div>
   {/if}
