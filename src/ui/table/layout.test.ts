@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_DECKS } from '../../engine/types';
-import { cardOn, faceMatrix, FAN_DEPTH, outline, pileFan, STACK, stackLift, stackRise, tableLayout, type Lying, type Place } from './layout';
+import { cardOn, faceMatrix, FAN_DEPTH, needsSpot, outline, PICK_RISE, pileFan, STACK, stackLift, stackRise, tableLayout, TAG_H, type Lying, type Place } from './layout';
 
 // Landscape only: phones, the same inside its safe areas, tablets, computers and nearly square windows.
 const VIEWPORTS = [
@@ -155,6 +155,15 @@ describe.each(VIEWPORTS)('table layout at $name', ({ w, h, art }) => {
         lifts.forEach((lift, k) => expect(lift).toBeLessThan(k ? lifts[k - 1] : rise + 0.001));
         if (under) expect(lifts[0]).toBeCloseTo(rise, 6);
       }
+    }
+  });
+
+  it('shows what a Comodín asks for on its own card, clear of the tallest stack and of the arrow over it', () => {
+    const highest = l.hand[0].y - stackRise(MOST - 1, l.hand[0].h) - PICK_RISE;
+    for (const p of l.piles) {
+      const top = p.y + needsSpot(p).y;
+      expect(top).toBeGreaterThanOrEqual(p.y);
+      expect(top + TAG_H).toBeLessThanOrEqual(highest);
     }
   });
 
