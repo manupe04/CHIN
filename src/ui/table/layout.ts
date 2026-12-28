@@ -144,8 +144,18 @@ export const pileFan = (side: -1 | 1, depth: number, width: number): Point => ({
   y: (-2 * depth * width) / 72,
 });
 
+/** Height of a tag on the table (`.tag` in pixel.css). */
+export const TAG_H = 24;
+/** How far the arrow over a chosen card reaches above it, stack and all. */
+export const PICK_RISE = 28;
 /**
- * The least room between two rows. The tag under a Montón and the stack over a card of the Mano lie in it, and so
+ * Where the tag of a Comodín ("pide 5 · 7") goes in the box of its Montón: on the card, at the middle
+ * of its far edge. Under the card, the stacks of the Mano cover it.
+ */
+export const needsSpot = (p: Lying): Point => ({ x: (p.tl + p.tr) / 2, y: 4 });
+
+/**
+ * The least room between two rows. The stack over a card of the Mano lies in it, and so
  * does the "Mazo N" of the Rival. The same above and below the Montones.
  */
 const rowGap = (h: number) => Math.max(24, Math.min(40, Math.round(h * 0.07)));

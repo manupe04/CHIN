@@ -46,7 +46,7 @@
   import ChinToast from './table/ChinToast.svelte';
   import { carry, fly, offset, place, snap } from './table/flight';
   import { actionFor, HAND_KEYS, keyLabel, noticeSide, POWER_KEYS } from './table/keys';
-  import { faceMatrix, outline, pileFan, stackLift, stackRise, tableLayout, type Lying, type Place } from './table/layout';
+  import { faceMatrix, outline, needsSpot, pileFan, stackLift, stackRise, tableLayout, type Lying, type Place } from './table/layout';
   import Surface from './table/Surface.svelte';
   import cloud from './table/humo-cloud.svg';
 
@@ -558,7 +558,8 @@
               </div>
             {/each}
             {#if needs[i]}
-              <span class="tag tag--gold tb-tag tb-needs">{t.needs} {needs[i]!.join(' · ')}</span>
+              {@const spot = needsSpot(p)}
+              <span class="tag tag--gold tb-tag tb-needs" style="left:{snap(spot.x)}px;top:{spot.y}px">{t.needs} {needs[i]!.join(' · ')}</span>
             {/if}
           </button>
         {/each}
@@ -1038,11 +1039,10 @@
     background: conic-gradient(rgba(26, 16, 12, 0.55) 25%, transparent 0 50%, rgba(26, 16, 12, 0.55) 0 75%, transparent 0) 0 0 /
       4px 4px;
   }
+  /* On the Comodín, not under it: there the stacks of the Mano would cover it (`needsSpot` in table/layout.ts). */
   .tb-needs {
     position: absolute;
     z-index: 2;
-    left: 50%;
-    top: calc(100% + 3px);
     translate: -50% 0;
   }
 
