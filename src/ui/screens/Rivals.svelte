@@ -67,7 +67,7 @@
                 {/if}
               </span>
             </span>
-            <span class="card__blurb" id="{uid}-{r.id}-blurb">{t.rivalBlurbs[r.id]}</span>
+            <span class="card__blurb" id="{uid}-{r.id}-blurb">{i18n.rival(r.id).blurb}</span>
             <span class="card__cta" aria-hidden="true">{t.challenge}</span>
           </button>
         </li>

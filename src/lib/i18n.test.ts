@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { ALL_RIVALS } from '../bot/rivals';
 import { ALL_POWERS } from '../engine/types';
 import tutorial from '../game/tutorial-text.json';
 import { i18n } from './i18n.svelte';
@@ -13,7 +14,7 @@ function texts(value: unknown): string[] {
 
 const all = (lang: 'es' | 'en') => {
   i18n.lang = lang;
-  return [...texts(i18n.t), ...ALL_POWERS.flatMap((id) => texts(i18n.power(id))), ...texts(tutorial[lang])];
+  return [...texts(i18n.t), ...ALL_RIVALS.flatMap((r) => texts(i18n.rival(r.id))), ...ALL_POWERS.flatMap((id) => texts(i18n.power(id))), ...texts(tutorial[lang])];
 };
 
 describe('bodegón vocabulary', () => {

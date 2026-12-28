@@ -1,69 +1,8 @@
-import { canDraw, canPlay, canStack, chinOpen, isChin, isJoker, other, visibleTops } from '../engine/rules';
-import type { Portrait } from '../avatar/avatar';
-import type { Command, GameState, PlayerIndex, PowerId } from '../engine/types';
+import { canDraw, canPlay, canStack, cardCount, chinOpen, isChin, isJoker, other, visibleTops } from '../engine/rules';
+import type { Card, Command, GameState, PlayerIndex, PowerId } from '../engine/types';
+import type { RivalProfile, Style } from './rivals';
 
-export interface RivalProfile {
-  id: 'valentin' | 'roxy' | 'alistair';
-  name: string;
-  /** What the bodegón calls them. */
-  nick: string;
-  /** The portrait, picked by hand from the avatar pieces: the same drawing as `assets/pixel/avatars/rival-*.svg`. */
-  avatar: Portrait;
-  stars: number;
-  /** Milisegundos que tarda en tirar una carta. */
-  play: [number, number];
-  /** Milisegundos que tarda en cantar un Chin que vio. */
-  chin: [number, number];
-  /** Probabilidad de no ver un Chin real. */
-  missChin: number;
-  /** Probabilidad de caer en un Espejismo. */
-  mirageFall: number;
-  draw: [number, number];
-  /** Cartas que debe tener el montón más grande para que use la Estocada. */
-  estocadaMin: number;
-}
-
-export const RIVALS: RivalProfile[] = [
-  {
-    id: 'valentin',
-    name: 'Cami Peralta',
-    nick: 'la Pibita',
-    avatar: { skin: 0, hair: 'bob', hairColor: 1, hat: 'gorra', extra: 'ninguno', bg: 5, body: 'buzo', cloth: 3 },
-    stars: 1.5,
-    play: [1700, 3000],
-    chin: [1300, 2300],
-    missChin: 0.3,
-    mirageFall: 0.85,
-    draw: [600, 1100],
-    estocadaMin: 3,
-  },
-  {
-    id: 'roxy',
-    name: 'Beba Ledesma',
-    nick: 'la Veloz',
-    avatar: { skin: 3, hair: 'ondas', hairColor: 2, hat: 'ninguno', extra: 'aros', bg: 4, body: 'cardigan', cloth: 4 },
-    stars: 2.5,
-    play: [1050, 1900],
-    chin: [800, 1400],
-    missChin: 0.12,
-    mirageFall: 0.5,
-    draw: [400, 750],
-    estocadaMin: 6,
-  },
-  {
-    id: 'alistair',
-    name: 'Don Rufino Sosa',
-    nick: 'el Eterno',
-    avatar: { skin: 1, hair: 'engominado', hairColor: 4, hat: 'boina', extra: 'anteojos', bg: 2, body: 'chaleco', cloth: 2 },
-    stars: 3.5,
-    play: [600, 1150],
-    chin: [480, 850],
-    missChin: 0.03,
-    mirageFall: 0.2,
-    draw: [250, 450],
-    estocadaMin: 9,
-  },
-];
+export { RIVALS, type RivalProfile } from './rivals';
 
 /**
  * Un rival: mira la mesa y devuelve los comandos que decide emitir. No toca el estado;
@@ -76,6 +15,8 @@ export class Bot {
   private powerAt: number[] = [];
   private nextPower = 0;
   private spent: boolean[] = [];
+  /** The pair of cards an `apurado` already decided about. */
+  private nearKey = '';
 
   constructor(
     private profile: RivalProfile,
@@ -85,6 +26,44 @@ export class Bot {
 
   private between([a, b]: [number, number]) {
     return a + this.rnd() * (b - a);
+  }
+
+  private is(style: Style) {
+    return this.profile.styles.includes(style);
+  }
+
+  /** How much slower a `nervioso` gets when losing by a good margin. */
+  private nerves(state: GameState) {
+    const behind = cardCount(state.players[this.p]) - cardCount(state.players[other(this.p)]);
+    return this.is('nervioso') && behind >= 8 ? 1.3 : 1;
+  }
+
+  /**
+   * An `apurado` sometimes sings over two cards that are only one value apart. Decided once for each pair on the
+   * table. Returns when to sing, or nothing.
+   */
+  private hasty(state: GameState): number | undefined {
+    if (!this.is('apurado')) return;
+    const [a, b] = [state.piles[0].at(-1), state.piles[1].at(-1)];
+    const near = a && b && chinOpen(state) && !isJoker(a) && !isJoker(b) && Math.abs(a.v - b.v) === 1;
+    const key = near ? `${a.id}:${b.id}` : '';
+    if (key === this.nearKey) return;
+    this.nearKey = key;
+    // Another pair on the table: what it was about to sing is forgotten.
+    return near && this.rnd() < 0.04 ? state.t + this.between(this.profile.chin) : Infinity;
+  }
+
+  /** How good it is to leave `card` on `pile`, for a Rival that thinks (`mind`) or hunts Chines. */
+  private worth(state: GameState, card: Card, slot: number, pile: 0 | 1): number {
+    const top = [...state.piles[pile], card];
+    const elsewhere = state.piles[other(pile)];
+    const opens = (hand: (Card | null)[]) => hand.filter((c) => c && (canPlay(c, top) || canPlay(c, elsewhere))).length;
+    let score = 0;
+    if (this.profile.mind >= 1) score += 2 * opens(state.players[this.p].hand.filter((_, i) => i !== slot));
+    if (this.profile.mind >= 2) score -= opens(state.players[other(this.p)].hand);
+    const across = elsewhere.at(-1);
+    if (this.is('cazador') && across && !isJoker(card) && across.v === card.v) score += 5;
+    return score;
   }
 
   update(state: GameState): Command[] {
@@ -108,17 +87,19 @@ export class Bot {
       this.chinKey = key;
       this.chinAt = Infinity;
       if (key) {
-        const notices = real ? eye || this.rnd() > this.profile.missChin : !eye && this.rnd() < this.profile.mirageFall;
+        const miss = this.profile.missChin * this.nerves(state);
+        const notices = real ? eye || this.rnd() > miss : !eye && this.rnd() < this.profile.mirageFall;
         if (notices) this.chinAt = t + this.between(this.profile.chin) * (eye ? 0.6 : 1);
       }
     }
+    if (!key) this.chinAt = this.hasty(state) ?? this.chinAt;
     if (t >= this.chinAt) {
       this.chinAt = Infinity;
       return [{ t, type: 'chin', p: this.p }];
     }
 
     // Tirar o reponer.
-    const options: { key: string; cmd: Command; delay: [number, number] }[] = [];
+    const options: { key: string; cmd: Command; delay: [number, number]; worth: number }[] = [];
     if (t >= me.lockedUntil) {
       me.hand.forEach((card, slot) => {
         if (!card) return;
@@ -128,6 +109,7 @@ export class Bot {
               key: `p${card.id}:${pile}:${state.piles[pile].at(-1)?.id}`,
               cmd: { t, type: 'play', p: this.p, slot, pile },
               delay: this.profile.play,
+              worth: this.worth(state, card, slot, pile),
             });
           }
         }
@@ -142,19 +124,23 @@ export class Bot {
               key: `s${me.hand[from]!.id}:${me.hand[to]!.id}`,
               cmd: { t, type: 'stack', p: this.p, from, to },
               delay: this.profile.play,
+              // It frees a place for another card: worth about one more Jugada.
+              worth: this.is('apilador') ? 10 : this.profile.mind ? 2 : 0,
             });
           }
         }
       }
     }
     if (!options.length && canDraw(state, this.p)) {
-      options.push({ key: `d${me.deck.length}`, cmd: { t, type: 'draw', p: this.p }, delay: this.profile.draw });
+      options.push({ key: `d${me.deck.length}`, cmd: { t, type: 'draw', p: this.p }, delay: this.profile.draw, worth: 0 });
     }
     if (this.plan && !options.some((o) => o.key === this.plan!.key)) this.plan = null;
     if (!this.plan && options.length) {
-      const pick = options[Math.floor(this.rnd() * options.length)];
+      const best = Math.max(...options.map((o) => o.worth));
+      const good = options.filter((o) => o.worth === best);
+      const pick = good[Math.floor(this.rnd() * good.length)];
       const fog = t < me.fogUntil ? 1.8 : 1;
-      this.plan = { key: pick.key, cmd: pick.cmd, at: t + this.between(pick.delay) * fog };
+      this.plan = { key: pick.key, cmd: pick.cmd, at: t + this.between(pick.delay) * fog * this.nerves(state) };
     }
     if (this.plan && t >= this.plan.at) {
       out.push({ ...this.plan.cmd, t });
@@ -163,7 +149,7 @@ export class Bot {
 
     // Power ups.
     if (state.options.powerUps) {
-      if (!this.powerAt.length) this.powerAt = me.powers.map(() => t + 6000 + this.rnd() * 50000);
+      if (!this.powerAt.length) this.powerAt = me.powers.map(() => t + (this.is('gastador') ? 2000 + this.rnd() * 8000 : 6000 + this.rnd() * 50000));
       me.powers.forEach((pw, index) => {
         if (pw.used) {
           this.spent[index] = true;
@@ -188,6 +174,8 @@ export class Bot {
     const me = state.players[this.p];
     const foe = state.players[other(this.p)];
     const tops = [state.piles[0].at(-1), state.piles[1].at(-1)];
+    // Kept for the end: when either of the two is close to running out.
+    if (this.is('guardador') && Math.min(cardCount(me), cardCount(foe)) > 15) return false;
     switch (id) {
       case 'estocada':
         return Math.max(state.piles[0].length, state.piles[1].length) >= this.profile.estocadaMin;

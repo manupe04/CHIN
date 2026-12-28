@@ -1,5 +1,7 @@
-import type { RivalProfile } from '../bot/bot';
+import type { RivalId } from '../bot/rivals';
 import type { PowerId } from '../engine/types';
+import type { RegionId } from '../torneo/regions';
+import { rivalsEn, rivalsEs, type RivalText } from './rivals-copy';
 
 const es = {
   title: 'CHIN CHIN',
@@ -138,11 +140,6 @@ const es = {
   back: 'Volver',
   rivals: 'Rivales',
   challenge: 'Desafiar',
-  rivalBlurbs: {
-    valentin: 'Está aprendiendo: duda antes de tirar y casi nunca ve un Chin a tiempo.',
-    roxy: 'Habla sin parar y tira las cartas antes de que termines de mirar la mesa.',
-    alistair: 'Tiene la mesa del fondo desde que abrió el bodegón. Casi nunca se le escapa un Chin.',
-  },
   record: (w: number, l: number) => `${w} V / ${l} D`,
   prep: 'Preparación',
   vs: 'contra',
@@ -347,15 +344,67 @@ const es = {
     plusWin: '+1 victoria',
     plusLoss: '+1 derrota',
     changeRival: 'Cambiar de Rival',
-    /** How each Rival is called in a short title ("Beba dice"). Names are not translated. */
-    short: { valentin: 'Cami', roxy: 'Beba', alistair: 'Don Rufino' } as Record<RivalProfile['id'], string>,
-    /** What a Rival says on the result screen (`you` is the person). A Rival without lines says nothing. */
-    lines: {
-      roxy: {
-        won: (you: string) => `¡Ay, qué manos tenés, ${you}! Dame la revancha, que así no me quedo.`,
-        lost: (you: string) => `Casi, ${you}, casi. Una más y se arma el empate.`,
+  },
+  /** La Vuelta: the tour of the Regiones (ui/screens/Vuelta, Duel, Story, and the result of a Torneo). */
+  vuelta: {
+    name: 'La Vuelta',
+    single: 'Partida suelta',
+    regions: {
+      'buenos-aires': 'Buenos Aires',
+      'pampa-centro': 'Pampa y Centro',
+      litoral: 'Litoral',
+      cuyo: 'Cuyo',
+      noroeste: 'Noroeste',
+      patagonia: 'Patagonia',
+    } as Record<RegionId, string>,
+    map: (name: string) => `Mapa de la Argentina. Región elegida: ${name}`,
+    pick: (name: string) => `Ver ${name}`,
+    prevRegion: 'Región anterior',
+    nextRegion: 'Región siguiente',
+    table: 'Tabla',
+    round: (n: number, of: number) => `Fecha ${n} de ${of}`,
+    ended: 'Tabla final',
+    place: 'Puesto',
+    player: 'Jugador',
+    points: 'Puntos',
+    pts: (n: number) => (n === 1 ? '1 punto' : `${n} puntos`),
+    final: 'Final',
+    champion: 'Campeón',
+    playVs: (name: string) => `Jugar contra ${name}`,
+    playFinal: 'Jugar la Final',
+    finalVs: (name: string) => `Final contra ${name}`,
+    again: 'Jugar el Torneo de nuevo',
+    missed: (place: number) => `Terminaste en el puesto ${place}. A la Final llega solo el primero.`,
+    won: '¡Región ganada!',
+    wonNote: (name: string) => `Le ganaste la Final a ${name}.`,
+    closed: 'Región cerrada',
+    closedNote: (name: string) => `Se abre cuando ganes ${name}.`,
+    soon: 'Próximamente',
+    soonNote: 'Esta Región todavía se está preparando.',
+    /** The main button of Home, second line. */
+    nextIs: (round: number, name: string) => `Fecha ${round}: contra ${name}`,
+    begin: 'Empezá por Buenos Aires',
+    rules: (decks: number, power: boolean, auto: boolean) =>
+      `${decks === 1 ? '1 Baraja' : `${decks} Barajas`}, ${power ? 'con power ups' : 'sin power ups'}, reposición ${auto ? 'automática' : 'manual'}`,
+    earned: (n: number) => (n === 1 ? '+1 punto' : `+${n} puntos`),
+    closeLoss: 'Perdiste por poco: 1 punto.',
+    nowAt: (place: number) => `Vas en el puesto ${place}`,
+    toTable: 'Ver la Tabla',
+    retryFinal: 'Volver a jugar la Final',
+    story: {
+      'buenos-aires': {
+        open: [
+          'Acá se empieza, como todo. Son siete en la Tabla: jugás una vez contra cada uno.',
+          'Ganar da 3 puntos. Si perdés con 10 cartas o menos, 1. El que termina primero juega la Final con Don Rufino.',
+        ],
+        close: ['Treinta años hacía que nadie le ganaba esa mesa. Lo colgué en la pared para que se acuerde.', 'Llevate esto. Y andá preparando el bolso, que el país es largo.'],
       },
-    } as Partial<Record<RivalProfile['id'], { won: (you: string) => string; lost: (you: string) => string }>>,
+    } as Partial<Record<RegionId, { open: string[]; close: string[] }>>,
+    letsGo: 'A jugar',
+    prizes: 'Te llevás',
+    prize: { hat: 'Sombrero: Funyi', back: 'Dorso: Verde', wall: 'Cuadro del Obelisco' },
+    prizeWhere: { hat: 'En tu Avatar', back: 'En Personalización', wall: 'En el Bodegón' },
+    thanks: 'Gracias, Mozo',
   },
   /** The table of the Partida. */
   table: {
@@ -525,11 +574,6 @@ const en: Dict = {
   back: 'Back',
   rivals: 'Rivals',
   challenge: 'Challenge',
-  rivalBlurbs: {
-    valentin: 'Still learning: she hesitates before playing and almost never sees a Chin in time.',
-    roxy: 'She never stops talking and plays her cards before you have finished looking at the table.',
-    alistair: 'He has had the table at the back since the bodegón opened. A Chin almost never gets past him.',
-  },
   record: (w, l) => `${w} W / ${l} L`,
   prep: 'Get ready',
   vs: 'versus',
@@ -728,13 +772,65 @@ const en: Dict = {
     plusWin: '+1 win',
     plusLoss: '+1 loss',
     changeRival: 'Change Rival',
-    short: { valentin: 'Cami', roxy: 'Beba', alistair: 'Don Rufino' },
-    lines: {
-      roxy: {
-        won: (you) => `Oh, what hands you have, ${you}! Give me a rematch, I am not leaving it like this.`,
-        lost: (you) => `Close, ${you}, close. One more and we are even.`,
+  },
+  vuelta: {
+    name: 'La Vuelta',
+    single: 'Single match',
+    regions: {
+      'buenos-aires': 'Buenos Aires',
+      'pampa-centro': 'Pampas and Centre',
+      litoral: 'Litoral',
+      cuyo: 'Cuyo',
+      noroeste: 'Northwest',
+      patagonia: 'Patagonia',
+    },
+    map: (name) => `Map of Argentina. Chosen region: ${name}`,
+    pick: (name) => `See ${name}`,
+    prevRegion: 'Previous region',
+    nextRegion: 'Next region',
+    table: 'Standings',
+    round: (n, of) => `Round ${n} of ${of}`,
+    ended: 'Final standings',
+    place: 'Place',
+    player: 'Player',
+    points: 'Points',
+    pts: (n) => (n === 1 ? '1 point' : `${n} points`),
+    final: 'Final',
+    champion: 'Champion',
+    playVs: (name) => `Play ${name}`,
+    playFinal: 'Play the Final',
+    finalVs: (name) => `Final against ${name}`,
+    again: 'Play the tournament again',
+    missed: (place) => `You finished in place ${place}. Only the first one reaches the Final.`,
+    won: 'Region won!',
+    wonNote: (name) => `You beat ${name} in the Final.`,
+    closed: 'Region closed',
+    closedNote: (name) => `It opens when you win ${name}.`,
+    soon: 'Coming soon',
+    soonNote: 'This region is still being prepared.',
+    nextIs: (round, name) => `Round ${round}: ${name}`,
+    begin: 'Start in Buenos Aires',
+    rules: (decks, power, auto) =>
+      `${decks === 1 ? '1 deck' : `${decks} decks`}, ${power ? 'with power ups' : 'no power ups'}, ${auto ? 'automatic' : 'manual'} refill`,
+    earned: (n) => (n === 1 ? '+1 point' : `+${n} points`),
+    closeLoss: 'A close loss: 1 point.',
+    nowAt: (place) => `You are in place ${place}`,
+    toTable: 'See the standings',
+    retryFinal: 'Play the Final again',
+    story: {
+      'buenos-aires': {
+        open: [
+          'Everything starts here. There are seven in the standings: you play each of them once.',
+          'A win gives 3 points. Lose with 10 cards or fewer and you get 1. Whoever finishes first plays Don Rufino in the Final.',
+        ],
+        close: ['Nobody had won that table from him in thirty years. I hung this on the wall so he remembers.', 'Take these. And start packing, it is a long country.'],
       },
     },
+    letsGo: 'Let us play',
+    prizes: 'You take home',
+    prize: { hat: 'Hat: Funyi', back: 'Card back: Green', wall: 'Picture of the Obelisk' },
+    prizeWhere: { hat: 'In your Avatar', back: 'In Customise', wall: 'In the bodegón' },
+    thanks: 'Thanks, Mozo',
   },
   table: {
     matchVs: (n) => `Match against ${n}`,
@@ -861,6 +957,9 @@ export const i18n = new (class {
   lang = $state<'es' | 'en'>('es');
   get t(): Dict {
     return this.lang === 'es' ? es : en;
+  }
+  rival(id: RivalId): RivalText {
+    return (this.lang === 'es' ? rivalsEs : rivalsEn)[id];
   }
   power(id: PowerId): PowerText {
     return (this.lang === 'es' ? powersEs : powersEn)[id];

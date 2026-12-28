@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RIVALS } from '../bot/bot';
+import { ALL_RIVALS as RIVALS, rivalOf } from '../bot/rivals';
 import mozoArt from '../assets/pixel/avatars/mozo.svg?raw';
 import parroquianoArt from '../assets/pixel/avatars/parroquiano.svg?raw';
 import bebaArt from '../assets/pixel/avatars/rival-beba.svg?raw';
@@ -144,7 +144,8 @@ describe('avatars', () => {
 
   it('the Rivals, the Mozo and the Parroquiano are drawn exactly like the design portraits', () => {
     const art = { valentin: camiArt, roxy: bebaArt, alistair: rufinoArt };
-    for (const r of RIVALS) expect(pixels(avatarSvg(r.avatar)), r.name).toEqual(pixels(art[r.id]));
+    for (const id of ['valentin', 'roxy', 'alistair'] as const)
+      expect(pixels(avatarSvg(rivalOf(id).avatar)), id).toEqual(pixels(art[id]));
     expect(pixels(avatarSvg(MOZO))).toEqual(pixels(mozoArt));
     expect(pixels(avatarSvg(PARROQUIANO))).toEqual(pixels(parroquianoArt));
   });
