@@ -109,11 +109,13 @@ Component classes (`.sign`, `.panel`, `.panel--chalk`, `.seg`, `.input`, `.tag`,
 | Bottles (58 tall, 20 to 26 wide; `cola` 20 x 52, `orange-juice` carton 28 x 54) | `design/pixel/sources/bottles/` | `src/assets/pixel/scenery/bottles/` |
 | Glasses: `flute` 14 x 46, `whisky` 24 x 24, `fernet-cola` 20 x 36, `wine` 20 x 38; empty, `flute-empty`, `whisky-empty`, `tall-empty`, `wine-empty` | `design/pixel/sources/glasses/` | `src/assets/pixel/scenery/glasses/` |
 | Power ups: icons, frame, effects | `design/pixel/sources/powerups/` | `src/assets/pixel/powerups/`, written by `npm run powerups` |
+| Map of La Vuelta | `design/pixel/sources/map/la-vuelta-map.pxo` | `src/assets/pixel/map/`, written by `npm run mapa` |
+| `hat-funyi` (32 x 32) | `design/pixel/sources/avatars/` | the symbol of the same name in `pieces.svg`, copied by hand |
 | Avatars, power up badges (`marks.svg`), props, lamp | the SVG itself, edited by hand | `src/assets/pixel/` |
 
 Wall pieces, native size: `frame-diez` and `frame-copa` 56 x 72; `pennant-1` to `pennant-4` and `pennant-argentina`
-32 x 48; `board-frame` 24 x 24, stretched in slices of 8. The bar shows `frame-copa` and `pennant-argentina`. Only as
-`.pxo`: `frame-obelisco`, `frame-fileteado`, `menu-board`, `flag`, `clock`.
+32 x 48; `board-frame` 24 x 24, stretched in slices of 8. The bar shows `frame-copa` and `pennant-argentina`, and
+`frame-obelisco` (56 x 72) once Buenos Aires is won. Only as `.pxo`: `frame-fileteado`, `menu-board`, `flag`, `clock`.
 
 Frames and pennants show no recognisable face, real crest or name.
 
@@ -125,6 +127,11 @@ For new or retouched art. Art that is not being touched stays as it is.
 2. Save the `.pxo` under `design/pixel/sources/<group>/`.
 3. Export a PNG at 1x to the matching folder in `src/assets/pixel/`.
 4. If the size changed, update it where the piece is placed (`PIECES` in `BackBar.svelte` for the shelves).
+
+### Map of La Vuelta
+
+Open `la-vuelta-map.pxo`, change it, save it and run `npm run mapa`. Every Región is written open, closed and chosen.
+The map carries no icons or padlocks: a closed Región is only darker.
 
 ### Power ups
 

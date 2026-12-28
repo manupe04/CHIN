@@ -1,8 +1,9 @@
 # CHIN CHIN
 
-Juego de cartas de velocidad, uno contra uno y sin turnos, con baraja española. Esta primera
-versión se juega contra tres rivales controlados por la máquina y corre entera en el navegador,
-sin servidor.
+Juego de cartas de velocidad, uno contra uno y sin turnos, con baraja española. Se
+juega contra rivales controlados por la máquina, en partidas sueltas o en La Vuelta, un torneo por
+región de Argentina (por ahora, Buenos Aires). Corre entera en el navegador, sin servidor, y el
+progreso se guarda en el dispositivo.
 
 ## Cómo correrlo
 
@@ -16,6 +17,7 @@ Otros comandos:
 - `npm test`: corre todas las pruebas (escenarios de reglas, rivales y código de la interfaz).
 - `npm run check`: verifica los tipos.
 - `npm run build`: genera el sitio estático en `dist/`.
+- `npm run mapa`: exporta el mapa de La Vuelta desde su archivo de Pixelorama.
 
 ## Controles
 
@@ -36,7 +38,8 @@ Otros comandos:
 - `scenarios`: reglas escritas como casos en JSON, independientes del lenguaje. Son la referencia
   para portar el motor (ver `docs/adr`).
 - `src/bot`: los rivales. Miran la mesa y emiten comandos, igual que el jugador.
-- `src/game`: une el motor con el reloj, el rival, el sonido y el historial.
+- `src/torneo`: las reglas de un torneo (fechas, tabla, final) y las regiones. También es puro.
+- `src/game`: une el motor con el reloj, el rival, el sonido, el historial y el progreso de La Vuelta.
 - `src/ui`: las pantallas, en Svelte.
 - `GLOSSARY.md`: el vocabulario del juego. `docs/adr`: las decisiones de arquitectura.
 

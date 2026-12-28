@@ -23,14 +23,14 @@ Out of scope: the other five Regiones, the Desafío del día, accounts, online.
 
 ## Tasks
 
-- [ ] T0 Glossary, map source and this document. S7. inline
-- [ ] T1 Rivales: levels, Estilos, thinking, Buenos Aires cast. S4 S5 S6. inline
-- [ ] T2 Torneo rules: fixture, simulated results, Tabla, Final. S1 S2 S3. inline
-- [ ] T3 Saved progress and session. S2 S3 S12. inline
-- [ ] T4 Copy of the Rivales and La Vuelta. S10. inline
-- [ ] T5 Screens: La Vuelta, duel, result, story, Home, Partida suelta. S7 S8 S9 S10. inline
-- [ ] T6 Prizes. S11. inline
-- [ ] T7 Visual pass on the supported sizes, seam check. all
+- [x] T0  Glossary, map source and this document. S7. inline 46afbf5
+- [x] T1  Rivales: levels, Estilos, thinking, Buenos Aires cast. S4 S5 S6. inline c8babd4
+- [x] T2  Torneo rules: fixture, simulated results, Tabla, Final. S1 S2 S3. inline c8babd4
+- [x] T3  Saved progress and session. S2 S3 S12. inline 9eb159c
+- [x] T4  Copy of the Rivales and La Vuelta. S10. inline c8babd4, 9eb159c
+- [x] T5  Screens: La Vuelta, duel, result, story, Home, Partida suelta. S7 S8 S9 S10. inline 75fdbf0
+- [x] T6  Prizes. S11. inline d2e66de
+- [x] T7  Visual pass on the supported sizes, seam check. all 75fdbf0, d2e66de
 
 ## Log
 
@@ -38,3 +38,7 @@ Out of scope: the other five Regiones, the Desafío del día, accounts, online.
 - **L2** Baseline at 4579719: 606 tests pass, 0 type errors.
 - **L3** Prizes reuse art that existed unused: the green Dorso (`px-back-verde`) and `design/pixel/sources/wall/frame-obelisco.pxo`. Only the Avatar piece is new.
 - **L4** Rival ids `valentin`, `roxy`, `alistair` stay: saved Historiales use them.
+- **L5** Checks at d2e66de: 646 tests pass, 0 type errors, the build finishes. One run of the suite, at the same time as a build and two browsers, hit the 5 s limit in the first test of `vuelta.test.ts`; alone it takes 149 ms and the next full run passed.
+- **L6** Played in the browser with a bot in the person's seat and a fast clock: seven rounds of the Torneo with one narrow loss (+1), a lost Final and its retry offered, a won Final, the Mozo's closing and the prizes. Leaving halfway keeps the Partida pending.
+- **L7** Captures: the map, story and prizes at 667x320, 844x390 (en), 1536x729 and 1920x970 (en), with no overflow. Not tried on a real phone.
+- **L8** Next: push and pull request to `develop`, both decided by the owner; then the other five Regiones.
