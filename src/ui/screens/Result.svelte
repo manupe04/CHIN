@@ -9,7 +9,7 @@
     onrematch  play the same Rival again (goes to the preparation).
     onrivals   optional: go and pick another Rival. Without it the "Cambiar de Rival" button is not shown.
     ontour     go on with La Vuelta: after a Partida of a Torneo, where only a lost Final can be played again, and
-               after a Partida suelta while La Vuelta has not been started, as an invitation.
+               after the Partida that follows the tutorial, while La Vuelta has not been started, as an invitation.
 -->
 <script lang="ts">
   import type { RivalProfile } from '../../bot/bot';

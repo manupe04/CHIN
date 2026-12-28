@@ -42,3 +42,5 @@ Out of scope: the other five Regiones, the Desafío del día, accounts, online.
 - **L6** Played in the browser with a bot in the person's seat and a fast clock: seven rounds of the Torneo with one narrow loss (+1), a lost Final and its retry offered, a won Final, the Mozo's closing and the prizes. Leaving halfway keeps the Partida pending.
 - **L7** Captures: the map, story and prizes at 667x320, 844x390 (en), 1536x729 and 1920x970 (en), with no overflow. Not tried on a real phone.
 - **L8** Next: push and pull request to `develop`, both decided by the owner; then the other five Regiones.
+- **L9** An independent verifier (S1-S12) found one regression: "Cambiar de Rival" was missing from the result of a Partida suelta until La Vuelta was opened. Now only the Partida after the tutorial leads to La Vuelta; both paths checked in the browser. 646 tests pass, 0 type errors, the build finishes.
+- **L10** Open for the owner: leaving from the pause menu also keeps a Partida of the Torneo pending, so a losing one can be played again. S2 only names closing the app.

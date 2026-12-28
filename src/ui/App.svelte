@@ -48,6 +48,8 @@
   /** La Vuelta: the Región in view, and whether the Partida in course is one of its Torneo. */
   let region = $state<RegionId>(vuelta.current);
   let touring = $state(false);
+  /** The first Partida, right after the tutorial: its result leads to La Vuelta. */
+  let first = $state(false);
   let round = $state(0);
   let telling = $state<'open' | 'close'>('open');
 
@@ -160,7 +162,13 @@
   {:else if screen === 'story'}
     <Story {region} part={telling} ondone={told} />
   {:else if screen === 'rivals'}
-    <Rivals onchallenge={prepare} onback={() => go('home')} />
+    <Rivals
+      onchallenge={(r) => {
+        first = false;
+        prepare(r);
+      }}
+      onback={() => go('home')}
+    />
   {:else if screen === 'prep'}
     <Prep {rival} onback={() => go('rivals')} onstart={start} />
   {:else if screen === 'table'}
@@ -170,7 +178,10 @@
       ended={tutEnd}
       {powersDone}
       onlearn={learn}
-      onplay={() => prepare(RIVALS[0])}
+      onplay={() => {
+        first = !vuelta.heard('buenos-aires', 'open');
+        prepare(RIVALS[0]);
+      }}
       onhome={() => go('home')}
       onskip={skipTutorial}
     />
@@ -180,7 +191,7 @@
       onhome={() => go('home')}
       onrematch={() => (touring ? duel() : prepare())}
       onrivals={() => go('rivals')}
-      ontour={touring || !vuelta.heard('buenos-aires', 'open') ? tour : undefined}
+      ontour={touring || first ? tour : undefined}
     />
   {:else if screen === 'powers'}
     <Powers onback={() => go('home')} />

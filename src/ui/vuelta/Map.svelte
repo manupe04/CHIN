@@ -1,7 +1,7 @@
 <!--
   Map: Argentina on a school wall sheet, the way into the Regiones of La Vuelta. A Región that can be played has its
   colour and the others are in shadow; the chosen one has a gold outline. Tapping a Región chooses it. The keyboard
-  and screen readers use the arrows of RegionBoard, which reach the same Regiones.
+  and screen readers use the arrows of the board (Vuelta.svelte), which reach the same Regiones.
 
   The art is design/pixel/sources/map/la-vuelta-map.pxo; `npm run mapa` exports it. It grows by the whole factor
   --map, which the parent sets.
