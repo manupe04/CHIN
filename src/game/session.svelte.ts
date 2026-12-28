@@ -5,7 +5,7 @@ import { TIMING } from '../engine/types';
 import { applyLook } from '../lib/look';
 import { loadHistory, loadPhoto, loadSettings, saveHistory, savePhoto, saveSettings, type History, type Settings } from '../lib/storage';
 import { i18n } from '../lib/i18n.svelte';
-import { CHIN_CLINK_MS, powerSfx, setVolume, sfx } from '../lib/sound';
+import { chinSfx, powerSfx, setVolume, sfx } from '../lib/sound';
 import { tableFrom } from '../engine/setup';
 import { allows, fulfils, lesson, type Lesson, type LessonId, type Order } from './tutorial';
 
@@ -50,7 +50,7 @@ export const app = new (class {
   }
   private apply() {
     i18n.lang = this.settings.lang;
-    setVolume(this.settings.volume);
+    setVolume(this.settings.volume, this.settings.ambience);
     if (typeof document !== 'undefined') applyLook(this.settings.look);
   }
   save() {
@@ -275,7 +275,7 @@ export const session = new (class {
         this.regain = null;
         if (mine) e.ok ? this.#stats.chinOk++ : this.#stats.chinBad++;
         // A Chin called well is toasted: its sound waits for the glasses to touch.
-        sfx(e.ok === mine ? 'chin' : 'bad', e.ok ? CHIN_CLINK_MS / 1000 : 0);
+        chinSfx(e.ok, e.ok === mine);
         break;
       case 'power':
         if (mine) this.#stats.powers++;

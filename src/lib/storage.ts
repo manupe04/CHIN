@@ -6,6 +6,8 @@ import { cleanLook, defaultLook, type Look } from './look';
 export interface Settings {
   lang: 'es' | 'en';
   volume: number;
+  /** How loud the murmur of the bar is, inside `volume`. */
+  ambience: number;
   name: string;
   options: Options;
   look: Look;
@@ -58,6 +60,7 @@ export function loadSettings(): Settings {
   const s = load<Settings>('settings', {
     lang: browserLang(),
     volume: 0.7,
+    ambience: 0.4,
     name: '',
     options: defaultOptions(),
     look: defaultLook(),

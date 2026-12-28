@@ -354,7 +354,7 @@
       column-gap: var(--s-32);
     }
     .pp__head {
-      --vs-type: var(--fs-h2);
+      --vs-type: 1.875rem;
     }
     .pp__set {
       column-gap: var(--s-8);
@@ -377,6 +377,9 @@
   }
   /* A big screen: everything a step bigger, and Empezar comes up to the settings. */
   @media (min-width: 1200px) and (min-height: 860px) {
+    .pp__head {
+      --vs-type: 3rem;
+    }
     .pp {
       --wide: min(100vw - var(--gutter) * 2, 78rem);
       --fs-h2: 1.75rem;
@@ -416,11 +419,13 @@
   /* A phone lying down: two columns, the settings and then the power ups with Empezar under them. */
   @media (max-height: 560px) {
     .pp__head {
-      --vs-art: 32;
+      --vs-art: 48;
       --vs-gap: var(--s-12);
       --vs-near: var(--s-8);
-      --vs-type: var(--fs-body);
+      --vs-type: 1.5rem;
       justify-content: center;
+      /* the portraits are taller than the row: clear of the tiles over it */
+      translate: 0 6px;
     }
     .pp {
       --label: 5.75rem;
@@ -517,6 +522,9 @@
   }
   /* The bigger phones: icons at twice their size and the line at body size, spread above Empezar. */
   @media (min-width: 800px) and (min-height: 380px) and (max-height: 560px) {
+    .pp__head {
+      --vs-type: 1.75rem;
+    }
     .pp {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
