@@ -1,7 +1,7 @@
 <!--
   BackBar: the cabinet behind the Mozo. It is the far plane of BarScene: drawn at --art, one whole factor under what
   stands on the counter, and veiled with the colour of the wall, so the Mozo and the glasses in front read as closer.
-  Decoration only.
+  Decoration only. The pennant sways, and now and then a bottle catches the light.
 
   It is kept in order: on the top shelf, at one side, the picture of the cup, the pennant of Argentina over a glass, whisky
   and fernet; rum over his head; at the other one soda, one cola and one juice, then gin and sparkling wine; clean glasses in the middle;
@@ -12,6 +12,8 @@
   parent wider than the screen hides the post of that side.
 -->
 <script lang="ts">
+  import Glint from '../motion/Glint.svelte';
+
   const FOLDER = '../../assets/pixel/scenery/';
   const found = import.meta.glob('../../assets/pixel/scenery/{bottles,glasses,wall}/*.png', {
     eager: true,
@@ -47,18 +49,28 @@
   ];
 </script>
 
-{#snippet piece(key: string)}
+<!-- `wait`: this one catches the light, that many seconds from now. -->
+{#snippet piece(key: string, wait?: number)}
   {@const { art, w, h, hung } = PIECES[key]}
-  <img class={{ hung }} src={found[`${FOLDER}${art}.png`]} alt="" style:--w={w} style:--h={h} />
+  {@const src = found[`${FOLDER}${art}.png`]}
+  <div class={['piece', { hung }]} style:--w={w} style:--h={h}>
+    {#if hung}
+      <!-- the rod, the cloth and its tip: the same picture cut in three, each part swinging wider than the one over it -->
+      {#each ['rod', 'cloth', 'tip'] as part (part)}<img class={part} {src} alt="" />{/each}
+    {:else}
+      <img {src} alt="" />
+    {/if}
+    {#if wait !== undefined}<Glint x={7} y={h - 34} every={11} {wait} />{/if}
+  </div>
 {/snippet}
 
 <div class="back" aria-hidden="true">
-  {#each SHELVES as { kind, sides, middle } (kind)}
+  {#each SHELVES as { kind, sides, middle }, i (kind)}
     <div class="back__shelf back__shelf--{kind}">
       {#each sides as side, j (j)}
         <div class="back__side">
           {#each side as key, n (n)}
-            {@render piece(key)}
+            {@render piece(key, n === 3 + j ? 2 + i * 3.7 + j * 1.9 : undefined)}
           {/each}
         </div>
       {/each}
@@ -152,10 +164,69 @@
     justify-content: center;
     gap: calc(3px * var(--art));
   }
-  .back__shelf img {
+  .piece {
+    --u: calc(1px * var(--art));
+    position: relative;
     flex: none;
     width: calc(var(--w) * 1px * var(--art));
     height: calc(var(--h) * 1px * var(--art));
+  }
+  .piece img {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .hung img {
+    position: absolute;
+    inset: 0;
+  }
+  .rod {
+    clip-path: inset(0 0 calc(34 * var(--u)) 0);
+  }
+  .cloth {
+    clip-path: inset(calc(14 * var(--u)) 0 calc(16 * var(--u)) 0);
+  }
+  .tip {
+    clip-path: inset(calc(32 * var(--u)) 0 0 0);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .cloth {
+      animation: back-cloth 4.8s steps(1, end) infinite;
+    }
+    .tip {
+      animation: back-tip 4.8s steps(1, end) infinite;
+    }
+    /* Never more than one art pixel between a part and the next, or the cloth would tear. */
+    @keyframes back-cloth {
+      12.5% {
+        translate: var(--u) 0;
+      }
+      50% {
+        translate: 0 0;
+      }
+      62.5% {
+        translate: calc(var(--u) * -1) 0;
+      }
+    }
+    @keyframes back-tip {
+      12.5%,
+      37.5% {
+        translate: var(--u) 0;
+      }
+      25% {
+        translate: calc(var(--u) * 2) 0;
+      }
+      50% {
+        translate: 0 0;
+      }
+      62.5%,
+      87.5% {
+        translate: calc(var(--u) * -1) 0;
+      }
+      75% {
+        translate: calc(var(--u) * -2) 0;
+      }
+    }
   }
   /* the next piece stands under it, so it must be 24 wide and 24 tall at most */
   .back__shelf .hung {

@@ -9,6 +9,7 @@
   import { app, session } from '../game/session.svelte';
   import { BASICS, type LessonId } from '../game/tutorial';
   import { i18n } from '../lib/i18n.svelte';
+  import { setVolume } from '../lib/sound';
   import Rotate from './Rotate.svelte';
   import Sprites from './Sprites.svelte';
   import Custom from './screens/Custom.svelte';
@@ -92,6 +93,8 @@
   $effect(() => {
     if (upright.current && session.running) session.pause(true);
   });
+  /** The sliders are heard while they move, not only when they are let go. */
+  $effect(() => setVolume(app.settings.volume, app.settings.ambience));
   $effect(() => {
     document.documentElement.lang = i18n.lang;
   });

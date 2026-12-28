@@ -94,6 +94,8 @@ Component classes (`.sign`, `.panel`, `.panel--chalk`, `.seg`, `.input`, `.tag`,
 - State is never colour alone: add a word, an icon or a check.
 - Focus is always visible.
 - Motion respects `prefers-reduced-motion`.
+- Ambient motion (`src/ui/motion/`: `Rising`, `Glint`, `Motes`) moves on whole art pixels with `steps()`, is never
+  over text and never competes with the cards.
 
 ## Art: sources and exports
 

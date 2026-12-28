@@ -15,6 +15,9 @@
 
   Art: PNG files in assets/pixel/scenery/ (wall/, bottles/, stool.png, mozo.png), drawn in Pixelorama.
 
+  Motion: the Mozo breathes and blinks, the drinks bubble, the glass catches the light, and there is dust in the air
+  (ui/motion/). All of it moves on whole art pixels and stops under "reduce motion".
+
   Props
     head      optional, not in `split`: the logo, 240 x 84 art pixels at --logo.
     children  the choices. In `split`, a heading (`.sign`) that is a direct child gets its size here, so every title is
@@ -31,27 +34,54 @@
   import wine from '../../assets/pixel/scenery/glasses/wine.png';
   import mozo from '../../assets/pixel/scenery/mozo.png';
   import stool from '../../assets/pixel/scenery/stool.png';
+  import Glint from '../motion/Glint.svelte';
+  import Motes from '../motion/Motes.svelte';
+  import Rising, { type Speck } from '../motion/Rising.svelte';
   import BackBar from './BackBar.svelte';
 
   let { head = undefined, children, split = false }: { head?: Snippet; children: Snippet; split?: boolean } = $props();
 
+  interface Drink {
+    src: string;
+    w: number;
+    /** Where it catches the light, from the top left of a box as tall as a bottle. */
+    glint?: [number, number];
+    bubbles?: Speck[];
+  }
+  /** Inside the wine of the flute and, in the fernet, under the ice. */
+  const FIZZ: Speck[] = [
+    { x: 6, y: 22, rise: 15, ms: 2600 },
+    { x: 8, y: 23, rise: 14, ms: 2100 },
+    { x: 7, y: 23, rise: 14, ms: 3100 },
+  ];
+  const COLA: Speck[] = [
+    { x: 6, y: 5, rise: 12, ms: 2800 },
+    { x: 8, y: 6, rise: 11, ms: 3500 },
+  ];
+
   /** What is served on the counter, at each side of the Mozo and from him outwards, with native widths. It goes in
       sets: a bottle with its drink, then other drinks. A set that does not fit whole stays out. */
-  const LEFT = [
-    [{ src: fernet, w: 24 }, { src: fernetCola, w: 20 }],
-    [{ src: flute, w: 14 }, { src: flute, w: 14 }],
+  const LEFT: Drink[][] = [
+    [{ src: fernet, w: 24, glint: [7, 22] }, { src: fernetCola, w: 20, bubbles: COLA }],
+    [{ src: flute, w: 14, bubbles: FIZZ }, { src: flute, w: 14, glint: [3, 15], bubbles: FIZZ }],
   ];
-  const RIGHT = [
-    [{ src: malbec, w: 20 }, { src: wine, w: 20 }],
-    [{ src: whisky, w: 24 }],
+  const RIGHT: Drink[][] = [
+    [{ src: malbec, w: 20, glint: [6, 24] }, { src: wine, w: 20, glint: [4, 24] }],
+    [{ src: whisky, w: 24, glint: [4, 37] }],
   ];
   const STOOLS = 3;
 </script>
 
-{#snippet row(sets: typeof LEFT)}
+{#snippet row(sets: Drink[][], first: number)}
   {#each sets as set, s (s)}
     <div class="bar__set">
-      {#each set as { src, w }, i (i)}<img class="bar__drink" {src} alt="" style:--w={w} />{/each}
+      {#each set as { src, w, glint, bubbles }, i (i)}
+        <div class="bar__drink" style:--w={w}>
+          <img {src} alt="" />
+          {#if bubbles}<Rising specks={bubbles} />{/if}
+          {#if glint}<Glint x={glint[0]} y={glint[1]} every={9} wait={first + s * 3.1 + i * 1.3} />{/if}
+        </div>
+      {/each}
     </div>
   {/each}
 {/snippet}
@@ -61,14 +91,15 @@
     <div class="bar__room">
       <div class="bar__scenery" aria-hidden="true">
         <div class="bar__shelves"><BackBar /></div>
-        <img class="bar__mozo" src={mozo} alt="" />
-        <div class="bar__standing bar__standing--left">{@render row(LEFT)}</div>
-        <div class="bar__standing bar__standing--right">{@render row(RIGHT)}</div>
+        <div class="bar__mozo"><img src={mozo} alt="" /><span class="bar__lids"></span></div>
+        <div class="bar__standing bar__standing--left">{@render row(LEFT, 1)}</div>
+        <div class="bar__standing bar__standing--right">{@render row(RIGHT, 3)}</div>
       </div>
       {#if head}<div class="bar__head">{@render head()}</div>{/if}
     </div>
     <div class="bar__choices">{@render children()}</div>
   </div>
+  <div class="bar__air"><Motes /></div>
   <div class="bar__counter" aria-hidden="true">
     {#each { length: STOOLS }, i (i)}<img class="bar__stool" src={stool} alt="" />{/each}
   </div>
@@ -187,9 +218,65 @@
     left: calc(50% - 48px * var(--mozo));
     width: calc(96px * var(--mozo));
     height: var(--tall);
-    object-fit: cover;
-    object-position: top;
+    overflow: hidden;
     filter: drop-shadow(calc(5px * var(--mozo)) calc(3px * var(--mozo)) 0 color-mix(in srgb, var(--ink-0) 55%, transparent));
+  }
+  .bar__mozo img {
+    display: block;
+    width: 100%;
+  }
+  /* His eyelids: both eyes at once, 6 x 3 art pixels each. Only seen when he blinks. */
+  .bar__lids {
+    --eye: calc(6px * var(--mozo));
+    position: absolute;
+    left: calc(37px * var(--mozo));
+    top: calc(32px * var(--mozo));
+    width: calc(23px * var(--mozo));
+    height: calc(3px * var(--mozo));
+    opacity: 0;
+    background:
+      linear-gradient(var(--ink-0), var(--ink-0)) 0 100% / var(--eye) calc(1px * var(--mozo)) no-repeat,
+      linear-gradient(var(--ink-0), var(--ink-0)) 100% 100% / var(--eye) calc(1px * var(--mozo)) no-repeat,
+      linear-gradient(var(--wood-300), var(--wood-300)) 0 0 / var(--eye) 100% no-repeat,
+      linear-gradient(var(--wood-300), var(--wood-300)) 100% 0 / var(--eye) 100% no-repeat;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    /* One art pixel down and up: his feet are behind the counter, so nothing shows under him. */
+    .bar__mozo {
+      animation: bar-breathe 3.6s steps(1, end) infinite;
+    }
+    @keyframes bar-breathe {
+      45% {
+        translate: 0 calc(1px * var(--mozo));
+      }
+      90% {
+        translate: 0 0;
+      }
+    }
+    .bar__lids {
+      animation: bar-blink 6.4s steps(1, end) infinite;
+    }
+    /* once, and later twice in a row */
+    @keyframes bar-blink {
+      0%,
+      33%,
+      78%,
+      82% {
+        opacity: 0;
+      }
+      31%,
+      76%,
+      80% {
+        opacity: 1;
+      }
+    }
+  }
+  /* The air is over the scenery and under the choices and the logo. */
+  .bar__air {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
   }
   /* On the tin, which starts where the wall ends: nearer than the Mozo, so they are in front of his sleeves.
      A set that does not fit whole wraps to a second line, which is out of sight. */
@@ -221,12 +308,20 @@
   }
   /* a box as tall as a bottle, so every line of them is */
   .bar__drink {
+    --u: calc(1px * var(--art));
+    position: relative;
     flex: none;
-    width: calc(var(--w) * 1px * var(--art));
-    height: calc(58px * var(--art));
+    width: calc(var(--w) * var(--u));
+    height: calc(58 * var(--u));
+    filter: drop-shadow(calc(3px * var(--art)) 0 0 color-mix(in srgb, var(--ink-0) 45%, transparent));
+  }
+
+  .bar__drink img {
+    display: block;
+    width: 100%;
+    height: 100%;
     object-fit: contain;
     object-position: bottom;
-    filter: drop-shadow(calc(3px * var(--art)) 0 0 color-mix(in srgb, var(--ink-0) 45%, transparent));
   }
 
   /* The counter: the tin top, deep enough for the bottles to stand on it, the brass rail and the tiles. The stools are close to the eye, so only their seats come

@@ -1,5 +1,5 @@
 <!--
-  Settings: volume, language and clearing the history, as compact rows (label at the start, control at the end) on
+  Settings: volume, how loud the murmur of the bar is, language and clearing the history, as compact rows (label at the start, control at the end) on
   two panels, under the title on the row of the back button. On a phone lying down the two panels stand side by
   side, so all of it fits without scrolling. Every change applies and is saved at once.
 
@@ -25,7 +25,7 @@
   const t = $derived(i18n.t);
   const p = $derived(t.prefs);
 
-  const percent = $derived(`${Math.round(app.settings.volume * 100)} %`);
+  const percent = (v: number) => `${Math.round(v * 100)} %`;
   let cleared = $state(false);
 
   const id = $props.id();
@@ -41,16 +41,26 @@
   }
 </script>
 
+{#snippet volume(key: 'volume' | 'ambience')}
+  <div class="prefs__row">
+    <span class="prefs__label" id="{id}-{key}">{p[key]}</span>
+    <div class="prefs__volume">
+      <Range
+        labelledby="{id}-{key}"
+        valuetext={percent(app.settings[key])}
+        bind:value={app.settings[key]}
+        onchange={() => app.save()}
+      />
+      <span class="prefs__value" aria-hidden="true">{percent(app.settings[key])}</span>
+    </div>
+  </div>
+{/snippet}
+
 <Shell label={t.settings} title={t.settings} width="wide" {onback}>
   <div class="prefs">
     <Panel class="prefs__group">
-      <div class="prefs__row">
-        <span class="prefs__label" id="{id}-vol">{p.volume}</span>
-        <div class="prefs__volume">
-          <Range labelledby="{id}-vol" valuetext={percent} bind:value={app.settings.volume} onchange={() => app.save()} />
-          <span class="prefs__value" aria-hidden="true">{percent}</span>
-        </div>
-      </div>
+      {@render volume('volume')}
+      {@render volume('ambience')}
       <div class="prefs__row">
         <span class="prefs__label" id="{id}-lang">{t.language}</span>
         <Seg

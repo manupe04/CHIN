@@ -32,6 +32,8 @@
   import Btn from './Btn.svelte';
   import Card from './Card.svelte';
   import PowerIcon from './PowerIcon.svelte';
+  import Motes from './motion/Motes.svelte';
+  import Rising, { type Speck } from './motion/Rising.svelte';
   import { preloadArt, reducedMotion as still } from './powerStrip';
   import Icon from './atoms/Icon.svelte';
   import Portrait from './atoms/Portrait.svelte';
@@ -60,6 +62,14 @@
   const manual = $derived(view.options.refill === 'manual');
 
   const extra = $derived(t.table);
+
+  /** What moves on the two things left on the table: the bubbles of the beer and the smoke of the cigarette. */
+  const BEER: Speck[] = [
+    { x: 6, y: 4, rise: 6, ms: 1900 },
+    { x: 11, y: 4, rise: 6, ms: 2500 },
+    { x: 8, y: 4, rise: 6, ms: 2200 },
+  ];
+  const SMOKE: Speck[] = [0, 1, 2].map(() => ({ x: 17, y: 12, rise: 18, ms: 5400 }));
 
   /** With "reduce motion" (`still`) nothing travels: cards and banners are simply there. */
   const NONE: TransitionConfig = { duration: 0 };
@@ -463,13 +473,14 @@
     near={lay.hand[0].y + lay.hand[0].h + inset.y}
     {art}
   />
+  <Motes />
   <!-- Two things left on the table, far from anything to tap: only where a wide screen has bare wood to spare. -->
   {#if fullW >= 1100}
     <!-- The left one only where the power ups stand far enough in to leave it its place. -->
     {#if !lay.rail || lay.rail.x > Math.max(128, fullW * 0.12) + 136}
-      <img class="tb-prop tb-prop--left" src={chopp} alt="" />
+      <div class="tb-prop tb-prop--left"><img src={chopp} alt="" /><Rising specks={BEER} colour="var(--gold-100)" /></div>
     {/if}
-    <img class="tb-prop tb-prop--right" src={ashtray} alt="" />
+    <div class="tb-prop tb-prop--right"><img src={ashtray} alt="" /><Rising specks={SMOKE} colour="var(--bone-400)" sway /></div>
   {/if}
 
   <div class="tb-safe" bind:this={safe} bind:clientWidth={safeW} bind:clientHeight={safeH}>
@@ -834,8 +845,9 @@
   .tb-prop--left {
     left: max(12%, 128px);
     top: 40%;
-    width: calc(20px * 6);
-    height: calc(20px * 6);
+    --u: 6px;
+    width: calc(20 * var(--u));
+    height: calc(20 * var(--u));
   }
   /* A lesson draws the power up twice as big, over the left one's place. */
   .tb--tutor .tb-prop--left {
@@ -844,8 +856,14 @@
   .tb-prop--right {
     right: 2%;
     top: 16%;
-    width: calc(28px * 5);
-    height: calc(24px * 5);
+    --u: 5px;
+    width: calc(28 * var(--u));
+    height: calc(24 * var(--u));
+  }
+  .tb-prop img {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
 
   /* --- tag over the table: always a solid plate, so the text keeps its contrast on wood --- */
