@@ -1,6 +1,5 @@
 <!--
-  Home: the logo over the Mozo, the chalkboard with the three ways in at his right hand and the bar around them
-  (BarScene). The same composition at every size.
+  Home: the chalkboard with the three ways in, and the bar with the logo over the Mozo (BarScene).
 
   Props
     go   navigate to another screen.
@@ -39,7 +38,7 @@
     line-height: 0;
   }
   .home__logo img {
-    width: calc(240px * var(--art));
-    height: calc(84px * var(--art));
+    width: calc(240px * var(--logo));
+    height: calc(84px * var(--logo));
   }
 </style>

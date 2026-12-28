@@ -40,14 +40,19 @@ The page never scrolls; the shell body does, and the `foot` snippet stays put.
 their own. Home and the first-run welcome have none. On a `bar` screen it lies on the wall, which reaches the top edge.
 
 **BarScene** (`src/ui/scene/BarScene.svelte`): the bodegón seen from the customers' side: wall, Mozo, counter and red
-stools. It has two arrangements at one scale: three columns (Home) and two halves (`split`: Options and the tutorial).
-The Mozo has one size and height on all of them. It never scrolls. It appears only on those screens, inside `<Shell background="bar">`. Every other screen uses the
+stools. It is two halves: the room with the Mozo, and the choices. Home has the choices at the left and the logo over the
+Mozo; `split` (Options and the tutorial) has the room at the left. The Mozo has one size and height on all of them.
+Depth comes from scale, value and overlap: cabinet (`--far`, veiled, always taller than the Mozo), Mozo with a shadow on
+it, drinks on the counter (`--piece`, one factor larger than the cabinet), stools. It never scrolls. It appears only on those screens, inside `<Shell background="bar">`. Every other screen uses the
 plain background; the table draws its own surface.
 
 **MenuBoard** (`src/ui/scene/MenuBoard.svelte`): the framed chalkboard with a title and buttons. It is the menu of Home,
 of Options and of the end of the tutorial.
 
-**Garland** (`src/ui/scene/Garland.svelte`): pennants on a cord that sags between two nails.
+**BackBar** (`src/ui/scene/BackBar.svelte`): the cabinet behind the Mozo, in order: the picture of the
+cup, the pennant of Argentina, whisky, fernet, rum over his head, one of each mixer (soda, cola, juice), gin and sparkling wine at the top, clean glasses in the middle, vermouth and bitter at the bottom.
+What is alike stands together. Glasses here are empty (`*-empty`); the full ones are only
+on the counter. Each shelf is two strings of letters, one for each side of the Mozo.
 
 ## Art size
 
@@ -59,6 +64,7 @@ width: calc(56px * var(--art));
 height: calc(72px * var(--art));
 ```
 
+The logo of Home grows by `--logo` (`BarScene`): 1.25 to 2 on phones, 2 to 4 elsewhere.
 Never size art with `%`, `vw` or `scale()`. The Mozo uses his own whole factor (2, or 3 on big screens). Cards are
 72 x 100 (`.stand`, `--card-w`, `--card-h`). The table is the exception: it draws each card at a whole multiple and
 lays it in perspective with `matrix3d` (`src/ui/table/layout.ts`).
@@ -98,13 +104,14 @@ Component classes (`.sign`, `.panel`, `.panel--chalk`, `.seg`, `.input`, `.tag`,
 | CHIN button, toast and spilled glass of a wrong Chin | `design/pixel/sources/table/` | `src/assets/pixel/scenery/table/` |
 | Cards, suits, figures, card back | code in `src/ui/pixel/` | the same code |
 | Stool (48 x 60), Mozo of the bar (96 x 136) | `design/pixel/sources/bar/` | `src/assets/pixel/scenery/` |
-| Bottles (58 tall, 20 to 26 wide) | `design/pixel/sources/bottles/` | `src/assets/pixel/scenery/bottles/` |
+| Bottles (58 tall, 20 to 26 wide; `cola` 20 x 52, `orange-juice` carton 28 x 54) | `design/pixel/sources/bottles/` | `src/assets/pixel/scenery/bottles/` |
+| Glasses: `flute` 14 x 46, `whisky` 24 x 24, `fernet-cola` 20 x 36, `wine` 20 x 38; empty, `flute-empty`, `whisky-empty`, `tall-empty`, `wine-empty` | `design/pixel/sources/glasses/` | `src/assets/pixel/scenery/glasses/` |
 | Power ups: icons, frame, effects | `design/pixel/sources/powerups/` | `src/assets/pixel/powerups/`, written by `npm run powerups` |
 | Avatars, power up badges (`marks.svg`), props, lamp | the SVG itself, edited by hand | `src/assets/pixel/` |
 
-Wall pieces, native size: `frame-diez` 56 x 72; `pennant-1` to `pennant-4` and `pennant-argentina`
-32 x 48; `board-frame` 24 x 24, stretched in slices of 8. Not in the game now, only their `.pxo`: `frame-obelisco`, `frame-copa`,
-`frame-fileteado`, `menu-board`, `flag`, `clock`.
+Wall pieces, native size: `frame-diez` and `frame-copa` 56 x 72; `pennant-1` to `pennant-4` and `pennant-argentina`
+32 x 48; `board-frame` 24 x 24, stretched in slices of 8. The bar shows `frame-copa` and `pennant-argentina`. Only as
+`.pxo`: `frame-obelisco`, `frame-fileteado`, `menu-board`, `flag`, `clock`.
 
 Frames and pennants show no recognisable face, real crest or name.
 
@@ -115,7 +122,7 @@ For new or retouched art. Art that is not being touched stays as it is.
 1. Draw at native size, with the colours of `tokens.css` section 3, on a transparent background.
 2. Save the `.pxo` under `design/pixel/sources/<group>/`.
 3. Export a PNG at 1x to the matching folder in `src/assets/pixel/`.
-4. If the size changed, update it where the piece is placed (`PIECE` in `BarScene.svelte` for the wall).
+4. If the size changed, update it where the piece is placed (`PIECES` in `BackBar.svelte` for the shelves).
 
 ### Power ups
 
@@ -136,4 +143,4 @@ whole multiples and shows only `ready` and `spent` under "reduce motion".
 ## Open for the owner
 
 - The bottles follow the shape and colours of real drinks, but their labels only say what the drink is (FERNET, ROSSO,
-  BITTER, SODA), with no brand name or logo. Legal review is the owner's call.
+  BITTER, SODA, WHISKY, COLA, JUGO, GIN, RON, BRUT), with no brand name or logo. Legal review is the owner's call.
