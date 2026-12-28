@@ -8,8 +8,8 @@
     onhome     back to Home.
     onrematch  play the same Rival again (goes to the preparation).
     onrivals   optional: go and pick another Rival. Without it the "Cambiar de Rival" button is not shown.
-    ontour     only for a Partida of a Torneo: go on with La Vuelta. It takes the place of the rematch, which is only
-               offered for a lost Final.
+    ontour     go on with La Vuelta: after a Partida of a Torneo, where only a lost Final can be played again, and
+               after a Partida suelta while La Vuelta has not been started, as an invitation.
 -->
 <script lang="ts">
   import type { RivalProfile } from '../../bot/bot';
@@ -115,7 +115,8 @@
             <Btn variant="primary" size="lg" block onclick={onrematch}>{t.vuelta.retryFinal}</Btn>
             <Btn size="lg" block onclick={ontour}>{t.vuelta.toTable}</Btn>
           {:else}
-            <Btn variant="primary" size="lg" block onclick={ontour}>{t.next}</Btn>
+            <Btn variant="primary" size="lg" block onclick={ontour}>{torneo ? t.next : t.vuelta.name}</Btn>
+            {#if !torneo}<Btn size="lg" block onclick={onrematch}>{t.rematch}</Btn>{/if}
           {/if}
         {:else}
           <Btn variant="primary" size="lg" block onclick={onrematch}>{t.rematch}</Btn>

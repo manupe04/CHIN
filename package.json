@@ -11,6 +11,7 @@
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "cartas": "node design/cartas-pixel/generar.mjs",
     "powerups": "node design/pixel/tools/powerups.mjs",
+    "mapa": "node design/pixel/tools/map.mjs",
     "cartas:importar": "node design/cartas-pixel/importar.mjs && node design/cartas-pixel/generar.mjs"
   },
   "devDependencies": {

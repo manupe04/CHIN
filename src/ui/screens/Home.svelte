@@ -1,10 +1,12 @@
 <!--
-  Home: the chalkboard with the three ways in, and the bar with the logo over the Mozo (BarScene).
+  Home: the chalkboard with the ways in, La Vuelta first with the Partida that comes next,, and the bar with the logo over the Mozo (BarScene).
 
   Props
-    go   navigate to another screen.
+    go       navigate to another screen.
+    ontour   go on with La Vuelta.
 -->
 <script lang="ts">
+  import { vuelta } from '../../game/vuelta.svelte';
   import { i18n } from '../../lib/i18n.svelte';
   import Btn from '../Btn.svelte';
   import BarScene from '../scene/BarScene.svelte';
@@ -13,9 +15,19 @@
   import Shell from '../scene/Shell.svelte';
   import type { Screen } from './screen';
 
-  let { go }: { go: (screen: Screen) => void } = $props();
+  let { go, ontour }: { go: (screen: Screen) => void; ontour: () => void } = $props();
 
   const t = $derived(i18n.t);
+
+  /** What is waiting in La Vuelta, in one line. */
+  const next = $derived.by(() => {
+    const region = vuelta.current;
+    const match = vuelta.next(region);
+    if (!match) return t.vuelta.regions[region];
+    if (!match.round) return t.vuelta.finalVs(i18n.rival(match.rival.id).short);
+    const first = match.round === 1 && region === 'buenos-aires' && !vuelta.heard(region, 'open');
+    return first ? t.vuelta.begin : t.vuelta.nextIs(match.round, i18n.rival(match.rival.id).short);
+  });
 </script>
 
 <Shell background="bar" label={t.title}>
@@ -25,7 +37,10 @@
     {/snippet}
 
     <MenuBoard title={t.menu} label={t.mainMenu}>
-      <Btn variant="primary" onclick={() => go('rivals')}>{t.play}</Btn>
+      <Btn variant="primary" onclick={ontour}>
+        <span class="home__tour">{t.vuelta.name}<small>{next}</small></span>
+      </Btn>
+      <Btn onclick={() => go('rivals')}>{t.vuelta.single}</Btn>
       <Btn onclick={() => go('powers')}>{t.powerUps}</Btn>
       <Btn onclick={() => go('options')}>{t.options}</Btn>
     </MenuBoard>
@@ -35,5 +50,19 @@
 <style>
   .home__logo {
     margin: 0;
+  }
+  .home__tour {
+    display: flex;
+    flex-direction: column;
+    line-height: 1;
+  }
+  .home__tour small {
+    font: 400 var(--fs-body) / 1 var(--font-text);
+  }
+  /* On a big screen the text face is too small under a label of this size. */
+  @media (min-height: 561px) {
+    .home__tour small {
+      font: 400 var(--fs-h2) / 1 var(--font-display);
+    }
   }
 </style>

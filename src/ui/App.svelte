@@ -8,8 +8,10 @@
   import { RIVALS, type RivalProfile } from '../bot/bot';
   import { app, session } from '../game/session.svelte';
   import { BASICS, type LessonId } from '../game/tutorial';
+  import { vuelta } from '../game/vuelta.svelte';
   import { i18n } from '../lib/i18n.svelte';
   import { setVolume } from '../lib/sound';
+  import type { RegionId } from '../torneo/regions';
   import Rotate from './Rotate.svelte';
   import Sprites from './Sprites.svelte';
   import Custom from './screens/Custom.svelte';
@@ -23,6 +25,9 @@
   import Rules from './screens/Rules.svelte';
   import Settings from './screens/Settings.svelte';
   import Tutorial from './screens/Tutorial.svelte';
+  import Duel from './screens/Duel.svelte';
+  import Story from './screens/Story.svelte';
+  import Vuelta from './screens/Vuelta.svelte';
   import type { Screen } from './screens/screen';
 
   // The first time, the tutorial is offered before the home screen.
@@ -35,16 +40,51 @@
 
   function prepare(r: RivalProfile = rival) {
     rival = r;
+    touring = false;
     session.prepare(r, $state.snapshot(app.settings.options));
     go('prep');
   }
+
+  /** La Vuelta: the Región in view, and whether the Partida in course is one of its Torneo. */
+  let region = $state<RegionId>(vuelta.current);
+  let touring = $state(false);
+  let round = $state(0);
+  let telling = $state<'open' | 'close'>('open');
+
+  /** What the Mozo has to tell comes first, once; then the map. */
+  function tour() {
+    for (const part of ['open', 'close'] as const) {
+      const due = part === 'open' ? vuelta.isOpen(region) : vuelta.isWon(region);
+      if (due && !vuelta.heard(region, part)) {
+        telling = part;
+        return go('story');
+      }
+    }
+    go('vuelta');
+  }
+  function told() {
+    vuelta.hear(region, telling);
+    // A Región that was just won leaves the next one in view, if it can be played.
+    if (telling === 'close') region = vuelta.current;
+    tour();
+  }
+  function duel() {
+    const next = vuelta.next(region);
+    if (!next) return;
+    rival = next.rival;
+    round = next.round;
+    touring = true;
+    session.prepare(next.rival, vuelta.play(region)!.options, region);
+    go('duel');
+  }
+
   function start() {
     go('table');
     session.begin();
   }
   function quit() {
     session.leaveTutorial();
-    go('home');
+    go(touring ? 'vuelta' : 'home');
   }
 
   /** The tutorial: a run of lessons, one at a time on the table. */
@@ -66,6 +106,7 @@
   }
   function learn(ids: LessonId[]) {
     seen();
+    touring = false;
     chapter = ids;
     lessonAt = 0;
     session.teach(ids[0]);
@@ -105,7 +146,19 @@
 
 <div inert={upright.current}>
   {#if screen === 'home'}
-    <Home {go} />
+    <Home
+      {go}
+      ontour={() => {
+        region = vuelta.current;
+        tour();
+      }}
+    />
+  {:else if screen === 'vuelta'}
+    <Vuelta bind:region onplay={duel} onback={() => go('home')} />
+  {:else if screen === 'duel'}
+    <Duel {rival} {region} {round} onstart={start} onback={() => go('vuelta')} />
+  {:else if screen === 'story'}
+    <Story {region} part={telling} ondone={told} />
   {:else if screen === 'rivals'}
     <Rivals onchallenge={prepare} onback={() => go('home')} />
   {:else if screen === 'prep'}
@@ -122,7 +175,13 @@
       onskip={skipTutorial}
     />
   {:else if screen === 'result'}
-    <Result {rival} onhome={() => go('home')} onrematch={() => prepare()} onrivals={() => go('rivals')} />
+    <Result
+      {rival}
+      onhome={() => go('home')}
+      onrematch={() => (touring ? duel() : prepare())}
+      onrivals={() => go('rivals')}
+      ontour={touring || !vuelta.heard('buenos-aires', 'open') ? tour : undefined}
+    />
   {:else if screen === 'powers'}
     <Powers onback={() => go('home')} />
   {:else if screen === 'options'}

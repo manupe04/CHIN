@@ -1,5 +1,5 @@
 <!--
-  Rivals: pick who to play against. The three Rivals stand side by side at every size; each one is a single button
+  Rivals: pick who to play against. The Rivals stand side by side, one for each level and those beaten in La Vuelta, and go on to the side when they do not fit; each one is a single button
   (portrait, name, level and your record against them), so choosing is one tap. A phone lying down leaves out the
   line about the order and the one about how each one plays (screen readers still get the latter).
 
@@ -8,8 +8,9 @@
     onback        back to Home.
 -->
 <script lang="ts">
-  import { RIVALS, type RivalProfile } from '../../bot/bot';
+  import { ALL_RIVALS, RIVALS, type RivalProfile } from '../../bot/rivals';
   import { app } from '../../game/session.svelte';
+  import { vuelta } from '../../game/vuelta.svelte';
   import { i18n } from '../../lib/i18n.svelte';
   import Portrait from '../atoms/Portrait.svelte';
   import Stars from '../atoms/Stars.svelte';
@@ -21,6 +22,9 @@
   const t = $derived(i18n.t);
   const copy = $derived(i18n.t.match);
   const uid = $props.id();
+
+  /** One Rival for each level, and those already beaten in La Vuelta, from easiest to hardest. */
+  const rivals = $derived(ALL_RIVALS.filter((r) => RIVALS.includes(r) || vuelta.hasBeaten(r.id)).sort((a, b) => a.stars - b.stars));
 
   const MAX_STARS = 5;
   const record = (id: string) => app.history.rivals[id] ?? { w: 0, l: 0 };
@@ -35,7 +39,7 @@
     <p class="rv__order">{copy.rivalsOrder}</p>
 
     <ul class="rv__list" aria-label={copy.rivalsTitle}>
-      {#each RIVALS as r (r.id)}
+      {#each rivals as r (r.id)}
         {@const rec = record(r.id)}
         <li>
           <button
@@ -93,10 +97,18 @@
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(11.5rem, 1fr);
     gap: var(--s-16);
+    /* more Rivales than fit go on to the side; the last one in view is cut, so it is plain that there are more */
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+    scrollbar-color: var(--c-frame) var(--c-frame-lo);
   }
   .rv__list li {
+    scroll-snap-align: start;
     display: flex;
   }
 
