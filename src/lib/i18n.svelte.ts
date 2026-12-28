@@ -185,7 +185,6 @@ const es = {
   powersUsed: 'Power ups usados',
   rematch: 'Revancha',
   home: 'Inicio',
-  volume: 'Sonido',
   language: 'Idioma',
   optionsMenu: {
     mozoSays: 'El Mozo dice:',
@@ -193,6 +192,7 @@ const es = {
   },
   prefs: {
     volume: 'Volumen',
+    ambience: 'Ambiente',
     history: 'Historial',
     resetHint: 'Borra tus Partidas, Chines y power ups. Tu Avatar y tus Ajustes se quedan.',
     autosave: 'Los cambios se guardan solos.',
@@ -572,7 +572,6 @@ const en: Dict = {
   powersUsed: 'Power ups used',
   rematch: 'Rematch',
   home: 'Home',
-  volume: 'Sound',
   language: 'Language',
   optionsMenu: {
     mozoSays: 'The Mozo says:',
@@ -580,6 +579,7 @@ const en: Dict = {
   },
   prefs: {
     volume: 'Volume',
+    ambience: 'Ambience',
     history: 'History',
     resetHint: 'Clears your matches, Chins and power ups. Your avatar and settings stay.',
     autosave: 'Changes save on their own.',

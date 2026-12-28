@@ -101,6 +101,8 @@ describe('saved settings', () => {
     expect(s.name).toBe('Ana');
     expect(s.lang).toBe('es');
     expect(s.volume).toBe(0.4);
+    // It was saved before the bar had a murmur.
+    expect(s.ambience).toBe(0.4);
     expect(s.options).toEqual({ powerUps: false, refill: 'manual', decks: 2 });
     expect(s.tutorialSeen).toBe(true);
   });

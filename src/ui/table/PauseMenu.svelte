@@ -1,6 +1,6 @@
 <!--
   PauseMenu: the wood panel over the dimmed table while the Partida is paused (design/pixel/table-states.html,
-  frames 7 and 8). The first step has the volume, Reanudar, Salir and the keyboard shortcuts; Salir leads to a
+  frames 7 and 8). The first step has the volume, the murmur of the bar, Reanudar, Salir and the keyboard shortcuts; Salir leads to a
   confirmation that replaces the menu, where staying is the main action and takes the focus.
 
   Props
@@ -45,10 +45,14 @@
       <Btn variant="primary" block onclick={onresume}>{t.resume}</Btn>
       <Btn block onclick={() => (confirm = true)}>{t.quit}</Btn>
     </div>
-    <label class="tb-vol">
-      <span>{t.volume}</span>
-      <input type="range" min="0" max="1" step="0.05" bind:value={app.settings.volume} onchange={() => app.save()} />
-    </label>
+    <div class="tb-vols">
+      {#each ['volume', 'ambience'] as const as key (key)}
+        <label class="tb-vol">
+          <span>{t.prefs[key]}</span>
+          <input type="range" min="0" max="1" step="0.05" bind:value={app.settings[key]} onchange={() => app.save()} />
+        </label>
+      {/each}
+    </div>
     <ul class="tb-keys">
       {#each manual ? [...t.keys, t.keysManual] : t.keys as [cap, does] (cap)}
         <li><kbd>{cap}</kbd>{does}</li>
@@ -85,9 +89,15 @@
   .tb-menu :global(.btn) {
     margin: 0 0 var(--s-4);
   }
+  /* Side by side, so the menu is no taller on a phone. */
+  .tb-vols {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-16);
+    margin-top: var(--s-8);
+  }
   .tb-vol {
     display: block;
-    margin-top: var(--s-8);
     font: 400 var(--fs-h2) / var(--lh-h2) var(--font-display);
     color: var(--c-text);
   }

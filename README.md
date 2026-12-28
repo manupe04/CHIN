@@ -52,3 +52,6 @@ Las versiones anteriores usaban siluetas de [game-icons.net](https://game-icons.
 Delapouite y colaboradores, con licencia [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
 Los dibujos actuales son pixel art: los power ups en `src/assets/pixel/powerups` y los palos en
 `src/ui/pixel/suits`. Las tipografías y sus licencias están en `src/assets/pixel/fonts/LICENCES.md`.
+
+Los sonidos son grabaciones de [Kenney](https://kenney.nl) y [BigSoundBank](https://bigsoundbank.com), todas con
+licencia CC0. El origen de cada una está en `src/assets/sound/LICENCES.md`.
