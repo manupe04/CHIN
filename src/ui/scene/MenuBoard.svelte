@@ -69,6 +69,9 @@
     .board__list {
       gap: var(--s-4);
     }
+    .board__list :global(.btn) {
+      padding-inline: var(--s-4);
+    }
   }
   @media (min-width: 1000px) and (min-height: 640px) {
     .board {
