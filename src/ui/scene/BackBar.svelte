@@ -5,13 +5,14 @@
 
   It is kept in order: on the top shelf, at one side, the picture of the cup, the pennant of Argentina over a glass, whisky
   and fernet; rum over his head; at the other one soda, one cola and one juice, then gin and sparkling wine; clean glasses in the middle;
-  vermouth and bitter at the bottom. What is alike stands together. Nothing here is served: the full glasses are on the counter.
+  vermouth and bitter at the bottom. The Obelisk hangs beside the Mozo once Buenos Aires is won in La Vuelta. What is alike stands together. Nothing here is served: the full glasses are on the counter.
 
   It fills its parent. The shelves share the height, and the bottles stay out where three do not fit. A shelf is filled
   from its middle outwards, so what comes first is behind the Mozo, and a piece that does not fit whole stays out. A
   parent wider than the screen hides the post of that side.
 -->
 <script lang="ts">
+  import { vuelta } from '../../game/vuelta.svelte';
   import Glint from '../motion/Glint.svelte';
 
   const FOLDER = '../../assets/pixel/scenery/';
@@ -38,15 +39,16 @@
     k: { art: 'glasses/whisky-empty', w: 24, h: 24 },
     t: { art: 'glasses/tall-empty', w: 20, h: 36 },
     C: { art: 'wall/frame-copa', w: 56, h: 72 },
+    O: { art: 'wall/frame-obelisco', w: 56, h: 72 },
     A: { art: 'wall/pennant-argentina', w: 32, h: 48, hung: true },
   };
   /** From the top down: what is at the left and at the right of the middle, from it outwards, and what
       stands in the `middle`, over the head of the Mozo: 80 wide at most. */
-  const SHELVES = [
-    { kind: 'mixers', sides: ['CAkyyfffff', 'scjggeeeeee'], middle: 'rrr' },
+  const SHELVES = $derived([
+    { kind: 'mixers', sides: ['CAkyyfffff', `${vuelta.isWon('buenos-aires') ? 'O' : ''}scjggeeeeee`], middle: 'rrr' },
     { kind: 'glasses', sides: ['wwwwwwuuuuuutttttt', 'wwwwwwuuuuuutttttt'] },
     { kind: 'bottles', sides: ['vvvvvvbbbbbbbb', 'vvvvvvbbbbbbbb'] },
-  ];
+  ]);
 </script>
 
 <!-- `wait`: this one catches the light, that many seconds from now. -->

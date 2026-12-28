@@ -6,6 +6,10 @@ import { REGIONS, type RegionId } from '../torneo/regions';
 import { cleanTorneo, type Torneo } from '../torneo/torneo';
 import { cleanLook, defaultLook, type Look } from './look';
 
+/** The Dorsos a person can play with. */
+export const GAME_BACKS = ['rojo', 'verde'] as const;
+export type GameBack = (typeof GAME_BACKS)[number];
+
 export interface Settings {
   lang: 'es' | 'en';
   volume: number;
@@ -16,6 +20,8 @@ export interface Settings {
   look: Look;
   /** El retrato armado del jugador. Se conserva aunque use una imagen propia. */
   avatar: Portrait;
+  /** The colour of the Dorso. Green is won in La Vuelta. */
+  back: GameBack;
   /** Si ya se le ofreció el tutorial a esta persona. */
   tutorialSeen: boolean;
 }
@@ -68,12 +74,14 @@ export function loadSettings(): Settings {
     options: defaultOptions(),
     look: defaultLook(),
     avatar: { ...PARROQUIANO },
+    back: 'rojo',
     tutorialSeen: false,
   });
   // Lo guardado puede ser de una versión anterior: se completan las opciones que falten.
   s.options = { ...defaultOptions(), ...s.options };
   s.options.decks = deckCount(s.options.decks);
   s.look = cleanLook(s.look);
+  if (!GAME_BACKS.includes(s.back)) s.back = 'rojo';
   // A save from the art deco version names pieces that no longer exist: translate them by meaning first,
   // or cleaning would swap each one for a random piece.
   s.avatar = cleanAvatar(migrateAvatar(s.avatar), AVATAR_SEED);

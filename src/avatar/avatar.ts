@@ -11,13 +11,15 @@ export const HAIRS = ['calvo', 'engominado', 'bob', 'ondas', 'rodete', 'largo'] 
 /** Rostro. A recipe without one wears the first: that is the face every avatar had before the piece existed. */
 export const FACES = ['clasico', 'femenino'] as const;
 export const HATS = ['ninguno', 'boina', 'gorra', 'gorro', 'vincha', 'paja'] as const;
+/** Hats won in La Vuelta. They are never given at random; the builder offers them once they are won. */
+export const PRIZE_HATS = ['funyi'] as const;
 export const EXTRAS = ['ninguno', 'anteojos', 'bigote', 'panuelo', 'aros', 'escarbadientes'] as const;
 /** Clothes are not offered in the builder: they belong to the Rivals and the Mozo. */
 export const BODIES = ['camisa', 'buzo', 'cardigan', 'chaleco', 'delantal', 'mozo'] as const;
 
 export type Hair = (typeof HAIRS)[number];
 export type Face = (typeof FACES)[number];
-export type Hat = (typeof HATS)[number];
+export type Hat = (typeof HATS)[number] | (typeof PRIZE_HATS)[number];
 export type Extra = (typeof EXTRAS)[number];
 export type Body = (typeof BODIES)[number];
 
@@ -163,7 +165,7 @@ export function cleanAvatar(r: Partial<Portrait> | null | undefined, seed = 'chi
     skin: inRange(r?.skin, SKINS, base.skin),
     hair: oneOf(r?.hair, HAIRS, base.hair),
     hairColor: inRange(r?.hairColor, HAIR_COLORS, base.hairColor),
-    hat: oneOf(r?.hat, HATS, base.hat),
+    hat: oneOf<Hat>(r?.hat, [...HATS, ...PRIZE_HATS], base.hat),
     extra: oneOf(r?.extra, EXTRAS, base.extra),
     bg: inRange(r?.bg, BACKDROPS, base.bg),
   };
@@ -180,7 +182,7 @@ export function cleanAvatar(r: Partial<Portrait> | null | undefined, seed = 'chi
 /** The symbol of `pieces.svg` that draws each piece. */
 const HAIR_ART: Record<Hair, string> = { calvo: 'bald', engominado: 'slicked', bob: 'bob', ondas: 'waves', rodete: 'bun', largo: 'long' };
 const FACE_ART: Record<Face, string> = { clasico: 'head', femenino: 'soft' };
-const HAT_ART: Record<Hat, string> = { ninguno: 'none', boina: 'beret', gorra: 'cap', gorro: 'beanie', vincha: 'headband', paja: 'straw' };
+const HAT_ART: Record<Hat, string> = { ninguno: 'none', boina: 'beret', gorra: 'cap', gorro: 'beanie', vincha: 'headband', paja: 'straw', funyi: 'funyi' };
 const EXTRA_ART: Record<Extra, string> = {
   ninguno: 'none',
   anteojos: 'glasses',

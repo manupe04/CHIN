@@ -197,3 +197,19 @@ describe('own picture', () => {
     expect(loadPhoto()).toBeNull();
   });
 });
+
+describe('the Dorso of the cards', () => {
+  it('is red until another one is chosen, also for saves from before there was a choice', () => {
+    store();
+    expect(loadSettings().back).toBe('rojo');
+    stored(OLD_SAVE);
+    expect(loadSettings().back).toBe('rojo');
+  });
+
+  it('keeps the green one and drops a colour nobody can choose', () => {
+    stored({ ...OLD_SAVE, back: 'verde' });
+    expect(loadSettings().back).toBe('verde');
+    stored({ ...OLD_SAVE, back: 'violeta' });
+    expect(loadSettings().back).toBe('rojo');
+  });
+});

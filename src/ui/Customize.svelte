@@ -21,6 +21,7 @@
     HAIRS,
     HAIR_COLORS,
     HATS,
+    PRIZE_HATS,
     SKINS,
     avatarSvg,
     randomAvatar,
@@ -28,6 +29,9 @@
     type Portrait as PortraitRecipe,
   } from '../avatar/avatar';
   import { app } from '../game/session.svelte';
+  import { vuelta } from '../game/vuelta.svelte';
+  import { GAME_BACKS, type GameBack } from '../lib/storage';
+  import { cardLayout, placementTransform } from './pixel/layout';
   import { i18n } from '../lib/i18n.svelte';
   import { fileToPhoto } from '../lib/photo';
   import Btn from './Btn.svelte';
@@ -56,15 +60,18 @@
   }
 
   // ---- built Avatar ----
-  type Part = keyof AvatarRecipe;
+  /** The pieces of the Avatar, and the Dorso of the cards once there is more than one to choose. */
+  type Part = keyof AvatarRecipe | 'back';
   type Choice = string | number;
-  const PARTS: Part[] = ['face', 'skin', 'hair', 'hairColor', 'hat', 'extra', 'bg'];
+  /** The prizes of Buenos Aires: a hat and a Dorso. */
+  const prizes = $derived(vuelta.isWon('buenos-aires'));
+  const PARTS = $derived<Part[]>(['face', 'skin', 'hair', 'hairColor', 'hat', 'extra', 'bg', ...(prizes ? (['back'] as const) : [])]);
   /**
    * What every option shows of the 32 x 32 portrait: a 28 x 30 window with room for the widest hat and the
    * neckerchief. One window for all the pieces, so the face stays where it is from one tab to the next.
    */
   const CROP = '2 0 28 30';
-  const partName = (part: Part) => (part === 'face' ? x.face : t.avatarParts[part]);
+  const partName = (part: Part) => (part === 'face' ? x.face : part === 'back' ? x.back : t.avatarParts[part]);
 
   let part = $state<Part>('face');
 
@@ -79,8 +86,11 @@
         return [HAIRS, HAIRS.map((h) => t.hairs[h])];
       case 'hairColor':
         return [count(HAIR_COLORS), x.hairColors];
+      case 'back':
+        return [GAME_BACKS, GAME_BACKS.map((b) => x.backs[b])];
       case 'hat':
-        return [HATS, HATS.map((h) => t.hats[h])];
+        const hats = prizes ? [...HATS, ...PRIZE_HATS] : HATS;
+        return [hats, hats.map((h) => t.hats[h])];
       case 'extra':
         return [EXTRAS, EXTRAS.map((e) => t.extras[e])];
       case 'bg':
@@ -88,10 +98,21 @@
     }
   }
 
+  /** A card seen from behind, out of the drawings that Sprites.svelte keeps on the page. */
+  function backSvg(backColour: GameBack): string {
+    const { base, parts } = cardLayout(null, { back: true, backColour });
+    const uses = parts.map((p) => `<use href="#${p.id}" transform="${placementTransform(p)}"/>`).join('');
+    return `<svg viewBox="0 0 72 100" shape-rendering="crispEdges" aria-hidden="true"><use href="#${base}"/>${uses}</svg>`;
+  }
+
   /** The options of the current piece, each drawn on the Avatar as it is now. */
   const row = $derived.by(() => {
     const avatar = $state.snapshot(app.settings.avatar) as PortraitRecipe;
     const [values, names] = choices(part);
+    if (part === 'back') {
+      const tiles = values.map((value, i) => ({ value, name: names[i], art: backSvg(value as GameBack) }));
+      return { tiles, at: values.indexOf(app.settings.back) };
+    }
     const tiles = values.map((value, i) => {
       const recipe = { ...avatar, [part]: value } as PortraitRecipe;
       // A backdrop tile shows the shirt that comes with that backdrop, which is what choosing it gives.
@@ -107,6 +128,10 @@
 
   function choose(value: Choice) {
     if (row.tiles[row.at].value === value) return;
+    if (part === 'back') {
+      app.settings.back = value as GameBack;
+      return app.save();
+    }
     const avatar = app.settings.avatar as unknown as Record<string, Choice | undefined>;
     avatar[part] = value;
     // The shirt follows the backdrop unless the recipe says otherwise; a chosen backdrop takes that say away.
@@ -263,7 +288,7 @@
       <div class="panel options" id="{id}-panel" role="tabpanel" aria-labelledby="{id}-tab-{part}">
         <p class="options__name"><span>{partName(part)}:</span> <strong>{row.tiles[row.at].name}</strong></p>
         <!-- svelte-ignore a11y_interactive_supports_focus -->
-        <div class="tiles" class:tiles--two={row.tiles.length === 2} role="radiogroup" aria-label={partName(part)} onkeydown={onTileKey}>
+        <div class="tiles" class:tiles--two={row.tiles.length === 2} class:tiles--four={row.tiles.length > 6} role="radiogroup" aria-label={partName(part)} onkeydown={onTileKey}>
           {#each row.tiles as tile, i (tile.value)}
             <button
               type="button"
@@ -385,6 +410,10 @@
   .tab:nth-child(n + 5) {
     grid-column: span 4;
   }
+  /* With the Dorso they are eight: two rows of four. */
+  .tab:first-child:nth-last-child(8) ~ .tab {
+    grid-column: span 3;
+  }
   .cz .tab {
     color: var(--bone-100);
   }
@@ -418,6 +447,10 @@
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--s-12);
+  }
+  /* More than six would need a third row. */
+  .tiles--four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .tiles--two {
     grid-template-columns: repeat(2, minmax(0, 1fr));

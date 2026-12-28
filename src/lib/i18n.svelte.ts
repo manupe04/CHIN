@@ -104,7 +104,7 @@ const es = {
   photoError: 'No se pudo usar esa imagen. Probá con otra.',
   avatarParts: { skin: 'Piel', hair: 'Peinado', hairColor: 'Tinte', hat: 'Sombrero', extra: 'Accesorio', bg: 'Fondo' },
   hairs: { calvo: 'Calvo', engominado: 'Engominado', bob: 'Carré', ondas: 'Ondas', rodete: 'Rodete', largo: 'Largo' },
-  hats: { ninguno: 'Ninguno', boina: 'Boina', gorra: 'Gorra', gorro: 'Gorro de lana', vincha: 'Vincha', paja: 'Sombrero de paja' },
+  hats: { ninguno: 'Ninguno', boina: 'Boina', gorra: 'Gorra', gorro: 'Gorro de lana', vincha: 'Vincha', paja: 'Sombrero de paja', funyi: 'Funyi' },
   extras: {
     ninguno: 'Ninguno',
     anteojos: 'Anteojos',
@@ -115,6 +115,8 @@ const es = {
   },
   custom: {
     face: 'Rostro',
+    back: 'Dorso',
+    backs: { rojo: 'Rojo', verde: 'Verde' },
     faces: { clasico: 'Clásico', femenino: 'Femenino' },
     preview: 'Vista previa',
     name: 'Nombre',
@@ -538,7 +540,7 @@ const en: Dict = {
   photoError: 'That picture could not be used. Try another one.',
   avatarParts: { skin: 'Skin', hair: 'Hair', hairColor: 'Hair tint', hat: 'Hat', extra: 'Accessory', bg: 'Backdrop' },
   hairs: { calvo: 'Bald', engominado: 'Slicked back', bob: 'Bob', ondas: 'Waves', rodete: 'Bun', largo: 'Long' },
-  hats: { ninguno: 'None', boina: 'Beret', gorra: 'Cap', gorro: 'Wool hat', vincha: 'Headband', paja: 'Straw hat' },
+  hats: { ninguno: 'None', boina: 'Beret', gorra: 'Cap', gorro: 'Wool hat', vincha: 'Headband', paja: 'Straw hat', funyi: 'Funyi' },
   extras: {
     ninguno: 'None',
     anteojos: 'Glasses',
@@ -549,6 +551,8 @@ const en: Dict = {
   },
   custom: {
     face: 'Face',
+    back: 'Card back',
+    backs: { rojo: 'Red', verde: 'Green' },
     faces: { clasico: 'Classic', femenino: 'Feminine' },
     preview: 'Preview',
     name: 'Name',
@@ -829,7 +833,7 @@ const en: Dict = {
     letsGo: 'Let us play',
     prizes: 'You take home',
     prize: { hat: 'Hat: Funyi', back: 'Card back: Green', wall: 'Picture of the Obelisk' },
-    prizeWhere: { hat: 'In your Avatar', back: 'In Customise', wall: 'In the bodegón' },
+    prizeWhere: { hat: 'In your Avatar', back: 'In Personalize', wall: 'In the bodegón' },
     thanks: 'Thanks, Mozo',
   },
   table: {
