@@ -5,10 +5,10 @@
     go   navigate to another screen.
 -->
 <script lang="ts">
-  import logo from '../../assets/pixel/brand/logo-chin-chin.png';
   import { i18n } from '../../lib/i18n.svelte';
   import Btn from '../Btn.svelte';
   import BarScene from '../scene/BarScene.svelte';
+  import Logo from '../scene/Logo.svelte';
   import MenuBoard from '../scene/MenuBoard.svelte';
   import Shell from '../scene/Shell.svelte';
   import type { Screen } from './screen';
@@ -21,7 +21,7 @@
 <Shell background="bar" label={t.title}>
   <BarScene>
     {#snippet head()}
-      <h1 class="home__logo"><img src={logo} alt={t.title} /></h1>
+      <h1 class="home__logo"><Logo label={t.title} /></h1>
     {/snippet}
 
     <MenuBoard title={t.menu} label={t.mainMenu}>
@@ -35,10 +35,5 @@
 <style>
   .home__logo {
     margin: 0;
-    line-height: 0;
-  }
-  .home__logo img {
-    width: calc(240px * var(--logo));
-    height: calc(84px * var(--logo));
   }
 </style>

@@ -25,6 +25,7 @@
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import Motes from '../motion/Motes.svelte';
   import BackButton from '../atoms/BackButton.svelte';
 
   let {
@@ -51,6 +52,7 @@
 </script>
 
 <main class="px shell shell--{background} shell--{width}" class:shell--back={onback} class:shell--foot={foot} aria-label={label}>
+  {#if background === 'plain'}<div class="shell__air"><Motes lamp={false} /></div>{/if}
   {#if onback || title || top}
     <header class="shell__top">
       {#if onback}<BackButton onclick={onback} />{/if}
@@ -109,6 +111,12 @@
       0 0,
       0 0;
     background-repeat: no-repeat, repeat-x, no-repeat, repeat, repeat;
+  }
+  /* Dust, between the plaster and everything on it. */
+  .shell__air {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
   }
   .shell__top {
     flex: none;
