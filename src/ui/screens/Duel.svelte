@@ -33,7 +33,7 @@
   const t = $derived(i18n.t.vuelta);
   const copy = $derived(i18n.t.match);
   const text = $derived(i18n.rival(rival.id));
-  const play = $derived(vuelta.play(region)!);
+  const play = $derived(vuelta.play(region));
   const title = $derived(round ? t.round(round, play.table.length) : t.finalVs(text.short));
   const dealt = $derived(session.view?.options.powerUps ? session.view.players[0].powers : []);
   const o = $derived(play.options);

@@ -111,7 +111,7 @@ export function loadVuelta(): VueltaSave {
   const list = (v: unknown): unknown[] => (Array.isArray(v) ? [...new Set(v)] : []);
   const torneos: VueltaSave['torneos'] = {};
   for (const { id, play } of REGIONS) {
-    const t = play && cleanTorneo((raw.torneos as Record<string, unknown> | undefined)?.[id], play.table);
+    const t = cleanTorneo((raw.torneos as Record<string, unknown> | undefined)?.[id], play.table);
     if (t) torneos[id] = t;
   }
   return {

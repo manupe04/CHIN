@@ -1,4 +1,9 @@
 import type { RivalId } from '../bot/rivals';
+import * as cuyo from './rivals/cuyo';
+import * as litoral from './rivals/litoral';
+import * as noroeste from './rivals/noroeste';
+import * as pampaCentro from './rivals/pampa-centro';
+import * as patagonia from './rivals/patagonia';
 
 export interface RivalText {
   /** How the Rival is called in a short title ("Beba dice"). Names are not translated. */
@@ -11,6 +16,8 @@ export interface RivalText {
   story: string;
   /** How to beat them, in one sentence. It has to be true to how the Bot plays with their level and Estilo. */
   weak: string;
+  /** What a Campeón is called when the usual word does not suit them ("Campeona"). */
+  champion?: string;
   /** What they say before the Partida. `you` is the person. */
   intro: (you: string) => string;
   /** What they say when the person won, and when the person lost. */
@@ -55,6 +62,7 @@ export const rivalsEs: Record<RivalId, RivalText> = {
     from: 'Profesora de matemática, 52 años, de San Salvador de Jujuy',
     story: 'Corrige pruebas entre Partida y Partida, con lapicera roja. A sus alumnos les enseña a sumar con la baraja.',
     weak: 'Hace cuentas con su Mano y no con la tuya; no te tapa un Montón a propósito.',
+    champion: 'Campeona',
     intro: () => 'Cincuenta cartas. Ya sé cuáles me tocaron; las tuyas las voy sacando.',
     won: () => 'Me falló una cuenta. Una sola. Ya sé cuál.',
     lost: (you) => `Te quedaste esperando el siete, ${you}. Habían salido los cuatro.`,
@@ -119,6 +127,11 @@ export const rivalsEs: Record<RivalId, RivalText> = {
     won: (you) => `Me atrasaste, ${you}. Eso no pasa seguido.`,
     lost: () => 'En hora. Como siempre.',
   },
+  ...pampaCentro.es,
+  ...litoral.es,
+  ...cuyo.es,
+  ...noroeste.es,
+  ...patagonia.es,
 };
 
 export const rivalsEn: Record<RivalId, RivalText> = {
@@ -222,4 +235,9 @@ export const rivalsEn: Record<RivalId, RivalText> = {
     won: (you) => `You set me back, ${you}. That does not happen often.`,
     lost: () => 'On time. As always.',
   },
+  ...pampaCentro.en,
+  ...litoral.en,
+  ...cuyo.en,
+  ...noroeste.en,
+  ...patagonia.en,
 };

@@ -325,8 +325,6 @@ const es = {
     won: (n: number) => `Ganaste ${n}`,
     lost: (n: number) => `Perdiste ${n}`,
     noMatches: 'Sin partidas',
-    moreSoon: 'Los demás Rivales de esta Región llegan pronto.',
-    noneYet: 'Los Rivales de esta Región llegan pronto.',
     challengeWho: (name: string) => `Desafiar a ${name}`,
     settings: 'Ajustes de la Partida',
     withPowerUps: 'Con power ups',
@@ -386,7 +384,6 @@ const es = {
     won: '¡Región ganada!',
     wonNote: (name: string) => `Le ganaste la Final a ${name}.`,
     closedNote: (name: string) => `Se abre cuando ganes ${name}.`,
-    soon: 'Próximamente',
     /** The main button of Home, second line. */
     nextIs: (round: number, name: string) => `Fecha ${round}: contra ${name}`,
     begin: 'Empezá por Buenos Aires',
@@ -405,7 +402,27 @@ const es = {
         ],
         close: ['Treinta años hacía que nadie le ganaba esa mesa. Lo colgué en la pared para que se acuerde.', 'Llevate esto. Y andá preparando el bolso, que el país es largo.'],
       },
-    } as Partial<Record<RegionId, { open: string[]; close: string[] }>>,
+      'pampa-centro': {
+        open: ['Llegamos al centro. Acá hay sierras, vacas y un fernet que no te conviene aceptar.', 'La mesa grande es de Doña Irma. Para sentarte ahí, primero tenés que terminar arriba en la Tabla.'],
+        close: ['Doña Irma te prestó su silla. En treinta años no la prestó ni para barrer abajo.', 'Seguimos para el Litoral. Llevá algo para los mosquitos.'],
+      },
+      litoral: {
+        open: ['Bajá la voz, que acá después del mediodía duermen hasta las cartas.', 'Don Eusebio está sentado al fondo, bien quieto. Es el más difícil hasta ahora, así que llegá descansado.'],
+        close: ['Don Eusebio se movió. Lo vi yo, y también lo vieron los yacarés.', 'Ahora vamos a Cuyo. Comé liviano, que hay subida.'],
+      },
+      cuyo: {
+        open: ['Esa montaña que ves no se termina nunca. El vino, según con quién te sientes, tampoco.', 'Don Américo hizo cada tonel de este bodegón. Escuchá cómo golpea la mesa antes de tirar.'],
+        close: ['Don Américo te comparó con un tonel lleno. Lloró un poco, pero no se lo digas.', 'Preparate para el Noroeste. Vamos a subir despacio, por la altura.'],
+      },
+      noroeste: {
+        open: ['Respirá hondo y caminá tranquilo, que acá arriba el aire viene en porciones chicas.', 'Nélida ya hizo la cuenta de cuántos puntos necesitás para llegar a la Final. Está segura de que no te da.'],
+        close: ['Nélida revisó la cuenta tres veces. Te puso un diez, con lapicera roja.', 'Queda la última parada, y es la más fría. Buscá un abrigo.'],
+      },
+      patagonia: {
+        open: ['Hasta acá llega el país. Más allá hay viento, y después más viento.', 'Aurelio espera junto a la salamandra. No te va a decir nada, así que no lo tomes a mal.'],
+        close: ['Aurelio dijo «bien jugado». Son dos palabras más de las que le escuché en veinte años.', 'Diste la vuelta entera. Volvamos a casa, que tu mesa te está esperando.'],
+      },
+    } as Record<RegionId, { open: string[]; close: string[] }>,
     letsGo: 'A jugar',
     prizes: 'Te llevás',
     prize: { hat: 'Sombrero: Funyi', back: 'Dorso: Verde', wall: 'Cuadro del Obelisco' },
@@ -760,8 +777,6 @@ const en: Dict = {
     won: (n) => `Won ${n}`,
     lost: (n) => `Lost ${n}`,
     noMatches: 'No matches yet',
-    moreSoon: 'The other Rivals of this region are coming soon.',
-    noneYet: 'The Rivals of this region are coming soon.',
     challengeWho: (name) => `Challenge ${name}`,
     settings: 'Match settings',
     withPowerUps: 'With power ups',
@@ -818,7 +833,6 @@ const en: Dict = {
     won: 'Region won!',
     wonNote: (name) => `You beat ${name} in the Final.`,
     closedNote: (name) => `It opens when you win ${name}.`,
-    soon: 'Coming soon',
     nextIs: (round, name) => `Round ${round}: ${name}`,
     begin: 'Start in Buenos Aires',
     rules: (decks, power, auto) =>
@@ -835,6 +849,26 @@ const en: Dict = {
           'A win gives 3 points. Lose with 10 cards or fewer and you get 1. Whoever finishes first plays Don Rufino in the Final.',
         ],
         close: ['Nobody had won that table from him in thirty years. I hung this on the wall so he remembers.', 'Take these. And start packing, it is a long country.'],
+      },
+      'pampa-centro': {
+        open: ['Here we are in the middle of the country. There are hills, cows and a fernet you should not accept.', 'The big table belongs to Doña Irma. To sit there, you have to finish at the top of the standings first.'],
+        close: ['Doña Irma lent you her chair. In thirty years she has not lent it even to sweep under it.', 'Next is the Litoral. Bring something for the mosquitoes.'],
+      },
+      litoral: {
+        open: ['Keep your voice down. After noon even the cards take a siesta here.', 'Don Eusebio is sitting at the back, very still. He is the hardest one so far, so arrive well rested.'],
+        close: ['Don Eusebio moved. I saw it, and so did the caimans.', 'Now for Cuyo. Eat light, it is uphill.'],
+      },
+      cuyo: {
+        open: ['That mountain never ends. Neither does the wine, depending on who you sit with.', 'Don Américo made every barrel in this bodegón. Listen to how he knocks on the table before he plays.'],
+        close: ['Don Américo compared you to a full barrel. He cried a little, but do not mention it.', 'Get ready for the Northwest. We will climb slowly because of the altitude.'],
+      },
+      noroeste: {
+        open: ['Take a deep breath and walk slowly. Up here the air comes in small portions.', 'Nélida has already worked out how many points you need to reach the Final. She is sure you will not make it.'],
+        close: ['Nélida checked her sums three times. She gave you full marks, in red pen.', 'One stop left, and it is the coldest. Find a coat.'],
+      },
+      patagonia: {
+        open: ['The country ends here. Beyond it there is wind, and then more wind.', 'Aurelio is waiting by the stove. He will not say a word, so do not take it badly.'],
+        close: ['Aurelio said “well played”. That is two more words than I have heard from him in twenty years.', 'You have gone all the way round. Let us go home, your table is waiting.'],
       },
     },
     letsGo: 'Let us play',

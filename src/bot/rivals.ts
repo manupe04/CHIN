@@ -11,7 +11,17 @@ export type RivalId =
   | 'walter'
   | 'chola'
   | 'tito'
-  | 'nelly';
+  | 'nelly'
+  // Pampa Centro
+  | 'maxi' | 'delia' | 'nahuel' | 'mirta' | 'jorge' | 'elsa' | 'ruben' | 'irma'
+  // Litoral
+  | 'lucas' | 'teresa' | 'ramon' | 'norma' | 'hugo' | 'graciela' | 'oscar' | 'eusebio'
+  // Cuyo
+  | 'sofia' | 'raul' | 'carmen' | 'gustavo' | 'ines' | 'dario' | 'elvira' | 'americo'
+  // Noroeste
+  | 'facundo' | 'rosa' | 'julio' | 'amalia' | 'sergio' | 'lidia' | 'ernesto'
+  // Patagonia
+  | 'bruno' | 'olga' | 'martin' | 'susana' | 'hector' | 'paula' | 'victor';
 
 /**
  * What tells two Rivales of the same level apart. They combine.
@@ -43,7 +53,7 @@ interface Level {
 export interface RivalProfile extends Level {
   id: RivalId;
   name: string;
-  /** What the bodegón calls them. */
+  /** What the bodegón calls them: a trade, a habit or a thing of theirs, never their looks or where they come from. */
   nick: string;
   /** The portrait, picked by hand from the avatar pieces. */
   avatar: Portrait;
@@ -103,15 +113,146 @@ const nelly = rival('nelly', 'Nelly Funes', 'La Relojera', 3, ['apilador', 'caza
   skin: 0, hair: 'rodete', hairColor: 4, hat: 'ninguno', extra: 'anteojos', bg: 1, face: 'femenino', body: 'cardigan', cloth: 0,
 });
 
+// Pampa Centro
+const maxi = rival('maxi', 'Maxi Ludueña', 'Fernando', 1.5, ['gastador'], {
+  skin: 1, hair: 'engominado', hairColor: 0, hat: 'ninguno', extra: 'bigote', bg: 1, body: 'camisa', cloth: 5,
+});
+const delia = rival('delia', 'Delia Roldán', 'Maicena', 2, ['apilador'], {
+  skin: 0, hair: 'ondas', hairColor: 4, hat: 'ninguno', extra: 'ninguno', bg: 4, face: 'femenino', body: 'delantal', cloth: 1,
+});
+const nahuel = rival('nahuel', 'Nahuel Cabral', 'Rayo', 2.5, ['apurado'], {
+  skin: 2, hair: 'bob', hairColor: 0, hat: 'gorra', extra: 'ninguno', bg: 3, body: 'buzo', cloth: 2,
+});
+const mirta = rival('mirta', 'Mirta Fuhr', 'Tranquera', 2.5, ['guardador'], {
+  skin: 0, hair: 'bob', hairColor: 3, hat: 'boina', extra: 'ninguno', bg: 2, face: 'femenino', body: 'chaleco', cloth: 3,
+});
+const jorge = rival('jorge', 'Jorge Bustos', 'Tunga Tunga', 3, ['apurado', 'gastador'], {
+  skin: 3, hair: 'ondas', hairColor: 0, hat: 'ninguno', extra: 'bigote', bg: 1, body: 'camisa', cloth: 3,
+});
+const elsa = rival('elsa', 'Elsa Kloster', 'Puntual', 3, ['cazador', 'guardador'], {
+  skin: 1, hair: 'bob', hairColor: 4, hat: 'ninguno', extra: 'anteojos', bg: 5, face: 'femenino', body: 'chaleco', cloth: 0,
+});
+const ruben = rival('ruben', 'Rubén Ferreyra', 'Baqueano', 3.5, ['apilador', 'cazador'], {
+  skin: 3, hair: 'largo', hairColor: 1, hat: 'paja', extra: 'bigote', bg: 2, body: 'camisa', cloth: 4,
+});
+const irma = rival('irma', 'Doña Irma Pereyra', 'La Patrona', 4, ['cazador'], {
+  skin: 1, hair: 'rodete', hairColor: 4, hat: 'ninguno', extra: 'aros', bg: 0, face: 'femenino', body: 'chaleco', cloth: 2,
+});
+
+// Litoral
+const lucas = rival('lucas', 'Lucas Benítez', 'Tereré', 1.5, ['nervioso'], {
+  skin: 2, hair: 'ondas', hairColor: 1, hat: 'ninguno', extra: 'ninguno', bg: 2, body: 'buzo', cloth: 4,
+});
+const teresa = rival('teresa', 'Teresa Acosta', 'Chipá', 2, ['gastador'], {
+  skin: 3, hair: 'rodete', hairColor: 0, hat: 'ninguno', extra: 'panuelo', bg: 4, face: 'femenino', body: 'delantal', cloth: 2,
+});
+const ramon = rival('ramon', 'Ramón Duarte', 'Surubí', 2.5, ['guardador'], {
+  skin: 4, hair: 'calvo', hairColor: 0, hat: 'gorro', extra: 'bigote', bg: 3, body: 'buzo', cloth: 0,
+});
+const norma = rival('norma', 'Norma Godoy', 'Lentejuela', 3, ['apurado', 'gastador'], {
+  skin: 2, hair: 'ondas', hairColor: 5, hat: 'vincha', extra: 'aros', bg: 1, face: 'femenino', body: 'cardigan', cloth: 2,
+});
+const hugo = rival('hugo', 'Hugo Zárate', 'Fuelle', 3, ['apilador'], {
+  skin: 1, hair: 'engominado', hairColor: 4, hat: 'ninguno', extra: 'panuelo', bg: 0, body: 'chaleco', cloth: 5,
+});
+const graciela = rival('graciela', 'Graciela Vera', 'Doña Siesta', 3.5, ['cazador', 'guardador'], {
+  skin: 4, hair: 'bob', hairColor: 4, hat: 'ninguno', extra: 'anteojos', bg: 2, face: 'femenino', body: 'cardigan', cloth: 1,
+});
+const oscar = rival('oscar', 'Oscar Krause', 'Yerba Mala', 4, ['apilador'], {
+  skin: 0, hair: 'bob', hairColor: 3, hat: 'boina', extra: 'bigote', bg: 5, body: 'chaleco', cloth: 4,
+});
+const eusebio = rival('eusebio', 'Don Eusebio Romero', 'Yacaré', 5, ['cazador'], {
+  skin: 3, hair: 'calvo', hairColor: 0, hat: 'paja', extra: 'escarbadientes', bg: 2, body: 'camisa', cloth: 1,
+});
+
+// Cuyo
+const sofia = rival('sofia', 'Sofía Molina', 'Corcho', 2, ['apurado'], {
+  skin: 1, hair: 'largo', hairColor: 2, hat: 'ninguno', extra: 'aros', bg: 1, face: 'femenino', body: 'camisa', cloth: 1,
+});
+const raul = rival('raul', 'Raúl Videla', 'Zonda', 2.5, ['apurado', 'gastador'], {
+  skin: 2, hair: 'bob', hairColor: 1, hat: 'gorra', extra: 'bigote', bg: 4, body: 'chaleco', cloth: 0,
+});
+const carmen = rival('carmen', 'Carmen Ortiz', 'Miga', 3, ['apilador'], {
+  skin: 2, hair: 'rodete', hairColor: 1, hat: 'ninguno', extra: 'ninguno', bg: 0, face: 'femenino', body: 'delantal', cloth: 0,
+});
+const gustavo = rival('gustavo', 'Gustavo Morales', 'Tonada', 3, ['nervioso'], {
+  skin: 1, hair: 'largo', hairColor: 0, hat: 'ninguno', extra: 'bigote', bg: 3, body: 'camisa', cloth: 2,
+});
+const ines = rival('ines', 'Inés Páez', 'Compuerta', 3, ['guardador'], {
+  skin: 3, hair: 'bob', hairColor: 0, hat: 'paja', extra: 'ninguno', bg: 3, face: 'femenino', body: 'camisa', cloth: 0,
+});
+const dario = rival('dario', 'Darío Quiroga', 'Pisada', 3.5, ['cazador'], {
+  skin: 2, hair: 'engominado', hairColor: 1, hat: 'boina', extra: 'ninguno', bg: 2, body: 'camisa', cloth: 3,
+});
+const elvira = rival('elvira', 'Elvira Guzmán', 'Jaque', 4, ['guardador'], {
+  skin: 0, hair: 'bob', hairColor: 4, hat: 'ninguno', extra: 'anteojos', bg: 5, face: 'femenino', body: 'camisa', cloth: 5,
+});
+const americo = rival('americo', 'Don Américo Luna', 'Roble', 5, ['apilador', 'cazador'], {
+  skin: 1, hair: 'calvo', hairColor: 0, hat: 'boina', extra: 'bigote', bg: 1, body: 'delantal', cloth: 5,
+});
+
+// Noroeste
+const facundo = rival('facundo', 'Facundo Paz', 'Papel Picado', 2, ['gastador'], {
+  skin: 3, hair: 'largo', hairColor: 0, hat: 'gorro', extra: 'ninguno', bg: 4, body: 'camisa', cloth: 2,
+});
+const rosa = rival('rosa', 'Rosa Mamani', 'Humita', 2.5, ['apilador'], {
+  skin: 3, hair: 'largo', hairColor: 0, hat: 'paja', extra: 'aros', bg: 3, face: 'femenino', body: 'cardigan', cloth: 5,
+});
+const julio = rival('julio', 'Julio Juárez', 'Bombo', 2.5, ['nervioso', 'apurado'], {
+  skin: 4, hair: 'ondas', hairColor: 0, hat: 'ninguno', extra: 'panuelo', bg: 0, body: 'camisa', cloth: 1,
+});
+const amalia = rival('amalia', 'Amalia Ríos', 'Ovillo', 3, ['guardador'], {
+  skin: 2, hair: 'largo', hairColor: 4, hat: 'ninguno', extra: 'ninguno', bg: 1, face: 'femenino', body: 'cardigan', cloth: 0,
+});
+const sergio = rival('sergio', 'Sergio Nieva', 'Carozo', 3, [], {
+  skin: 2, hair: 'calvo', hairColor: 0, hat: 'ninguno', extra: 'escarbadientes', bg: 2, body: 'chaleco', cloth: 1,
+});
+const lidia = rival('lidia', 'Lidia Toledo', 'Limón', 3.5, ['cazador'], {
+  skin: 4, hair: 'rodete', hairColor: 0, hat: 'vincha', extra: 'ninguno', bg: 2, face: 'femenino', body: 'buzo', cloth: 3,
+});
+const ernesto = rival('ernesto', 'Ernesto Cruz', 'Silbato', 3.5, ['apilador', 'guardador'], {
+  skin: 3, hair: 'engominado', hairColor: 4, hat: 'gorra', extra: 'bigote', bg: 5, body: 'chaleco', cloth: 2,
+});
+
+// Patagonia
+const bruno = rival('bruno', 'Bruno Weber', 'Avalancha', 2, ['apurado'], {
+  skin: 0, hair: 'ondas', hairColor: 3, hat: 'gorro', extra: 'anteojos', bg: 3, body: 'buzo', cloth: 2,
+});
+const olga = rival('olga', 'Olga Jones', 'Tetera', 2.5, ['guardador', 'nervioso'], {
+  skin: 0, hair: 'ondas', hairColor: 4, hat: 'ninguno', extra: 'aros', bg: 1, face: 'femenino', body: 'cardigan', cloth: 4,
+});
+const martin = rival('martin', 'Martín Soria', 'Periscopio', 3, ['cazador'], {
+  skin: 1, hair: 'bob', hairColor: 1, hat: 'gorro', extra: 'ninguno', bg: 3, body: 'buzo', cloth: 3,
+});
+const susana = rival('susana', 'Susana Bravo', 'Frambuesa', 3, ['gastador'], {
+  skin: 1, hair: 'largo', hairColor: 5, hat: 'paja', extra: 'ninguno', bg: 2, face: 'femenino', body: 'delantal', cloth: 2,
+});
+const hector = rival('hector', 'Héctor Miranda', 'Faro', 3.5, ['guardador'], {
+  skin: 0, hair: 'engominado', hairColor: 4, hat: 'gorra', extra: 'bigote', bg: 5, body: 'cardigan', cloth: 0,
+});
+const paula = rival('paula', 'Paula Ojeda', 'Centolla', 3.5, ['apilador'], {
+  skin: 2, hair: 'bob', hairColor: 2, hat: 'gorro', extra: 'ninguno', bg: 4, face: 'femenino', body: 'buzo', cloth: 0,
+});
+const victor = rival('victor', 'Víctor Antonelli', 'Brújula', 4, ['cazador'], {
+  skin: 1, hair: 'engominado', hairColor: 1, hat: 'ninguno', extra: 'panuelo', bg: 0, body: 'chaleco', cloth: 1,
+});
+
 /** The five Rivales of the Partida suelta, one per level, from easiest to hardest. */
 export const RIVALS: RivalProfile[] = [cami, beba, rufino, nelida, aurelio];
 
-/** The seven of the Tabla of Buenos Aires, in the order they are played, and its Campeón. */
-export const BUENOS_AIRES = { table: [cami, pocho, beba, walter, chola, tito, nelly], champion: rufino };
+/** The cast of a Región: the seven of its Tabla, in the order they are played, and its Campeón. */
+export interface Cast {
+  table: RivalProfile[];
+  champion: RivalProfile;
+}
+export const BUENOS_AIRES: Cast = { table: [cami, pocho, beba, walter, chola, tito, nelly], champion: rufino };
+export const PAMPA_CENTRO: Cast = { table: [maxi, delia, nahuel, mirta, jorge, elsa, ruben], champion: irma };
+export const LITORAL: Cast = { table: [lucas, teresa, ramon, norma, hugo, graciela, oscar], champion: eusebio };
+export const CUYO: Cast = { table: [sofia, raul, carmen, gustavo, ines, dario, elvira], champion: americo };
+export const NOROESTE: Cast = { table: [facundo, rosa, julio, amalia, sergio, lidia, ernesto], champion: nelida };
+export const PATAGONIA: Cast = { table: [bruno, olga, martin, susana, hector, paula, victor], champion: aurelio };
 
-/** The Campeones of the last two Regiones, who can be played in the Partida suelta before their Región is. */
-export const NOROESTE_CHAMPION = nelida;
-export const PATAGONIA_CHAMPION = aurelio;
-
-export const ALL_RIVALS: RivalProfile[] = [...new Set([...RIVALS, ...BUENOS_AIRES.table])];
+export const ALL_RIVALS: RivalProfile[] = [
+  ...new Set([...RIVALS, ...[BUENOS_AIRES, PAMPA_CENTRO, LITORAL, CUYO, NOROESTE, PATAGONIA].flatMap((c) => [...c.table, c.champion])]),
+];
 export const rivalOf = (id: RivalId): RivalProfile => ALL_RIVALS.find((r) => r.id === id)!;

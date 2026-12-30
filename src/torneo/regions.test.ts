@@ -7,10 +7,27 @@ describe('the Rivales of each Región', () => {
     expect(rivalsOf('buenos-aires')).toEqual([...BUENOS_AIRES.table, BUENOS_AIRES.champion]);
   });
 
-  it('are only the Campeón where the Región is still being made and they can already be played', () => {
-    expect(rivalsOf('noroeste').map((r) => r.id)).toEqual(['nelida']);
-    expect(rivalsOf('patagonia').map((r) => r.id)).toEqual(['aurelio']);
-    expect(rivalsOf('cuyo')).toEqual([]);
+  it.each(REGIONS.map((r) => [r.id, r.play] as const))('%s has seven in the Tabla, getting harder, and a Campeón above all of them', (_id, play) => {
+    const stars = play.table.map((r) => r.stars);
+    expect(stars).toHaveLength(7);
+    expect(stars).toEqual([...stars].sort((a, b) => a - b));
+    expect(play.champion.stars).toBeGreaterThan(stars.at(-1)!);
+  });
+
+  it('Nélida and Aurelio are the Campeones of Noroeste and Patagonia', () => {
+    expect(rivalsOf('noroeste').at(-1)!.id).toBe('nelida');
+    expect(rivalsOf('patagonia').at(-1)!.id).toBe('aurelio');
+  });
+
+  it('most of the 48 Rivales are of a middle level, with few at both ends', () => {
+    const of = (from: number, to: number) => ALL_RIVALS.filter((r) => r.stars >= from && r.stars <= to).length;
+    expect(ALL_RIVALS).toHaveLength(48);
+    expect(of(2, 3.5)).toBeGreaterThan(48 * 0.7);
+    expect(of(1, 1.5)).toBeLessThanOrEqual(5);
+    expect(of(4, 5)).toBeLessThanOrEqual(10);
+    expect(of(3, 3)).toBeGreaterThanOrEqual(Math.max(of(2, 2), of(2.5, 2.5), of(3.5, 3.5)));
+    // After the first one, every Región has somebody of 4 stars or more.
+    for (const r of REGIONS.slice(1)) expect(Math.max(...rivalsOf(r.id).map((p) => p.stars))).toBeGreaterThanOrEqual(4);
   });
 
   it('every Rival belongs to one Región and only one', () => {

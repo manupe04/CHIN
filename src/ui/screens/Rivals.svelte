@@ -1,7 +1,7 @@
 <!--
   Rivals: pick who to play a Partida suelta against. The six Regiones are tabs; under them stand the eight Rivales of
-  the chosen one, the seven of its Tabla in order and the Campeón, all in view without scrolling. Each one is a single
-  button that opens their profile, where they are challenged. A Rival still to be beaten in La Vuelta is darkened and
+  the chosen one, the seven of its Tabla in order and the Campeón, all in view without scrolling. Each one is a small
+  chalkboard and a single button that opens their profile, where they are challenged. A Rival still to be beaten in La Vuelta is darkened and
   says so; their profile can be read all the same.
 
   Props
@@ -15,7 +15,8 @@
   import { vuelta } from '../../game/vuelta.svelte';
   import { i18n } from '../../lib/i18n.svelte';
   import { sfx } from '../../lib/sound';
-  import { homeOf, REGIONS, regionOf, rivalsOf, type RegionId } from '../../torneo/regions';
+  import { homeOf, REGIONS, rivalsOf, type RegionId } from '../../torneo/regions';
+  import board from '../../assets/pixel/scenery/wall/board-frame.png';
   import Portrait from '../atoms/Portrait.svelte';
   import Stars from '../atoms/Stars.svelte';
   import Shell from '../scene/Shell.svelte';
@@ -34,8 +35,6 @@
   // svelte-ignore state_referenced_locally
   let region = $state<RegionId>(last ? homeOf(last) : vuelta.current);
   const rivals = $derived(rivalsOf(region));
-  /** The Región is still being made: its Tabla is missing. */
-  const unfinished = $derived(!regionOf(region).play);
 
   const MAX_STARS = 5;
   const record = (id: RivalId) => app.history.rivals[id] ?? { w: 0, l: 0 };
@@ -80,48 +79,45 @@
     </div>
 
     <div class="rv__panel" id="{uid}-panel" role="tabpanel" aria-labelledby="{uid}-tab-{region}">
-      {#if rivals.length}
-        <ul class="rv__list">
-          {#each rivals as r, i (r.id)}
-            {@const rec = record(r.id)}
-            {@const open = vuelta.canChallenge(r.id)}
-            {@const champion = i === rivals.length - 1}
-            <li>
-              <button
-                type="button"
-                class="card"
-                class:card--shut={!open}
-                class:card--champion={champion}
-                aria-label={t.profileOf.seeWho(r.name)}
-                aria-describedby="{uid}-{r.id}"
-                onclick={() => {
-                  sfx('click');
-                  onsee(r);
-                }}
-              >
-                <span class="card__face"><Portrait recipe={r.avatar} /></span>
-                <span class="card__who" id="{uid}-{r.id}">
-                  <span class="card__name">{i18n.rival(r.id).short}</span>
-                  <span class="card__nick">“{r.nick}”</span>
-                  <span class="card__stars"><Stars value={r.stars} max={MAX_STARS} label="{copy.levelWord} {level(r.stars)}" /></span>
-                  {#if champion}<span class="card__title">{t.vuelta.champion}</span>{/if}
-                  <span class="card__record">
-                    {#if !open}
-                      <span>{t.vuelta.name}</span>
-                    {:else if rec.w + rec.l}
-                      <span class="sr-only">{copy.won(rec.w)}, {copy.lost(rec.l)}</span>
-                      <span aria-hidden="true">{t.record(rec.w, rec.l)}</span>
-                    {:else}
-                      <span>{copy.noMatches}</span>
-                    {/if}
-                  </span>
+      <ul class="rv__list" style:--board="url({board})">
+        {#each rivals as r, i (r.id)}
+          {@const rec = record(r.id)}
+          {@const open = vuelta.canChallenge(r.id)}
+          {@const champion = i === rivals.length - 1}
+          <li>
+            <button
+              type="button"
+              class="card"
+              class:card--shut={!open}
+              class:card--champion={champion}
+              aria-label={t.profileOf.seeWho(r.name)}
+              aria-describedby="{uid}-{r.id}"
+              onclick={() => {
+                sfx('click');
+                onsee(r);
+              }}
+            >
+              <span class="card__face"><Portrait recipe={r.avatar} /></span>
+              <span class="card__who" id="{uid}-{r.id}">
+                <span class="card__name">{i18n.rival(r.id).short}</span>
+                <span class="card__nick">“{r.nick}”</span>
+                <span class="card__stars"><Stars value={r.stars} max={MAX_STARS} label="{copy.levelWord} {level(r.stars)}" /></span>
+                {#if champion}<span class="card__title">{i18n.rival(r.id).champion ?? t.vuelta.champion}</span>{/if}
+                <span class="card__record">
+                  {#if !open}
+                    <span>{t.vuelta.name}</span>
+                  {:else if rec.w + rec.l}
+                    <span class="sr-only">{copy.won(rec.w)}, {copy.lost(rec.l)}</span>
+                    <span aria-hidden="true">{t.record(rec.w, rec.l)}</span>
+                  {:else}
+                    <span>{copy.noMatches}</span>
+                  {/if}
                 </span>
-              </button>
-            </li>
-          {/each}
-        </ul>
-      {/if}
-      {#if unfinished}<p class="rv__soon">{rivals.length ? copy.moreSoon : copy.noneYet}</p>{/if}
+              </span>
+            </button>
+          </li>
+        {/each}
+      </ul>
     </div>
   </div>
 </Shell>
@@ -184,34 +180,29 @@
     display: flex;
     min-width: 0;
   }
-  .rv__soon {
-    margin: auto;
-    text-align: center;
-    text-wrap: balance;
-  }
-
-  /* One Rival, one button: a flat darker patch of wall. */
+  /* One Rival, one button: a small chalkboard, the same one the menu of Home is written on. */
   .card {
     box-sizing: border-box;
     width: 100%;
     display: flex;
     align-items: center;
     gap: var(--s-12);
-    padding: var(--s-12);
+    padding: var(--s-4);
     text-align: start;
-    background-color: var(--wall-900);
+    border: 8px solid;
+    border-image: var(--board) 8 fill / 1 / 0 stretch;
+    image-rendering: pixelated;
+    filter: drop-shadow(2px 3px 0 var(--c-shadow));
     -webkit-tap-highlight-color: transparent;
-  }
-  .card--champion {
-    box-shadow: inset 0 0 0 2px var(--c-frame);
   }
   @media (hover: hover) {
     .card:hover {
-      background-color: var(--wall-700);
+      filter: drop-shadow(2px 3px 0 var(--c-shadow)) brightness(1.2);
     }
   }
   .card:active {
-    background-color: var(--wall-700);
+    filter: brightness(1.2);
+    translate: 0 2px;
   }
   .card__face {
     flex: none;
@@ -229,8 +220,12 @@
     min-width: 0;
   }
   .card__name {
-    font: 400 2rem / var(--lh-h1) var(--font-display);
-    color: var(--c-text-strong);
+    font: 400 1.75rem / var(--lh-h1) var(--font-display);
+    color: var(--chalk);
+    white-space: nowrap;
+  }
+  .card--champion .card__name {
+    color: var(--gold-500);
   }
   .card__nick,
   .card__title {
@@ -241,10 +236,6 @@
     font: 400 var(--fs-body) / var(--lh-h2) var(--font-display);
     color: var(--gold-500);
   }
-  .card--shut .card__name,
-  .card--shut .card__nick {
-    color: var(--c-text-muted);
-  }
   .card__stars :global(.rival__stars) {
     height: auto;
     margin: var(--s-2) 0;
@@ -252,6 +243,7 @@
   .card__record {
     font-size: var(--fs-small);
     line-height: var(--lh-h2);
+    color: var(--chalk);
   }
 
   /* A tall window: the portrait on top, twice as big, and the words under it. */
@@ -268,8 +260,17 @@
     .card__who {
       align-items: center;
     }
+    .card__name {
+      font-size: 2rem;
+    }
     .card__face :global(.avatar-frame) {
       --av: 128;
+    }
+  }
+  /* The shortest phones: a thinner frame, so the four lines of the Campeón fit. */
+  @media (max-height: 339px) {
+    .card {
+      border-width: 5px;
     }
   }
   /* A phone lying down: the two rows share the height there is; the nickname is in the profile. */
@@ -293,7 +294,7 @@
     }
     .card {
       gap: var(--s-8);
-      padding: var(--s-4) var(--s-8);
+      padding: 0;
     }
     .card__nick {
       display: none;
@@ -310,12 +311,18 @@
       line-height: 1.05;
     }
   }
-  @media (max-height: 560px) and (max-width: 831px) {
+  @media (max-height: 560px) and (max-width: 899px) {
     .card__name {
       font-size: var(--fs-h2);
     }
   }
-  @media (max-height: 560px) and (max-width: 767px) {
+  @media (max-height: 560px) and (max-width: 799px) {
+    .card__name {
+      font-size: 1.375rem;
+    }
+    .card {
+      gap: var(--s-4);
+    }
     .card__face :global(.avatar-frame) {
       --av: 32;
     }

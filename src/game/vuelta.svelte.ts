@@ -18,7 +18,7 @@ export const vuelta = new (class {
     saveVuelta($state.snapshot(this.#saved) as VueltaSave);
   }
 
-  play(region: RegionId): RegionPlay | undefined {
+  play(region: RegionId): RegionPlay {
     return regionOf(region).play;
   }
 
@@ -26,10 +26,10 @@ export const vuelta = new (class {
     return this.#saved.won.includes(region);
   }
 
-  /** The Región can be played: it is ready, and the one before it was won. */
+  /** The Región can be played: the one before it was won. */
   isOpen(region: RegionId): boolean {
     const at = REGIONS.findIndex((r) => r.id === region);
-    return !!REGIONS[at].play && (at === 0 || this.isWon(REGIONS[at - 1].id));
+    return at === 0 || this.isWon(REGIONS[at - 1].id);
   }
 
   /** The Región the person is at: the first one still to be won, or the last one that can be played. */
@@ -43,11 +43,11 @@ export const vuelta = new (class {
   }
 
   stage(region: RegionId): Stage {
-    return stage(this.torneo(region), this.play(region)!.table);
+    return stage(this.torneo(region), this.play(region).table);
   }
 
   table(region: RegionId) {
-    return standings(this.torneo(region), this.play(region)!.table);
+    return standings(this.torneo(region), this.play(region).table);
   }
 
   place(region: RegionId): number {
@@ -56,7 +56,7 @@ export const vuelta = new (class {
 
   next(region: RegionId): NextMatch | null {
     const play = this.play(region);
-    if (!play || !this.isOpen(region)) return null;
+    if (!this.isOpen(region)) return null;
     const at = this.stage(region);
     if (at === 'final') return { rival: play.champion, round: 0 };
     const round = this.torneo(region).played.length;
@@ -74,7 +74,7 @@ export const vuelta = new (class {
     const next = this.next(region);
     if (!next) return;
     if (!this.#saved.torneos[region]) this.start(region);
-    const t = record(this.torneo(region), this.play(region)!.table, outcome);
+    const t = record(this.torneo(region), this.play(region).table, outcome);
     this.#saved.torneos[region] = t;
     if (t.champion && !this.isWon(region)) this.#saved.won.push(region);
     if (outcome.won && !this.hasBeaten(next.rival.id)) this.#saved.beaten.push(next.rival.id);

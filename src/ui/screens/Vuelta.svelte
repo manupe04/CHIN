@@ -1,6 +1,6 @@
 <!--
   La Vuelta: choose the Región. The map hangs at one side and the six Regiones are written at the other, each with how
-  it is going; both open the same Tabla (Torneo.svelte). A Región that cannot be played yet says why and does nothing.
+  it is going; both open the same Tabla (Torneo.svelte). A closed Región says what opens it and does nothing.
 
   Props
     onpick    a Región that can be played was chosen.
@@ -22,7 +22,6 @@
   /** How the Región is going, or what it takes to open it. */
   function state(id: RegionId): string {
     const play = vuelta.play(id);
-    if (!play) return t.soon;
     if (!vuelta.isOpen(id)) return t.closedNote(t.regions[REGIONS[REGIONS.findIndex((r) => r.id === id) - 1].id]);
     const match = vuelta.next(id);
     if (match) return match.round ? t.round(match.round, play.table.length) : t.final;

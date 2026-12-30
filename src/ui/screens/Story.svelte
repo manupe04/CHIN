@@ -1,6 +1,6 @@
 <!--
-  Story: the Mozo tells something when a Región opens and when it is won, from behind his counter. When it is won
-  the prizes are listed under what he says. It is told once, and one button goes on.
+  Story: the Mozo tells something when a Región opens and when it is won, from behind his counter. When Buenos
+  Aires is won, its prizes are listed under what he says; the other Regiones have none yet. It is told once, and one button goes on.
 
   Props
     region   the Región.
@@ -18,7 +18,7 @@
   let { region, part, ondone }: { region: RegionId; part: 'open' | 'close'; ondone: () => void } = $props();
 
   const t = $derived(i18n.t.vuelta);
-  const lines = $derived(t.story[region]?.[part] ?? []);
+  const lines = $derived(t.story[region][part]);
   const heading = $derived(part === 'close' ? t.won : t.regions[region]);
   const PRIZES = ['hat', 'back', 'wall'] as const;
 </script>
@@ -28,7 +28,7 @@
     <h1 class="sign st__sign" class:sign--gold={part === 'close'}>{heading}</h1>
     <Say who={i18n.t.tutorialScreen.mozo} tail class="st__say st__say--{part}">
       {#each lines as line, i (i)}<p>{line}</p>{/each}
-      {#if part === 'close'}
+      {#if part === 'close' && region === 'buenos-aires'}
         <h2>{t.prizes}</h2>
         <ul>
           {#each PRIZES as p (p)}<li><strong>{t.prize[p]}</strong> <span>{t.prizeWhere[p]}</span></li>{/each}

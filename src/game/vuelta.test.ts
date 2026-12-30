@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BUENOS_AIRES, RIVALS } from '../bot/rivals';
+import { REGIONS } from '../torneo/regions';
 
 const KEY = 'chin-grand-hotel:vuelta';
 const WIN = { won: true, left: 0 };
@@ -37,6 +38,17 @@ describe('progress in La Vuelta', () => {
     expect(again.table('buenos-aires')).toEqual(v.table('buenos-aires'));
     expect(again.hasBeaten(BUENOS_AIRES.table[0].id)).toBe(true);
     expect(again.hasBeaten(BUENOS_AIRES.table[1].id)).toBe(false);
+  });
+
+  it('winning a Región opens the next one, all the way to Patagonia', async () => {
+    const v = await open(new Map());
+    for (const { id, play } of REGIONS) {
+      expect(v.current).toBe(id);
+      expect(v.next(id)).toEqual({ rival: play.table[0], round: 1 });
+      for (let i = 0; i < 8; i++) v.record(id, WIN);
+      expect(v.isWon(id)).toBe(true);
+      expect(v.canChallenge(play.champion.id)).toBe(true);
+    }
   });
 
   it('lets the five of the Partida suelta be challenged from the start, and the others once beaten', async () => {

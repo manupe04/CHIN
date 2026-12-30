@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BUENOS_AIRES } from '../bot/rivals';
+import { REGIONS } from './regions';
 import { cleanTorneo, newTorneo, pairs, placeOf, pointsFor, record, stage, standings, type Outcome, type Torneo } from './torneo';
 
 const cast = BUENOS_AIRES.table;
@@ -86,8 +87,9 @@ describe('torneo', () => {
     expect(record(t, cast, WIN)).toBe(t);
   });
 
-  it('one loss nearly always still reaches the Final, two often do, four hardly ever', () => {
-    const share = (...o: Outcome[]) => seeds.filter((s) => placeOf(standings(run(seven(...o), s), cast)) === 1).length / seeds.length;
+  it.each(REGIONS.map((r) => [r.id, r.play.table] as const))('%s: one loss nearly always still reaches the Final, two often do, four hardly ever', (_id, cast) => {
+    const share = (...o: Outcome[]) =>
+      seeds.filter((seed) => placeOf(standings({ seed, played: seven(...o), champion: false }, cast)) === 1).length / seeds.length;
     expect(share(LOSS)).toBeGreaterThan(0.85);
     expect(share(LOSS, LOSS)).toBeGreaterThan(0.5);
     expect(share(LOSS, LOSS, LOSS, LOSS)).toBeLessThan(0.1);

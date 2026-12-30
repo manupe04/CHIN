@@ -1,8 +1,8 @@
 # CHIN CHIN
 
 Juego de cartas de velocidad, uno contra uno y sin turnos, con baraja española. Se
-juega contra rivales controlados por la máquina, en partidas sueltas o en La Vuelta, un torneo por
-región de Argentina (por ahora, Buenos Aires). Corre entera en el navegador, sin servidor, y el
+juega contra rivales controlados por la máquina, en partidas sueltas o en La Vuelta, un torneo en
+cada una de las seis regiones de Argentina. Corre entera en el navegador, sin servidor, y el
 progreso se guarda en el dispositivo.
 
 ## Cómo correrlo

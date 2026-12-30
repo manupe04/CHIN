@@ -38,7 +38,7 @@
   const t = $derived(i18n.t.vuelta);
   const copy = $derived(i18n.t.match);
 
-  const play = $derived(vuelta.play(region)!);
+  const play = $derived(vuelta.play(region));
   const stage = $derived(vuelta.stage(region));
   const next = $derived(vuelta.next(region));
   const rows = $derived(vuelta.table(region));
@@ -107,7 +107,7 @@
       {#if stage !== 'final'}
         <button type="button" class="to__champion" aria-label={i18n.t.profileOf.seeWho(play.champion.name)} onclick={() => see(play.champion)}>
           <Portrait recipe={play.champion.avatar} size="sm" />
-          <span>{t.champion}: {play.champion.name}</span>
+          <span>{i18n.rival(play.champion.id).champion ?? t.champion}: {play.champion.name}</span>
           <Icon name="i-chevron" />
         </button>
       {/if}

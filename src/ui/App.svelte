@@ -88,7 +88,7 @@
     rival = next.rival;
     round = next.round;
     touring = true;
-    session.prepare(next.rival, vuelta.play(region)!.options, region);
+    session.prepare(next.rival, vuelta.play(region).options, region);
     go('duel');
   }
 

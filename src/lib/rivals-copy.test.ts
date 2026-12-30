@@ -42,6 +42,11 @@ describe('the profile of the Rivales', () => {
   });
 
   it('writes every nickname with a capital letter', () => {
-    for (const r of ALL_RIVALS) expect(r.nick).toMatch(/^(El|La) [A-ZÁÉÍÓÚÑ]/);
+    for (const r of ALL_RIVALS) expect(r.nick).toMatch(/^((El|La) )?[A-ZÁÉÍÓÚÑ]/);
+    expect(new Set(ALL_RIVALS.map((r) => r.nick)).size).toBe(ALL_RIVALS.length);
+  });
+
+  it('does not call everybody "El" or "La" something', () => {
+    expect(ALL_RIVALS.filter((r) => /^(El|La) /.test(r.nick)).length).toBeLessThan(ALL_RIVALS.length / 3);
   });
 });
