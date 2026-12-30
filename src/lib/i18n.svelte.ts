@@ -345,6 +345,16 @@ const es = {
     plusLoss: '+1 derrota',
     changeRival: 'Cambiar de Rival',
   },
+  /** The profile of a Rival (ui/screens/Profile). */
+  profileOf: {
+    see: 'Ver perfil',
+    seeWho: (name: string) => `Ver el perfil de ${name}`,
+    story: 'Su historia:',
+    plays: 'Cómo juega:',
+    weak: 'Punto débil:',
+    versus: 'Contra vos:',
+    record: (won: number, lost: number) => `${won} ${won === 1 ? 'ganada' : 'ganadas'}, ${lost} ${lost === 1 ? 'perdida' : 'perdidas'}`,
+  },
   /** La Vuelta: the tour of the Regiones (ui/screens/Vuelta, Duel, Story, and the result of a Torneo). */
   vuelta: {
     name: 'La Vuelta',
@@ -768,6 +778,15 @@ const en: Dict = {
     plusWin: '+1 win',
     plusLoss: '+1 loss',
     changeRival: 'Change Rival',
+  },
+  profileOf: {
+    see: 'See profile',
+    seeWho: (name) => `See the profile of ${name}`,
+    story: 'Story:',
+    plays: 'How they play:',
+    weak: 'Weak point:',
+    versus: 'Against you:',
+    record: (won, lost) => `${won} won, ${lost} lost`,
   },
   vuelta: {
     name: 'La Vuelta',

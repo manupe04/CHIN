@@ -1,14 +1,15 @@
 <!--
   Rivals: pick who to play against. The Rivals stand side by side, one for each level and those beaten in La Vuelta, and go on to the side when they do not fit; each one is a single button
-  (portrait, name, level and your record against them), so choosing is one tap. A phone lying down leaves out the
+  (portrait, name, level and your record against them) that opens their profile, where they are challenged. A phone lying down leaves out the
   line about the order and the one about how each one plays (screen readers still get the latter).
 
   Props
-    onchallenge   called with the Rival that was chosen.
-    onback        back to Home.
+    onsee    open the profile of a Rival.
+    last     the Rival whose profile was open, brought into view on coming back.
+    onback   back to Home.
 -->
 <script lang="ts">
-  import { ALL_RIVALS, RIVALS, type RivalProfile } from '../../bot/rivals';
+  import { ALL_RIVALS, RIVALS, type RivalId, type RivalProfile } from '../../bot/rivals';
   import { app } from '../../game/session.svelte';
   import { vuelta } from '../../game/vuelta.svelte';
   import { i18n } from '../../lib/i18n.svelte';
@@ -17,7 +18,15 @@
   import { sfx } from '../../lib/sound';
   import Shell from '../scene/Shell.svelte';
 
-  let { onchallenge, onback }: { onchallenge: (rival: RivalProfile) => void; onback: () => void } = $props();
+  let {
+    onsee,
+    last = undefined,
+    onback,
+  }: { onsee: (rival: RivalProfile) => void; last?: RivalId; onback: () => void } = $props();
+
+  const show = (li: HTMLElement, id: RivalId) => {
+    if (id === last) li.scrollIntoView({ inline: 'center', block: 'nearest' });
+  };
 
   const t = $derived(i18n.t);
   const copy = $derived(i18n.t.match);
@@ -41,15 +50,15 @@
     <ul class="rv__list" aria-label={copy.rivalsTitle}>
       {#each rivals as r (r.id)}
         {@const rec = record(r.id)}
-        <li>
+        <li use:show={r.id}>
           <button
             type="button"
             class="card"
-            aria-label={copy.challengeWho(r.name)}
+            aria-label={t.profileOf.seeWho(r.name)}
             aria-describedby="{uid}-{r.id}-level {uid}-{r.id}-record {uid}-{r.id}-blurb"
             onclick={() => {
               sfx('click');
-              onchallenge(r);
+              onsee(r);
             }}
           >
             <span class="card__face"><Portrait recipe={r.avatar} size="lg" /></span>
@@ -72,7 +81,7 @@
               </span>
             </span>
             <span class="card__blurb" id="{uid}-{r.id}-blurb">{i18n.rival(r.id).blurb}</span>
-            <span class="card__cta" aria-hidden="true">{t.challenge}</span>
+            <span class="card__cta" aria-hidden="true">{t.profileOf.see}</span>
           </button>
         </li>
       {/each}
@@ -130,7 +139,7 @@
       background-color: var(--wall-700);
     }
     .card:hover .card__cta {
-      background-color: var(--red-600);
+      background-color: var(--teal-600);
     }
   }
   .card:active {
@@ -192,10 +201,16 @@
     justify-self: stretch;
     min-height: var(--h-ctl);
     font: 400 var(--fs-h2) / var(--lh-h2) var(--font-display);
-    background-color: var(--red-700);
+    background-color: var(--teal-700);
     box-shadow: var(--pix-outline);
   }
 
+  /* A low window: how each one plays is in the profile. */
+  @media (max-height: 719px) {
+    .card__blurb {
+      display: none;
+    }
+  }
   /* A phone lying down: the order and the blurbs give up their place, and the card tightens. */
   @media (max-height: 560px) {
     .rv__list {

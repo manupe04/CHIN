@@ -1,25 +1,39 @@
 <!--
   Torneo: the Tabla of a Región at one side and what comes next at the other: the next Partida, the Final, or the
   Torneo again. The eight Jugadores fit without scrolling from 360 px of height up; under that the Tabla scrolls,
-  starting at the person's row.
+  starting at the person's row. Tapping a Rival, anywhere on the screen, opens their profile.
 
   Props
     region    the Región.
     onplay    play the next Partida.
+    onsee     open the profile of a Rival.
     onback    back to the Regiones.
 -->
 <script lang="ts">
   import { app } from '../../game/session.svelte';
   import { vuelta } from '../../game/vuelta.svelte';
   import { i18n } from '../../lib/i18n.svelte';
+  import type { RivalProfile } from '../../bot/rivals';
+  import { sfx } from '../../lib/sound';
   import type { RegionId } from '../../torneo/regions';
   import Avatar from '../Avatar.svelte';
   import Btn from '../Btn.svelte';
+  import Icon from '../atoms/Icon.svelte';
   import Portrait from '../atoms/Portrait.svelte';
   import Stars from '../atoms/Stars.svelte';
   import Shell from '../scene/Shell.svelte';
 
-  let { region, onplay, onback }: { region: RegionId; onplay: () => void; onback: () => void } = $props();
+  let {
+    region,
+    onplay,
+    onsee,
+    onback,
+  }: { region: RegionId; onplay: () => void; onsee: (rival: RivalProfile) => void; onback: () => void } = $props();
+
+  const see = (rival: RivalProfile) => {
+    sfx('click');
+    onsee(rival);
+  };
 
   const t = $derived(i18n.t.vuelta);
   const copy = $derived(i18n.t.match);
@@ -45,7 +59,7 @@
     <div class="to__table" bind:this={list} tabindex="0" role="region" aria-label={t.table}>
       <table>
         <thead class="sr-only">
-          <tr><th scope="col">{t.place}</th><th scope="col">{t.player}</th><th scope="col">{t.points}</th></tr>
+          <tr><th scope="col">{t.place}</th><th scope="col">{t.player}</th><th scope="col">{t.points}</th><td></td></tr>
         </thead>
         <tbody>
           {#each rows as row, i (row.rival)}
@@ -55,10 +69,15 @@
               <th scope="row">
                 <span class="to__who">
                   <Avatar recipe={rival?.avatar ?? app.settings.avatar} photo={rival ? null : app.photo} scale={1} />
-                  <span>{rival?.name ?? app.name}</span>
+                  {#if rival}
+                    <button type="button" aria-label={i18n.t.profileOf.seeWho(rival.name)} onclick={() => see(rival)}>{rival.name}</button>
+                  {:else}
+                    <span>{app.name}</span>
+                  {/if}
                 </span>
               </th>
               <td class="to__points">{t.pts(row.points)}</td>
+              <td class="to__more" aria-hidden="true">{#if rival}<Icon name="i-chevron" />{/if}</td>
             </tr>
           {/each}
         </tbody>
@@ -68,14 +87,16 @@
     <section class="to__next" aria-labelledby="to-next">
       <h2 id="to-next" class:to__won={stage === 'won'}>{heading}</h2>
       {#if next}
-        <div class="to__rival">
-          <Portrait recipe={next.rival.avatar} size="hero" class="to__face" />
-          <div>
-            <p class="to__name">{next.rival.name}</p>
-            <p class="to__nick">“{next.rival.nick}”</p>
-            <Stars value={next.rival.stars} label="{copy.levelWord} {copy.outOf(next.rival.stars.toLocaleString(i18n.lang), 5)}" />
-          </div>
-        </div>
+        {@const rival = next.rival}
+        <button type="button" class="to__rival" aria-label={i18n.t.profileOf.seeWho(rival.name)} onclick={() => see(rival)}>
+          <Portrait recipe={rival.avatar} size="hero" class="to__face" />
+          <span class="to__card">
+            <span class="to__name">{rival.name}</span>
+            <span class="to__nick">“{rival.nick}”</span>
+            <Stars value={rival.stars} label="{copy.levelWord} {copy.outOf(rival.stars.toLocaleString(i18n.lang), 5)}" />
+          </span>
+          <Icon name="i-chevron" />
+        </button>
         <Btn variant="primary" size="lg" block onclick={onplay}>
           {next.round ? t.playVs(i18n.rival(next.rival.id).short) : t.playFinal}
         </Btn>
@@ -84,10 +105,11 @@
         <Btn variant={stage === 'won' ? 'secondary' : 'primary'} size="lg" block onclick={() => vuelta.start(region)}>{t.again}</Btn>
       {/if}
       {#if stage !== 'final'}
-        <p class="to__champion">
+        <button type="button" class="to__champion" aria-label={i18n.t.profileOf.seeWho(play.champion.name)} onclick={() => see(play.champion)}>
           <Portrait recipe={play.champion.avatar} size="sm" />
           <span>{t.champion}: {play.champion.name}</span>
-        </p>
+          <Icon name="i-chevron" />
+        </button>
       {/if}
     </section>
   </div>
@@ -148,6 +170,34 @@
     align-items: center;
     gap: var(--s-12);
   }
+  /* the whole row opens the profile */
+  tbody tr {
+    position: relative;
+  }
+  .to__who button {
+    text-align: start;
+  }
+  .to__who button::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .to__who button:focus-visible {
+    outline: none;
+  }
+  .to__who button:focus-visible::after {
+    outline: 2px solid var(--c-focus);
+    outline-offset: -2px;
+  }
+  @media (hover: hover) {
+    tbody tr:has(button):hover {
+      background-color: var(--slate-700);
+    }
+  }
+  .to__more {
+    width: 6px;
+    padding-inline-start: 0;
+  }
   .to__me {
     background-color: var(--gold-500);
     color: var(--ink-0);
@@ -177,11 +227,13 @@
     display: flex;
     align-items: center;
     gap: var(--s-16);
+    text-align: start;
   }
-  .to__rival > div {
+  .to__card {
+    display: grid;
     min-width: 0;
   }
-  .to__rival > div > :global(.rival__stars) {
+  .to__card > :global(.rival__stars) {
     height: auto;
     margin: var(--s-8) 0 0;
   }
@@ -197,6 +249,7 @@
   }
   .to__champion {
     display: flex;
+    min-height: 44px;
     align-items: center;
     gap: var(--s-12);
   }
@@ -214,7 +267,7 @@
       --px: 2px;
     }
     .to__next :global(.to__face) {
-      --av: 192;
+      --av: 160;
     }
   }
   /* A phone lying down: the eight rows share the height there is under the title. */

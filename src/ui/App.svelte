@@ -19,6 +19,7 @@
   import Options from './screens/Options.svelte';
   import Play from './screens/Play.svelte';
   import Powers from './screens/Powers.svelte';
+  import Profile from './screens/Profile.svelte';
   import Prep from './screens/Prep.svelte';
   import Result from './screens/Result.svelte';
   import Rivals from './screens/Rivals.svelte';
@@ -44,6 +45,15 @@
     touring = false;
     session.prepare(r, $state.snapshot(app.settings.options));
     go('prep');
+  }
+
+  /** The Rival whose profile was opened, and from where. */
+  let viewed = $state.raw<RivalProfile>();
+  let viewedFrom = $state<'rivals' | 'torneo'>('rivals');
+  function see(r: RivalProfile, from: 'rivals' | 'torneo') {
+    viewed = r;
+    viewedFrom = from;
+    go('profile');
   }
 
   /** La Vuelta: the Región chosen, and whether the Partida in course is one of its Torneo. */
@@ -154,21 +164,34 @@
   {:else if screen === 'vuelta'}
     <Vuelta onpick={enter} onback={() => go('home')} />
   {:else if screen === 'torneo'}
-    <Torneo {region} onplay={duel} onback={() => go('vuelta')} />
+    <Torneo {region} onplay={duel} onsee={(r) => see(r, 'torneo')} onback={() => go('vuelta')} />
   {:else if screen === 'duel'}
     <Duel {rival} {region} {round} onstart={start} onback={() => go('torneo')} />
   {:else if screen === 'story'}
     <Story {region} part={telling} ondone={told} />
   {:else if screen === 'rivals'}
     <Rivals
-      onchallenge={(r) => {
-        first = false;
-        prepare(r);
+      last={viewed?.id}
+      onsee={(r) => see(r, 'rivals')}
+      onback={() => {
+        viewed = undefined;
+        go('home');
       }}
-      onback={() => go('home')}
+    />
+  {:else if screen === 'profile' && viewed}
+    {@const who = viewed}
+    <Profile
+      rival={who}
+      onchallenge={viewedFrom === 'rivals'
+        ? () => {
+            first = false;
+            prepare(who);
+          }
+        : undefined}
+      onback={() => go(viewedFrom)}
     />
   {:else if screen === 'prep'}
-    <Prep {rival} onback={() => go('rivals')} onstart={start} />
+    <Prep {rival} onback={() => go(viewed === rival && viewedFrom === 'rivals' ? 'profile' : 'rivals')} onstart={start} />
   {:else if screen === 'table'}
     <Play lesson={lessonAt} lessons={chapter.length} onnext={nextLesson} onquit={quit} />
   {:else if screen === 'tutorial'}

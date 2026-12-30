@@ -130,6 +130,10 @@ _Avoid_: Jefe, boss
 La manera de jugar que distingue a un **Rival** de otro de su mismo nivel, como cantar **Chin** apurado o guardar los **Power ups** para el final.
 _Avoid_: Personalidad, estrategia, dificultad
 
+**Perfil**:
+La presentación de un **Rival**: de dónde viene, su historia, cómo juega, su punto débil y el **Historial** de la persona contra él. Se abre tocando al **Rival**.
+_Avoid_: Ficha, biografía, tarjeta
+
 **Desafío del día**:
 Una **Partida** diaria con el mismo reparto para todas las personas, cuyo resultado se puede compartir; no pertenece a ningún **Torneo**.
 _Avoid_: Reto, misión diaria
