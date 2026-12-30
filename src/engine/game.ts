@@ -121,7 +121,8 @@ export function step(state: GameState, cmd: Command): GameEvent[] {
       const ok = isChin(state);
       const taker = ok ? other(cmd.p) : cmd.p;
       const shielded = ok && state.players[taker].shield;
-      if (shielded) state.players[taker].shield = false;
+      // Todo Chin termina la mano, y con ella los escudos: el que salvó a alguien y el que nadie llegó a usar.
+      state.players[0].shield = state.players[1].shield = false;
       state.phase = 'chin';
       state.phaseUntil = state.t + TIMING.chinPause;
       state.stallUntil = 0;

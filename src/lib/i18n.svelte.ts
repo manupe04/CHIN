@@ -59,8 +59,8 @@ const es = {
       escudo: {
         what: 'Anula el próximo Montón que te iba a llevar una Estocada o un Chin bien cantado por el Rival. No te cubre de tu propio Chin mal cantado.',
         when: 'Activalo antes de que el Rival ataque: queda esperando hasta que lo necesites.',
-        blocks: 'Nada lo desarma. Se gasta solo cuando anula un Montón.',
-        lasts: 'Sin reloj: dura hasta que anula un Montón. No se puede activar dos veces seguidas.',
+        blocks: 'El Rival no lo puede desarmar, pero cualquier Chin que no anule lo termina.',
+        lasts: 'Hasta que anula un Montón o hasta el próximo Chin, bien o mal cantado, de cualquiera de los dos. No se puede activar mientras ya hay uno.',
         notCovers: 'El Cerrojo, el Humo del Salón, el Espejismo ni Barajar.',
       },
       ojo: {
@@ -446,8 +446,8 @@ const en: Dict = {
       escudo: {
         what: 'Cancels the next pile that a Lunge or a correct Chin call by the rival would make you take. It does not cover your own wrong call.',
         when: 'Turn it on before the rival attacks: it waits until you need it.',
-        blocks: 'Nothing disarms it. It is spent only when it cancels a pile.',
-        lasts: 'No clock: it lasts until it cancels a pile. It cannot be turned on twice in a row.',
+        blocks: 'The rival cannot disarm it, but any Chin it does not cancel ends it.',
+        lasts: 'Until it cancels a pile or until the next Chin, right or wrong, by either player. It cannot be turned on while one is already up.',
         notCovers: 'The Deadbolt, the Dining Room Smoke, the Mirage or the Shuffle.',
       },
       ojo: {
@@ -779,8 +779,8 @@ const powersEs: Record<PowerId, PowerText> = {
   },
   escudo: {
     name: 'Escudo del Mozo',
-    short: 'Anula el próximo Montón que el Rival te hace llevar.',
-    long: 'El Mozo siempre cuida a sus parroquianos. Queda activo hasta que te toque recibir cartas por una Estocada o por un Chin que te ganaron, y las anula. No te cubre de tu propio Chin mal cantado.',
+    short: 'Anula el próximo Montón que el Rival te hace llevar. Dura hasta el próximo Chin.',
+    long: 'El Mozo siempre cuida a sus parroquianos. Si te toca recibir cartas por una Estocada o por un Chin que te ganaron, las anula. Se termina con el próximo Chin, lo cante quien lo cante, y no te cubre de tu propio Chin mal cantado.',
   },
   ojo: {
     name: 'Ojo del Timbero',
@@ -822,8 +822,8 @@ const powersEn: Record<PowerId, PowerText> = {
   },
   escudo: {
     name: "Waiter's Shield",
-    short: 'Cancels the next pile the rival would make you take.',
-    long: 'The Waiter always looks after the regulars. It stays active until you would receive cards from a Lunge or from a Chin you lost, and cancels them. It does not cover your own wrong call.',
+    short: 'Cancels the next pile the rival would make you take. Lasts until the next Chin.',
+    long: 'The Waiter always looks after the regulars. If you would receive cards from a Lunge or from a Chin you lost, it cancels them. It ends with the next Chin, whoever calls it, and it does not cover your own wrong call.',
   },
   ojo: {
     name: "Gambler's Eye",
