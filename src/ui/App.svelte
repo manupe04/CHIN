@@ -27,6 +27,7 @@
   import Tutorial from './screens/Tutorial.svelte';
   import Duel from './screens/Duel.svelte';
   import Story from './screens/Story.svelte';
+  import Torneo from './screens/Torneo.svelte';
   import Vuelta from './screens/Vuelta.svelte';
   import type { Screen } from './screens/screen';
 
@@ -45,7 +46,7 @@
     go('prep');
   }
 
-  /** La Vuelta: the Región in view, and whether the Partida in course is one of its Torneo. */
+  /** La Vuelta: the Región chosen, and whether the Partida in course is one of its Torneo. */
   let region = $state<RegionId>(vuelta.current);
   let touring = $state(false);
   /** The first Partida, right after the tutorial: its result leads to La Vuelta. */
@@ -53,8 +54,9 @@
   let round = $state(0);
   let telling = $state<'open' | 'close'>('open');
 
-  /** What the Mozo has to tell comes first, once; then the map. */
-  function tour() {
+  /** Into the chosen Región: what the Mozo has to tell comes first, once; then its Tabla. */
+  function enter(id: RegionId = region) {
+    region = id;
     for (const part of ['open', 'close'] as const) {
       const due = part === 'open' ? vuelta.isOpen(region) : vuelta.isWon(region);
       if (due && !vuelta.heard(region, part)) {
@@ -62,13 +64,13 @@
         return go('story');
       }
     }
-    go('vuelta');
+    go('torneo');
   }
   function told() {
     vuelta.hear(region, telling);
-    // A Región that was just won leaves the next one in view, if it can be played.
-    if (telling === 'close') region = vuelta.current;
-    tour();
+    // After winning a Región comes the map, where the next one opens.
+    if (telling === 'close') go('vuelta');
+    else enter();
   }
   function duel() {
     const next = vuelta.next(region);
@@ -86,7 +88,7 @@
   }
   function quit() {
     session.leaveTutorial();
-    go(touring ? 'vuelta' : 'home');
+    go(touring ? 'torneo' : 'home');
   }
 
   /** The tutorial: a run of lessons, one at a time on the table. */
@@ -148,17 +150,13 @@
 
 <div inert={upright.current}>
   {#if screen === 'home'}
-    <Home
-      {go}
-      ontour={() => {
-        region = vuelta.current;
-        tour();
-      }}
-    />
+    <Home {go} />
   {:else if screen === 'vuelta'}
-    <Vuelta bind:region onplay={duel} onback={() => go('home')} />
+    <Vuelta onpick={enter} onback={() => go('home')} />
+  {:else if screen === 'torneo'}
+    <Torneo {region} onplay={duel} onback={() => go('vuelta')} />
   {:else if screen === 'duel'}
-    <Duel {rival} {region} {round} onstart={start} onback={() => go('vuelta')} />
+    <Duel {rival} {region} {round} onstart={start} onback={() => go('torneo')} />
   {:else if screen === 'story'}
     <Story {region} part={telling} ondone={told} />
   {:else if screen === 'rivals'}
@@ -191,7 +189,7 @@
       onhome={() => go('home')}
       onrematch={() => (touring ? duel() : prepare())}
       onrivals={() => go('rivals')}
-      ontour={touring || first ? tour : undefined}
+      ontour={touring ? () => enter() : first ? () => go('vuelta') : undefined}
     />
   {:else if screen === 'powers'}
     <Powers onback={() => go('home')} />

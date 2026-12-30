@@ -1,14 +1,14 @@
 <!--
   Map: Argentina on a school wall sheet, the way into the Regiones of La Vuelta. A Región that can be played has its
-  colour and the others are in shadow; the chosen one has a gold outline. Tapping a Región chooses it. The keyboard
-  and screen readers use the arrows of the board (Vuelta.svelte), which reach the same Regiones.
+  colour and the others are in shadow; the chosen one has a gold outline. Tapping a Región that is open chooses it. The
+  keyboard and screen readers use the list beside it (Vuelta.svelte), which has the same Regiones.
 
-  The art is design/pixel/sources/map/la-vuelta-map.pxo; `npm run mapa` exports it. It grows by the whole factor
-  --map, which the parent sets.
+  The art is design/pixel/sources/map/la-vuelta-map.pxo, 240 px tall; `npm run mapa` exports it. The parent sets its
+  height with --map-h: a multiple of 240 where there is room, and what is left on a phone, where screens are dense.
 
   Props
-    chosen   the Región whose board is showing.
-    onpick   a Región was tapped.
+    chosen   the Región with the outline.
+    onpick   a Región that can be played was tapped.
 -->
 <script lang="ts">
   import art from '../../assets/pixel/map/regions.json';
@@ -29,8 +29,10 @@
   <img src={src(`${chosen}-chosen`)} alt="" />
   <svg viewBox="0 0 {art.w} {art.h}" aria-hidden="true">
     {#each REGIONS as { id } (id)}
-      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-      <path d={art.shapes[id]} onclick={() => onpick(id)} />
+      {#if vuelta.isOpen(id)}
+        <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+        <path d={art.shapes[id]} onclick={() => onpick(id)} />
+      {/if}
     {/each}
   </svg>
 </div>
@@ -39,8 +41,8 @@
   .map {
     position: relative;
     flex: none;
-    width: calc(var(--w) * var(--map, 1) * 1px);
-    height: calc(var(--h) * var(--map, 1) * 1px);
+    height: var(--map-h, 240px);
+    aspect-ratio: var(--w) / var(--h);
   }
   img,
   svg {

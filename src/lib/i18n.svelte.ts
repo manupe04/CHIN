@@ -260,8 +260,6 @@ const es = {
   // Welcome / end of the tutorial (S9) and Rules (S13).
   tutorialScreen: {
     mozo: 'El Mozo',
-    lessons: (total: number, basics: number, optional: number) =>
-      `${total} lecciones: ${basics} básicas y ${optional} de power ups, opcional. Salís cuando quieras.`,
     yours: 'La mesa es tuya',
     optional: 'opcional',
     repeat: 'Repetir el tutorial',
@@ -360,9 +358,7 @@ const es = {
       patagonia: 'Patagonia',
     } as Record<RegionId, string>,
     map: (name: string) => `Mapa de la Argentina. Región elegida: ${name}`,
-    pick: (name: string) => `Ver ${name}`,
-    prevRegion: 'Región anterior',
-    nextRegion: 'Región siguiente',
+    choose: 'Elegí la Región',
     table: 'Tabla',
     round: (n: number, of: number) => `Fecha ${n} de ${of}`,
     ended: 'Tabla final',
@@ -379,10 +375,8 @@ const es = {
     missed: (place: number) => `Terminaste en el puesto ${place}. A la Final llega solo el primero.`,
     won: '¡Región ganada!',
     wonNote: (name: string) => `Le ganaste la Final a ${name}.`,
-    closed: 'Región cerrada',
     closedNote: (name: string) => `Se abre cuando ganes ${name}.`,
     soon: 'Próximamente',
-    soonNote: 'Esta Región todavía se está preparando.',
     /** The main button of Home, second line. */
     nextIs: (round: number, name: string) => `Fecha ${round}: contra ${name}`,
     begin: 'Empezá por Buenos Aires',
@@ -693,8 +687,6 @@ const en: Dict = {
   // Welcome / end of the tutorial (S9) and Rules (S13).
   tutorialScreen: {
     mozo: 'The Mozo',
-    lessons: (total, basics, optional) =>
-      `${total} lessons: ${basics} basic ones and ${optional} optional on power ups. Leave whenever you like.`,
     yours: 'The table is yours',
     optional: 'optional',
     repeat: 'Repeat the tutorial',
@@ -789,9 +781,7 @@ const en: Dict = {
       patagonia: 'Patagonia',
     },
     map: (name) => `Map of Argentina. Chosen region: ${name}`,
-    pick: (name) => `See ${name}`,
-    prevRegion: 'Previous region',
-    nextRegion: 'Next region',
+    choose: 'Choose the region',
     table: 'Standings',
     round: (n, of) => `Round ${n} of ${of}`,
     ended: 'Final standings',
@@ -808,10 +798,8 @@ const en: Dict = {
     missed: (place) => `You finished in place ${place}. Only the first one reaches the Final.`,
     won: 'Region won!',
     wonNote: (name) => `You beat ${name} in the Final.`,
-    closed: 'Region closed',
     closedNote: (name) => `It opens when you win ${name}.`,
     soon: 'Coming soon',
-    soonNote: 'This region is still being prepared.',
     nextIs: (round, name) => `Round ${round}: ${name}`,
     begin: 'Start in Buenos Aires',
     rules: (decks, power, auto) =>

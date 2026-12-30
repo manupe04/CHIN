@@ -1,9 +1,8 @@
 <!--
-  Home: the chalkboard with the ways in, La Vuelta first with the Partida that comes next,, and the bar with the logo over the Mozo (BarScene).
+  Home: the chalkboard with the ways in, La Vuelta first with the Partida that comes next, and the bar with the logo over the Mozo (BarScene).
 
   Props
     go       navigate to another screen.
-    ontour   go on with La Vuelta.
 -->
 <script lang="ts">
   import { vuelta } from '../../game/vuelta.svelte';
@@ -15,7 +14,7 @@
   import Shell from '../scene/Shell.svelte';
   import type { Screen } from './screen';
 
-  let { go, ontour }: { go: (screen: Screen) => void; ontour: () => void } = $props();
+  let { go }: { go: (screen: Screen) => void } = $props();
 
   const t = $derived(i18n.t);
 
@@ -37,7 +36,7 @@
     {/snippet}
 
     <MenuBoard title={t.menu} label={t.mainMenu}>
-      <Btn variant="primary" onclick={ontour}>
+      <Btn variant="primary" onclick={() => go('vuelta')}>
         <span class="home__tour">{t.vuelta.name}<small>{next}</small></span>
       </Btn>
       <Btn onclick={() => go('rivals')}>{t.vuelta.single}</Btn>
