@@ -21,6 +21,8 @@
   const t = $derived(i18n.t.profileOf);
   const copy = $derived(i18n.t.match);
   const text = $derived(i18n.rival(rival.id));
+  /** What follows a label and its colon starts in lower case. */
+  const after = (line: string) => line.charAt(0).toLocaleLowerCase(i18n.lang) + line.slice(1);
   const record = $derived(app.history.rivals[rival.id] ?? { w: 0, l: 0 });
 </script>
 
@@ -37,10 +39,10 @@
 
     <div class="pf__board">
       <p class="pf__from">{text.from}</p>
-      <p><strong>{t.story}</strong> {text.story}</p>
-      <p><strong>{t.plays}</strong> {text.blurb}</p>
-      <p><strong>{t.weak}</strong> {text.weak}</p>
-      <p><strong>{t.versus}</strong> {record.w + record.l ? t.record(record.w, record.l) : copy.noMatches}</p>
+      <p><strong>{t.story}</strong> {after(text.story)}</p>
+      <p><strong>{t.plays}</strong> {after(text.blurb)}</p>
+      <p><strong>{t.weak}</strong> {after(text.weak)}</p>
+      <p><strong>{t.versus}</strong> {record.w + record.l ? t.record(record.w, record.l) : after(copy.noMatches)}</p>
     </div>
   </div>
 </Shell>

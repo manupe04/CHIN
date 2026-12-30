@@ -12,12 +12,14 @@ describe('the profile of the Rivales', () => {
   for (const lang of ['es', 'en'] as const) {
     it.each(ALL_RIVALS.map((r) => [r.name, r.id] as const))(`%s has a whole and short profile (${lang})`, (_name, id) => {
       i18n.lang = lang;
-      const { from, story, weak } = i18n.rival(id);
+      const { from, story, blurb, weak } = i18n.rival(id);
       // trade, age and place
       expect(from).toMatch(lang === 'es' ? /^[^,.]+, \d\d años, de [^,.]+$/ : /^[^,.]+, \d\d, from [^,.]+$/);
       expect(sentences(story)).toBeGreaterThan(0);
       expect(sentences(story)).toBeLessThanOrEqual(2);
       expect(sentences(weak)).toBe(1);
+      // Each one follows a label that ends in a colon, so it has none of its own.
+      for (const line of [story, blurb, weak]) expect(line).not.toContain(':');
       // It has to fit a phone lying down without scrolling.
       expect(story.length).toBeLessThanOrEqual(160);
       expect(weak.length).toBeLessThanOrEqual(120);
@@ -28,7 +30,7 @@ describe('the profile of the Rivales', () => {
     expect(i18n.rival('tito')).toMatchObject({
       from: 'Kiosquero, 58 años, de Villa Crespo',
       story: 'Atiende el mismo kiosco hace veinte años y todavía anota los fiados en un cuaderno. Viene al bodegón porque jugar no cuesta nada.',
-      weak: 'Sacale ventaja temprano: cuando va perdiendo se pone lento y se le escapan más Chines.',
+      weak: 'Sacale ventaja temprano; cuando va perdiendo se pone lento y se le escapan más Chines.',
     });
   });
 
