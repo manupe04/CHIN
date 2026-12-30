@@ -6,7 +6,11 @@ import { applyLook } from '../lib/look';
 import { loadHistory, loadPhoto, loadSettings, saveHistory, savePhoto, saveSettings, type History, type Settings } from '../lib/storage';
 import { i18n } from '../lib/i18n.svelte';
 import { chinSfx, powerSfx, setVolume, sfx } from '../lib/sound';
+import { cardCount } from '../engine/rules';
 import { tableFrom } from '../engine/setup';
+import type { RegionId } from '../torneo/regions';
+import { pointsFor } from '../torneo/torneo';
+import { vuelta } from './vuelta.svelte';
 import { allows, fulfils, lesson, type Lesson, type LessonId, type Order } from './tutorial';
 
 export interface MatchStats {
@@ -16,6 +20,8 @@ export interface MatchStats {
   chinOk: number;
   chinBad: number;
   powers: number;
+  /** In a Torneo: where it was played, the round (0 is the Final) and the points it gave. */
+  torneo?: { region: RegionId; round: number; points: number };
 }
 
 export interface Notice {
@@ -102,10 +108,13 @@ export const session = new (class {
   #count = 0;
   #stats = { cards: 0, chinOk: 0, chinBad: 0, powers: 0 };
   #lastSecond = -1;
+  /** The Región whose Torneo this Partida belongs to; none for a Partida suelta. */
+  #region: RegionId | null = null;
 
   /** Reparte una partida nueva y la deja lista, sin arrancar el reloj. */
-  prepare(rival: RivalProfile, options: Options) {
+  prepare(rival: RivalProfile, options: Options, region: RegionId | null = null) {
     this.stop();
+    this.#region = region;
     this.tutor = null;
     this.rival = rival;
     this.#state = createGame((Math.random() * 2 ** 31) | 0, options);
@@ -298,7 +307,14 @@ export const session = new (class {
     // El tutorial no es una partida: no deja resultado ni cuenta para el historial.
     if (this.tutor) return;
     const ms = Math.max(0, this.#clock - TIMING.countdown);
-    this.result = { won, ms, ...this.#stats };
+    const result: MatchStats = { won, ms, ...this.#stats };
+    if (this.#region) {
+      const outcome = { won, left: cardCount(this.#state!.players[0]) };
+      const round = vuelta.next(this.#region)?.round ?? 0;
+      result.torneo = { region: this.#region, round, points: round ? pointsFor(outcome) : 0 };
+      vuelta.record(this.#region, outcome);
+    }
+    this.result = result;
     sfx(won ? 'win' : 'lose');
     const h = app.history;
     const r = (h.rivals[this.rival.id] ??= { w: 0, l: 0 });

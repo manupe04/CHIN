@@ -198,7 +198,7 @@
     }
   }
   /* The bigger phones: taller rows and larger type. */
-  @media (min-width: 800px) and (min-height: 380px) and (max-height: 560px) {
+  @media (min-width: 740px) and (min-height: 350px) and (max-height: 560px) {
     .prefs {
       --h-ctl: 60px;
       --fs-h2: 1.75rem;

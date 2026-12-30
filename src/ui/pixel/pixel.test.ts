@@ -39,7 +39,7 @@ describe('sprites', () => {
 
   it('every face and back covers the whole card', () => {
     const bases = SPRITES.filter((s) => s.group === 'cara' || s.id.startsWith('px-back-'));
-    expect(bases).toHaveLength(8);
+    expect(bases).toHaveLength(PIP_SUITS.length + 1 + BACK_COLOURS.length);
     for (const s of bases) expect(`${s.grid[0].length}x${s.grid.length}`, s.id).toBe(`${CARD_W}x${CARD_H}`);
   });
 

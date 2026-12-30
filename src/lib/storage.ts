@@ -1,7 +1,14 @@
 import { deckCount } from '../engine/rules';
 import { PARROQUIANO, cleanAvatar, migrateAvatar, type Portrait } from '../avatar/avatar';
+import { ALL_RIVALS, type RivalId } from '../bot/rivals';
 import type { Options } from '../engine/types';
+import { REGIONS, type RegionId } from '../torneo/regions';
+import { cleanTorneo, type Torneo } from '../torneo/torneo';
 import { cleanLook, defaultLook, type Look } from './look';
+
+/** The Dorsos a person can play with. */
+export const GAME_BACKS = ['rojo', 'verde', 'mostaza', 'turquesa', 'violeta', 'terracota', 'azul'] as const;
+export type GameBack = (typeof GAME_BACKS)[number];
 
 export interface Settings {
   lang: 'es' | 'en';
@@ -13,6 +20,8 @@ export interface Settings {
   look: Look;
   /** El retrato armado del jugador. Se conserva aunque use una imagen propia. */
   avatar: Portrait;
+  /** The colour of the Dorso. All but red are won in La Vuelta. */
+  back: GameBack;
   /** Si ya se le ofreció el tutorial a esta persona. */
   tutorialSeen: boolean;
 }
@@ -65,12 +74,14 @@ export function loadSettings(): Settings {
     options: defaultOptions(),
     look: defaultLook(),
     avatar: { ...PARROQUIANO },
+    back: 'rojo',
     tutorialSeen: false,
   });
   // Lo guardado puede ser de una versión anterior: se completan las opciones que falten.
   s.options = { ...defaultOptions(), ...s.options };
   s.options.decks = deckCount(s.options.decks);
   s.look = cleanLook(s.look);
+  if (!GAME_BACKS.includes(s.back)) s.back = 'rojo';
   // A save from the art deco version names pieces that no longer exist: translate them by meaning first,
   // or cleaning would swap each one for a random piece.
   s.avatar = cleanAvatar(migrateAvatar(s.avatar), AVATAR_SEED);
@@ -82,6 +93,35 @@ export const saveSettings = (s: Settings) => save('settings', s);
 export const emptyHistory = (): History => ({ rivals: {}, chinOk: 0, chinBad: 0, powers: 0, playMs: 0 });
 export const loadHistory = () => load<History>('history', emptyHistory());
 export const saveHistory = (h: History) => save('history', h);
+
+/** The progress in La Vuelta. */
+export interface VueltaSave {
+  /** The Torneo being played, or the last one played, in each Región. */
+  torneos: Partial<Record<RegionId, Torneo>>;
+  won: RegionId[];
+  /** Rivales beaten in La Vuelta. */
+  beaten: RivalId[];
+  /** What the Mozo already told: `región:open` and `región:close`. */
+  heard: string[];
+}
+
+/** Loads the progress, checked: what does not make sense is dropped and the rest stays. */
+export function loadVuelta(): VueltaSave {
+  const raw = load<Partial<Record<keyof VueltaSave, unknown>>>('vuelta', {});
+  const list = (v: unknown): unknown[] => (Array.isArray(v) ? [...new Set(v)] : []);
+  const torneos: VueltaSave['torneos'] = {};
+  for (const { id, play } of REGIONS) {
+    const t = cleanTorneo((raw.torneos as Record<string, unknown> | undefined)?.[id], play.table);
+    if (t) torneos[id] = t;
+  }
+  return {
+    torneos,
+    won: REGIONS.map((r) => r.id).filter((id) => list(raw.won).includes(id)),
+    beaten: ALL_RIVALS.map((r) => r.id).filter((id) => list(raw.beaten).includes(id)),
+    heard: list(raw.heard).filter((h): h is string => typeof h === 'string'),
+  };
+}
+export const saveVuelta = (v: VueltaSave) => save('vuelta', v);
 
 /**
  * La imagen propia del jugador, ya recortada y achicada. Vive solo en este dispositivo (ADR 0003)

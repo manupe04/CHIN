@@ -1,5 +1,7 @@
-import type { RivalProfile } from '../bot/bot';
+import type { RivalId } from '../bot/rivals';
 import type { PowerId } from '../engine/types';
+import type { RegionId } from '../torneo/regions';
+import { rivalsEn, rivalsEs, type RivalText } from './rivals-copy';
 
 const es = {
   title: 'CHIN CHIN',
@@ -102,7 +104,7 @@ const es = {
   photoError: 'No se pudo usar esa imagen. Probá con otra.',
   avatarParts: { skin: 'Piel', hair: 'Peinado', hairColor: 'Tinte', hat: 'Sombrero', extra: 'Accesorio', bg: 'Fondo' },
   hairs: { calvo: 'Calvo', engominado: 'Engominado', bob: 'Carré', ondas: 'Ondas', rodete: 'Rodete', largo: 'Largo' },
-  hats: { ninguno: 'Ninguno', boina: 'Boina', gorra: 'Gorra', gorro: 'Gorro de lana', vincha: 'Vincha', paja: 'Sombrero de paja' },
+  hats: { ninguno: 'Ninguno', boina: 'Boina', gorra: 'Gorra', gorro: 'Gorro de lana', vincha: 'Vincha', paja: 'Sombrero de paja', funyi: 'Funyi', chambergo: 'Chambergo', comparsa: 'Tocado de comparsa', vendimia: 'Corona de la Vendimia', norteno: 'Gorro norteño', corderito: 'Gorro de corderito' },
   extras: {
     ninguno: 'Ninguno',
     anteojos: 'Anteojos',
@@ -113,6 +115,8 @@ const es = {
   },
   custom: {
     face: 'Rostro',
+    back: 'Dorso',
+    backs: { rojo: 'Rojo', verde: 'Verde', mostaza: 'Mostaza', turquesa: 'Turquesa', violeta: 'Violeta', terracota: 'Terracota', azul: 'Azul' },
     faces: { clasico: 'Clásico', femenino: 'Femenino' },
     preview: 'Vista previa',
     name: 'Nombre',
@@ -138,11 +142,6 @@ const es = {
   back: 'Volver',
   rivals: 'Rivales',
   challenge: 'Desafiar',
-  rivalBlurbs: {
-    valentin: 'Está aprendiendo: duda antes de tirar y casi nunca ve un Chin a tiempo.',
-    roxy: 'Habla sin parar y tira las cartas antes de que termines de mirar la mesa.',
-    alistair: 'Tiene la mesa del fondo desde que abrió el bodegón. Casi nunca se le escapa un Chin.',
-  },
   record: (w: number, l: number) => `${w} V / ${l} D`,
   prep: 'Preparación',
   vs: 'contra',
@@ -262,8 +261,6 @@ const es = {
   // Welcome / end of the tutorial (S9) and Rules (S13).
   tutorialScreen: {
     mozo: 'El Mozo',
-    lessons: (total: number, basics: number, optional: number) =>
-      `${total} lecciones: ${basics} básicas y ${optional} de power ups, opcional. Salís cuando quieras.`,
     yours: 'La mesa es tuya',
     optional: 'opcional',
     repeat: 'Repetir el tutorial',
@@ -324,13 +321,11 @@ const es = {
   /** The way into and out of a Partida: Rivals, Preparation and Result. */
   match: {
     rivalsTitle: '¿Contra quién jugás?',
-    rivalsOrder: 'De menos a más difícil.',
     levelWord: 'Nivel',
     outOf: (value: string, max: number) => `${value} de ${max}`,
     won: (n: number) => `Ganaste ${n}`,
     lost: (n: number) => `Perdiste ${n}`,
     noMatches: 'Sin partidas',
-    toughest: 'El más duro.',
     challengeWho: (name: string) => `Desafiar a ${name}`,
     settings: 'Ajustes de la Partida',
     withPowerUps: 'Con power ups',
@@ -348,15 +343,99 @@ const es = {
     plusWin: '+1 victoria',
     plusLoss: '+1 derrota',
     changeRival: 'Cambiar de Rival',
-    /** How each Rival is called in a short title ("Beba dice"). Names are not translated. */
-    short: { valentin: 'Cami', roxy: 'Beba', alistair: 'Don Rufino' } as Record<RivalProfile['id'], string>,
-    /** What a Rival says on the result screen (`you` is the person). A Rival without lines says nothing. */
-    lines: {
-      roxy: {
-        won: (you: string) => `¡Ay, qué manos tenés, ${you}! Dame la revancha, que así no me quedo.`,
-        lost: (you: string) => `Casi, ${you}, casi. Una más y se arma el empate.`,
+  },
+  /** The profile of a Rival (ui/screens/Profile). */
+  profileOf: {
+    seeWho: (name: string) => `Ver el perfil de ${name}`,
+    story: 'Su historia:',
+    plays: 'Cómo juega:',
+    weak: 'Punto débil:',
+    versus: 'Contra vos:',
+    locked: 'Primero hay que ganarle en La Vuelta.',
+    record: (won: number, lost: number) => `${won} ${won === 1 ? 'ganada' : 'ganadas'}, ${lost} ${lost === 1 ? 'perdida' : 'perdidas'}`,
+  },
+  /** La Vuelta: the tour of the Regiones (ui/screens/Vuelta, Duel, Story, and the result of a Torneo). */
+  vuelta: {
+    name: 'La Vuelta',
+    single: 'Partida suelta',
+    regions: {
+      'buenos-aires': 'Buenos Aires',
+      'pampa-centro': 'Pampa y Centro',
+      litoral: 'Litoral',
+      cuyo: 'Cuyo',
+      noroeste: 'Noroeste',
+      patagonia: 'Patagonia',
+    } as Record<RegionId, string>,
+    map: (name: string) => `Mapa de la Argentina. Región elegida: ${name}`,
+    choose: 'Elegí la Región',
+    table: 'Tabla',
+    round: (n: number, of: number) => `Fecha ${n} de ${of}`,
+    ended: 'Tabla final',
+    place: 'Puesto',
+    player: 'Jugador',
+    points: 'Puntos',
+    pts: (n: number) => (n === 1 ? '1 punto' : `${n} puntos`),
+    final: 'Final',
+    champion: 'Campeón',
+    playVs: (name: string) => `Jugar contra ${name}`,
+    playFinal: 'Jugar la Final',
+    finalVs: (name: string) => `Final contra ${name}`,
+    again: 'Jugar el Torneo de nuevo',
+    missed: (place: number) => `Terminaste en el puesto ${place}. A la Final llega solo el primero.`,
+    won: '¡Región ganada!',
+    wonNote: (name: string) => `Le ganaste la Final a ${name}.`,
+    closedNote: (name: string) => `Se abre cuando ganes ${name}.`,
+    /** The main button of Home, second line. */
+    nextIs: (round: number, name: string) => `Fecha ${round}: contra ${name}`,
+    begin: 'Empezá por Buenos Aires',
+    rules: (decks: number, power: boolean, auto: boolean) =>
+      `${decks === 1 ? '1 Baraja' : `${decks} Barajas`}, ${power ? 'con power ups' : 'sin power ups'}, reposición ${auto ? 'automática' : 'manual'}`,
+    earned: (n: number) => (n === 1 ? '+1 punto' : `+${n} puntos`),
+    closeLoss: 'Perdiste por poco: 1 punto.',
+    nowAt: (place: number) => `Vas en el puesto ${place}`,
+    toTable: 'Ver la Tabla',
+    retryFinal: 'Volver a jugar la Final',
+    story: {
+      'buenos-aires': {
+        open: [
+          'Acá se empieza, como todo. Son siete en la Tabla: jugás una vez contra cada uno.',
+          'Ganar da 3 puntos. Si perdés con 10 cartas o menos, 1. El que termina primero juega la Final con Don Rufino.',
+        ],
+        close: ['Treinta años hacía que nadie le ganaba esa mesa. Lo colgué en la pared para que se acuerde.', 'Llevate esto. Y andá preparando el bolso, que el país es largo.'],
       },
-    } as Partial<Record<RivalProfile['id'], { won: (you: string) => string; lost: (you: string) => string }>>,
+      'pampa-centro': {
+        open: ['Llegamos al centro. Acá hay sierras, vacas y un fernet que no te conviene aceptar.', 'La mesa grande es de Doña Irma. Para sentarte ahí, primero tenés que terminar arriba en la Tabla.'],
+        close: ['Doña Irma te prestó su silla. En treinta años no la prestó ni para barrer abajo.', 'Seguimos para el Litoral. Llevá algo para los mosquitos.'],
+      },
+      litoral: {
+        open: ['Bajá la voz, que acá después del mediodía duermen hasta las cartas.', 'Don Eusebio está sentado al fondo, bien quieto. Es el más difícil hasta ahora, así que llegá descansado.'],
+        close: ['Don Eusebio se movió. Lo vi yo, y también lo vieron los yacarés.', 'Ahora vamos a Cuyo. Comé liviano, que hay subida.'],
+      },
+      cuyo: {
+        open: ['Esa montaña que ves no se termina nunca. El vino, según con quién te sientes, tampoco.', 'Don Américo hizo cada tonel de este bodegón. Escuchá cómo golpea la mesa antes de tirar.'],
+        close: ['Don Américo te comparó con un tonel lleno. Lloró un poco, pero no se lo digas.', 'Preparate para el Noroeste. Vamos a subir despacio, por la altura.'],
+      },
+      noroeste: {
+        open: ['Respirá hondo y caminá tranquilo, que acá arriba el aire viene en porciones chicas.', 'Nélida ya hizo la cuenta de cuántos puntos necesitás para llegar a la Final. Está segura de que no te da.'],
+        close: ['Nélida revisó la cuenta tres veces. Te puso un diez, con lapicera roja.', 'Queda la última parada, y es la más fría. Buscá un abrigo.'],
+      },
+      patagonia: {
+        open: ['Hasta acá llega el país. Más allá hay viento, y después más viento.', 'Aurelio espera junto a la salamandra. No te va a decir nada, así que no lo tomes a mal.'],
+        close: ['Aurelio dijo «bien jugado». Son dos palabras más de las que le escuché en veinte años.', 'Diste la vuelta entera. Volvamos a casa, que tu mesa te está esperando.'],
+      },
+    } as Record<RegionId, { open: string[]; close: string[] }>,
+    letsGo: 'A jugar',
+    prizes: 'Te llevás',
+    prize: {
+      'buenos-aires': { hat: 'Sombrero: Funyi', back: 'Dorso: Verde', wall: 'Cuadro del Obelisco' },
+      'pampa-centro': { hat: 'Sombrero: Chambergo', back: 'Dorso: Mostaza', wall: 'Cuadro del molino' },
+      litoral: { hat: 'Tocado de comparsa', back: 'Dorso: Turquesa', wall: 'Cuadro de Cataratas' },
+      cuyo: { hat: 'Corona de la Vendimia', back: 'Dorso: Violeta', wall: 'Cuadro del Aconcagua' },
+      noroeste: { hat: 'Gorro norteño', back: 'Dorso: Terracota', wall: 'Cuadro del cerro' },
+      patagonia: { hat: 'Gorro de corderito', back: 'Dorso: Azul', wall: 'Cuadro del faro' },
+    } as Record<RegionId, { hat: string; back: string; wall: string }>,
+    prizeWhere: { hat: 'En tu Avatar', back: 'En Personalización', wall: 'En el Bodegón' },
+    thanks: 'Gracias, Mozo',
   },
   /** The table of the Partida. */
   table: {
@@ -491,7 +570,7 @@ const en: Dict = {
   photoError: 'That picture could not be used. Try another one.',
   avatarParts: { skin: 'Skin', hair: 'Hair', hairColor: 'Hair tint', hat: 'Hat', extra: 'Accessory', bg: 'Backdrop' },
   hairs: { calvo: 'Bald', engominado: 'Slicked back', bob: 'Bob', ondas: 'Waves', rodete: 'Bun', largo: 'Long' },
-  hats: { ninguno: 'None', boina: 'Beret', gorra: 'Cap', gorro: 'Wool hat', vincha: 'Headband', paja: 'Straw hat' },
+  hats: { ninguno: 'None', boina: 'Beret', gorra: 'Cap', gorro: 'Wool hat', vincha: 'Headband', paja: 'Straw hat', funyi: 'Funyi', chambergo: 'Gaucho hat', comparsa: 'Carnival headdress', vendimia: 'Harvest crown', norteno: 'Andean hat', corderito: 'Sheepskin hat' },
   extras: {
     ninguno: 'None',
     anteojos: 'Glasses',
@@ -502,6 +581,8 @@ const en: Dict = {
   },
   custom: {
     face: 'Face',
+    back: 'Card back',
+    backs: { rojo: 'Red', verde: 'Green', mostaza: 'Mustard', turquesa: 'Turquoise', violeta: 'Violet', terracota: 'Terracotta', azul: 'Blue' },
     faces: { clasico: 'Classic', femenino: 'Feminine' },
     preview: 'Preview',
     name: 'Name',
@@ -527,11 +608,6 @@ const en: Dict = {
   back: 'Back',
   rivals: 'Rivals',
   challenge: 'Challenge',
-  rivalBlurbs: {
-    valentin: 'Still learning: she hesitates before playing and almost never sees a Chin in time.',
-    roxy: 'She never stops talking and plays her cards before you have finished looking at the table.',
-    alistair: 'He has had the table at the back since the bodegón opened. A Chin almost never gets past him.',
-  },
   record: (w, l) => `${w} W / ${l} L`,
   prep: 'Get ready',
   vs: 'versus',
@@ -647,8 +723,6 @@ const en: Dict = {
   // Welcome / end of the tutorial (S9) and Rules (S13).
   tutorialScreen: {
     mozo: 'The Mozo',
-    lessons: (total, basics, optional) =>
-      `${total} lessons: ${basics} basic ones and ${optional} optional on power ups. Leave whenever you like.`,
     yours: 'The table is yours',
     optional: 'optional',
     repeat: 'Repeat the tutorial',
@@ -707,13 +781,11 @@ const en: Dict = {
   },
   match: {
     rivalsTitle: 'Who will you play?',
-    rivalsOrder: 'From easiest to hardest.',
     levelWord: 'Level',
     outOf: (value, max) => `${value} of ${max}`,
     won: (n) => `Won ${n}`,
     lost: (n) => `Lost ${n}`,
     noMatches: 'No matches yet',
-    toughest: 'The toughest.',
     challengeWho: (name) => `Challenge ${name}`,
     settings: 'Match settings',
     withPowerUps: 'With power ups',
@@ -730,13 +802,96 @@ const en: Dict = {
     plusWin: '+1 win',
     plusLoss: '+1 loss',
     changeRival: 'Change Rival',
-    short: { valentin: 'Cami', roxy: 'Beba', alistair: 'Don Rufino' },
-    lines: {
-      roxy: {
-        won: (you) => `Oh, what hands you have, ${you}! Give me a rematch, I am not leaving it like this.`,
-        lost: (you) => `Close, ${you}, close. One more and we are even.`,
+  },
+  profileOf: {
+    seeWho: (name) => `See the profile of ${name}`,
+    story: 'Story:',
+    plays: 'How they play:',
+    weak: 'Weak point:',
+    versus: 'Against you:',
+    locked: 'First you have to beat them in La Vuelta.',
+    record: (won, lost) => `${won} won, ${lost} lost`,
+  },
+  vuelta: {
+    name: 'La Vuelta',
+    single: 'Single match',
+    regions: {
+      'buenos-aires': 'Buenos Aires',
+      'pampa-centro': 'Pampas and Centre',
+      litoral: 'Litoral',
+      cuyo: 'Cuyo',
+      noroeste: 'Northwest',
+      patagonia: 'Patagonia',
+    },
+    map: (name) => `Map of Argentina. Chosen region: ${name}`,
+    choose: 'Choose the region',
+    table: 'Standings',
+    round: (n, of) => `Round ${n} of ${of}`,
+    ended: 'Final standings',
+    place: 'Place',
+    player: 'Player',
+    points: 'Points',
+    pts: (n) => (n === 1 ? '1 point' : `${n} points`),
+    final: 'Final',
+    champion: 'Champion',
+    playVs: (name) => `Play ${name}`,
+    playFinal: 'Play the Final',
+    finalVs: (name) => `Final against ${name}`,
+    again: 'Play the tournament again',
+    missed: (place) => `You finished in place ${place}. Only the first one reaches the Final.`,
+    won: 'Region won!',
+    wonNote: (name) => `You beat ${name} in the Final.`,
+    closedNote: (name) => `It opens when you win ${name}.`,
+    nextIs: (round, name) => `Round ${round}: ${name}`,
+    begin: 'Start in Buenos Aires',
+    rules: (decks, power, auto) =>
+      `${decks === 1 ? '1 deck' : `${decks} decks`}, ${power ? 'with power ups' : 'no power ups'}, ${auto ? 'automatic' : 'manual'} refill`,
+    earned: (n) => (n === 1 ? '+1 point' : `+${n} points`),
+    closeLoss: 'A close loss: 1 point.',
+    nowAt: (place) => `You are in place ${place}`,
+    toTable: 'See the standings',
+    retryFinal: 'Play the Final again',
+    story: {
+      'buenos-aires': {
+        open: [
+          'Everything starts here. There are seven in the standings: you play each of them once.',
+          'A win gives 3 points. Lose with 10 cards or fewer and you get 1. Whoever finishes first plays Don Rufino in the Final.',
+        ],
+        close: ['Nobody had won that table from him in thirty years. I hung this on the wall so he remembers.', 'Take these. And start packing, it is a long country.'],
+      },
+      'pampa-centro': {
+        open: ['Here we are in the middle of the country. There are hills, cows and a fernet you should not accept.', 'The big table belongs to Doña Irma. To sit there, you have to finish at the top of the standings first.'],
+        close: ['Doña Irma lent you her chair. In thirty years she has not lent it even to sweep under it.', 'Next is the Litoral. Bring something for the mosquitoes.'],
+      },
+      litoral: {
+        open: ['Keep your voice down. After noon even the cards take a siesta here.', 'Don Eusebio is sitting at the back, very still. He is the hardest one so far, so arrive well rested.'],
+        close: ['Don Eusebio moved. I saw it, and so did the caimans.', 'Now for Cuyo. Eat light, it is uphill.'],
+      },
+      cuyo: {
+        open: ['That mountain never ends. Neither does the wine, depending on who you sit with.', 'Don Américo made every barrel in this bodegón. Listen to how he knocks on the table before he plays.'],
+        close: ['Don Américo compared you to a full barrel. He cried a little, but do not mention it.', 'Get ready for the Northwest. We will climb slowly because of the altitude.'],
+      },
+      noroeste: {
+        open: ['Take a deep breath and walk slowly. Up here the air comes in small portions.', 'Nélida has already worked out how many points you need to reach the Final. She is sure you will not make it.'],
+        close: ['Nélida checked her sums three times. She gave you full marks, in red pen.', 'One stop left, and it is the coldest. Find a coat.'],
+      },
+      patagonia: {
+        open: ['The country ends here. Beyond it there is wind, and then more wind.', 'Aurelio is waiting by the stove. He will not say a word, so do not take it badly.'],
+        close: ['Aurelio said “well played”. That is two more words than I have heard from him in twenty years.', 'You have gone all the way round. Let us go home, your table is waiting.'],
       },
     },
+    letsGo: 'Let us play',
+    prizes: 'You take home',
+    prize: {
+      'buenos-aires': { hat: 'Hat: Funyi', back: 'Card back: Green', wall: 'Obelisk picture' },
+      'pampa-centro': { hat: 'Gaucho hat', back: 'Card back: Mustard', wall: 'Windmill picture' },
+      litoral: { hat: 'Carnival headdress', back: 'Card back: Turquoise', wall: 'Waterfall picture' },
+      cuyo: { hat: 'Harvest crown', back: 'Card back: Violet', wall: 'Aconcagua picture' },
+      noroeste: { hat: 'Andean hat', back: 'Card back: Terracotta', wall: 'Painted hill picture' },
+      patagonia: { hat: 'Sheepskin hat', back: 'Card back: Blue', wall: 'Lighthouse picture' },
+    },
+    prizeWhere: { hat: 'In your Avatar', back: 'In Personalize', wall: 'In the bodegón' },
+    thanks: 'Thanks, Mozo',
   },
   table: {
     matchVs: (n) => `Match against ${n}`,
@@ -864,6 +1019,9 @@ export const i18n = new (class {
   lang = $state<'es' | 'en'>('es');
   get t(): Dict {
     return this.lang === 'es' ? es : en;
+  }
+  rival(id: RivalId): RivalText {
+    return (this.lang === 'es' ? rivalsEs : rivalsEn)[id];
   }
   power(id: PowerId): PowerText {
     return (this.lang === 'es' ? powersEs : powersEn)[id];

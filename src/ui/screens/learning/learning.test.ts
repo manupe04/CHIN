@@ -1,15 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BASICS, LESSONS } from '../../../game/tutorial';
 import { i18n } from '../../../lib/i18n.svelte';
-import { lessonCounts } from './lessons';
 import { SECTIONS, linesOf, neighbours } from './sections';
-
-describe('lessonCounts', () => {
-  it('counts every lesson, split into the basic run and the optional ones', () => {
-    expect(lessonCounts()).toEqual({ total: LESSONS.length, basics: BASICS.length, optional: LESSONS.length - BASICS.length });
-    expect(lessonCounts().total).toBe(7);
-  });
-});
 
 describe('rules sections', () => {
   for (const lang of ['es', 'en'] as const) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RIVALS } from '../bot/bot';
+import { ALL_RIVALS as RIVALS, rivalOf } from '../bot/rivals';
 import mozoArt from '../assets/pixel/avatars/mozo.svg?raw';
 import parroquianoArt from '../assets/pixel/avatars/parroquiano.svg?raw';
 import bebaArt from '../assets/pixel/avatars/rival-beba.svg?raw';
@@ -14,6 +14,7 @@ import {
   HAIRS,
   HAIR_COLORS,
   HATS,
+  PRIZE_HATS,
   MOZO,
   PARROQUIANO,
   SKINS,
@@ -55,6 +56,11 @@ describe('avatars', () => {
     expect(seen.skin.size).toBe(SKINS.length);
     expect(seen.bg.size).toBe(BACKDROPS.length);
     expect(seen.hairColor.size).toBe(HAIR_COLORS.length);
+  });
+
+  it('a hat won in La Vuelta is never given at random, and stays when it was chosen', () => {
+    for (let seed = 0; seed < 500; seed++) expect(PRIZE_HATS).not.toContain(randomAvatar(`seed-${seed}`).hat);
+    for (const hat of PRIZE_HATS) expect(cleanAvatar({ ...randomAvatar('x'), hat }).hat).toBe(hat);
   });
 
   it('every builder category keeps six options', () => {
@@ -144,14 +150,15 @@ describe('avatars', () => {
 
   it('the Rivals, the Mozo and the Parroquiano are drawn exactly like the design portraits', () => {
     const art = { valentin: camiArt, roxy: bebaArt, alistair: rufinoArt };
-    for (const r of RIVALS) expect(pixels(avatarSvg(r.avatar)), r.name).toEqual(pixels(art[r.id]));
+    for (const id of ['valentin', 'roxy', 'alistair'] as const)
+      expect(pixels(avatarSvg(rivalOf(id).avatar)), id).toEqual(pixels(art[id]));
     expect(pixels(avatarSvg(MOZO))).toEqual(pixels(mozoArt));
     expect(pixels(avatarSvg(PARROQUIANO))).toEqual(pixels(parroquianoArt));
   });
 
   it('the portrait is a 32 x 32 pixel grid with no gradients, curves or leftover variables', () => {
     for (const hair of HAIRS)
-      for (const hat of HATS)
+      for (const hat of [...HATS, ...PRIZE_HATS])
         for (const extra of EXTRAS) {
           const svg = avatarSvg({ skin: 0, hair, hairColor: 0, hat, extra, bg: 0 });
           expect(svg).not.toMatch(/NaN|undefined|var\(|Gradient|<circle|<ellipse|[QCA]\d/);

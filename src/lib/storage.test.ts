@@ -197,3 +197,21 @@ describe('own picture', () => {
     expect(loadPhoto()).toBeNull();
   });
 });
+
+describe('the Dorso of the cards', () => {
+  it('is red until another one is chosen, also for saves from before there was a choice', () => {
+    store();
+    expect(loadSettings().back).toBe('rojo');
+    stored(OLD_SAVE);
+    expect(loadSettings().back).toBe('rojo');
+  });
+
+  it('keeps every colour of La Vuelta and drops one that does not exist', () => {
+    for (const back of ['verde', 'mostaza', 'turquesa', 'violeta', 'terracota', 'azul']) {
+      stored({ ...OLD_SAVE, back });
+      expect(loadSettings().back).toBe(back);
+    }
+    stored({ ...OLD_SAVE, back: 'dorado' });
+    expect(loadSettings().back).toBe('rojo');
+  });
+});
