@@ -595,7 +595,7 @@
     }
   }
   /* The bigger phones: wider columns, and the biggest portrait and options that fit the height. */
-  @media (min-width: 800px) and (min-height: 380px) and (max-height: 560px) {
+  @media (min-width: 740px) and (min-height: 350px) and (max-height: 560px) {
     .cz {
       grid-template-columns: minmax(0, 24rem) minmax(0, 30rem);
     }

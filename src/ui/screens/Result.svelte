@@ -374,7 +374,7 @@
     }
   }
   /* The shortest phones: the buttons go down to the small control height. */
-  @media (max-height: 360px) {
+  @media (max-height: 349px) {
     .rs {
       row-gap: var(--s-4);
     }
@@ -383,7 +383,7 @@
     }
   }
   /* The taller phones: a bigger portrait and more air between the rows. */
-  @media (min-height: 380px) and (max-height: 560px) {
+  @media (min-height: 350px) and (max-height: 560px) {
     .rs {
       --f: 5;
     }

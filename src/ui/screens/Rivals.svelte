@@ -222,7 +222,7 @@
     }
   }
   /* The shortest phones, so that a Rival with no record yet (two lines) still fits. */
-  @media (max-height: 360px) {
+  @media (max-height: 349px) {
     .card {
       row-gap: 0;
       padding-block: var(--s-4);
@@ -232,7 +232,7 @@
     }
   }
   /* The bigger phones: the cards reach the bottom, with a bigger portrait and the air shared out inside. */
-  @media (min-width: 800px) and (min-height: 380px) and (max-height: 560px) {
+  @media (min-height: 350px) and (max-height: 560px) {
     .rv,
     .rv__list {
       flex: 1;
@@ -254,7 +254,7 @@
     }
     .card__cta {
       align-self: stretch;
-      min-height: 56px;
+      min-height: clamp(44px, 14dvh, 56px);
     }
   }
   @media (min-width: 800px) and (min-height: 420px) and (max-height: 560px) {

@@ -370,6 +370,10 @@
     white-space: normal;
     text-wrap: balance;
   }
+  /* The name tag of a Say stands 14px over its board: this keeps it off the title. */
+  .bar__choices > :global(.sign + .say) {
+    margin-top: var(--s-16);
+  }
 
   @media (max-height: 379px) {
     .bar--split .bar__choices {

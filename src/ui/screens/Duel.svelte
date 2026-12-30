@@ -171,12 +171,12 @@
       clip: rect(0 0 0 0);
     }
   }
-  @media (max-height: 360px) {
+  @media (max-height: 339px) {
     .du__side {
       --h-ctl-lg: var(--h-ctl);
     }
   }
-  @media (min-height: 380px) and (max-height: 560px) {
+  @media (min-height: 340px) and (max-height: 560px) {
     .du__who :global(.du__face) {
       --av: 128;
     }
