@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { ALL_RIVALS } from '../bot/rivals';
+import { REGIONS, rivalsOf } from '../torneo/regions';
 import { i18n } from './i18n.svelte';
 
 const sentences = (s: string) => s.match(/[.!?…](?=\s|$)/g)?.length ?? 0;
@@ -46,7 +47,12 @@ describe('the profile of the Rivales', () => {
     expect(new Set(ALL_RIVALS.map((r) => r.nick)).size).toBe(ALL_RIVALS.length);
   });
 
-  it('does not call everybody "El" or "La" something', () => {
-    expect(ALL_RIVALS.filter((r) => /^(El|La) /.test(r.nick)).length).toBeLessThan(ALL_RIVALS.length / 3);
+  it('gives about half of the nicknames an "El" or "La", spread over every Región', () => {
+    const withArticle = (rivals: { nick: string }[]) => rivals.filter((r) => /^(El|La) /.test(r.nick)).length;
+    for (const { id } of REGIONS) {
+      expect(withArticle(rivalsOf(id)), id).toBeGreaterThanOrEqual(3);
+      expect(withArticle(rivalsOf(id)), id).toBeLessThanOrEqual(5);
+    }
+    expect(Math.abs(withArticle(ALL_RIVALS) - ALL_RIVALS.length / 2)).toBeLessThanOrEqual(4);
   });
 });

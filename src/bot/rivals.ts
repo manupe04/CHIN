@@ -100,13 +100,13 @@ const aurelio = rival('aurelio', 'Aurelio Paine', 'El Callado', 5, ['guardador']
 const pocho = rival('pocho', 'Pocho Lema', 'El Manirroto', 1.5, ['gastador'], {
   skin: 1, hair: 'bob', hairColor: 3, hat: 'paja', extra: 'panuelo', bg: 0, body: 'chaleco', cloth: 4,
 });
-const walter = rival('walter', 'Walter Gómez', 'El Acopio', 2, ['apilador'], {
+const walter = rival('walter', 'Walter Gómez', 'Acopio', 2, ['apilador'], {
   skin: 2, hair: 'engominado', hairColor: 0, hat: 'gorro', extra: 'escarbadientes', bg: 4, body: 'buzo', cloth: 2,
 });
-const chola = rival('chola', 'Chola Ibarra', 'La Lince', 2.5, ['cazador'], {
+const chola = rival('chola', 'Chola Ibarra', 'Lince', 2.5, ['cazador'], {
   skin: 4, hair: 'largo', hairColor: 0, hat: 'vincha', extra: 'aros', bg: 2, face: 'femenino', body: 'delantal', cloth: 3,
 });
-const tito = rival('tito', 'Tito Barreiro', 'El Amarrete', 2.5, ['guardador', 'nervioso'], {
+const tito = rival('tito', 'Tito Barreiro', 'Amarrete', 2.5, ['guardador', 'nervioso'], {
   skin: 1, hair: 'calvo', hairColor: 0, hat: 'ninguno', extra: 'bigote', bg: 3, body: 'camisa', cloth: 1,
 });
 const nelly = rival('nelly', 'Nelly Funes', 'La Relojera', 3, ['apilador', 'cazador'], {
@@ -123,16 +123,16 @@ const delia = rival('delia', 'Delia Roldán', 'Maicena', 2, ['apilador'], {
 const nahuel = rival('nahuel', 'Nahuel Cabral', 'Rayo', 2.5, ['apurado'], {
   skin: 2, hair: 'bob', hairColor: 0, hat: 'gorra', extra: 'ninguno', bg: 3, body: 'buzo', cloth: 2,
 });
-const mirta = rival('mirta', 'Mirta Fuhr', 'Tranquera', 2.5, ['guardador'], {
+const mirta = rival('mirta', 'Mirta Fuhr', 'La Madrugadora', 2.5, ['guardador'], {
   skin: 0, hair: 'bob', hairColor: 3, hat: 'boina', extra: 'ninguno', bg: 2, face: 'femenino', body: 'chaleco', cloth: 3,
 });
 const jorge = rival('jorge', 'Jorge Bustos', 'Tunga Tunga', 3, ['apurado', 'gastador'], {
   skin: 3, hair: 'ondas', hairColor: 0, hat: 'ninguno', extra: 'bigote', bg: 1, body: 'camisa', cloth: 3,
 });
-const elsa = rival('elsa', 'Elsa Kloster', 'Puntual', 3, ['cazador', 'guardador'], {
+const elsa = rival('elsa', 'Elsa Kloster', 'La Puntual', 3, ['cazador', 'guardador'], {
   skin: 1, hair: 'bob', hairColor: 4, hat: 'ninguno', extra: 'anteojos', bg: 5, face: 'femenino', body: 'chaleco', cloth: 0,
 });
-const ruben = rival('ruben', 'Rubén Ferreyra', 'Baqueano', 3.5, ['apilador', 'cazador'], {
+const ruben = rival('ruben', 'Rubén Ferreyra', 'El Baqueano', 3.5, ['apilador', 'cazador'], {
   skin: 3, hair: 'largo', hairColor: 1, hat: 'paja', extra: 'bigote', bg: 2, body: 'camisa', cloth: 4,
 });
 const irma = rival('irma', 'Doña Irma Pereyra', 'La Patrona', 4, ['cazador'], {
@@ -143,16 +143,16 @@ const irma = rival('irma', 'Doña Irma Pereyra', 'La Patrona', 4, ['cazador'], {
 const lucas = rival('lucas', 'Lucas Benítez', 'Tereré', 1.5, ['nervioso'], {
   skin: 2, hair: 'ondas', hairColor: 1, hat: 'ninguno', extra: 'ninguno', bg: 2, body: 'buzo', cloth: 4,
 });
-const teresa = rival('teresa', 'Teresa Acosta', 'Chipá', 2, ['gastador'], {
+const teresa = rival('teresa', 'Teresa Acosta', 'La Chipacera', 2, ['gastador'], {
   skin: 3, hair: 'rodete', hairColor: 0, hat: 'ninguno', extra: 'panuelo', bg: 4, face: 'femenino', body: 'delantal', cloth: 2,
 });
 const ramon = rival('ramon', 'Ramón Duarte', 'Surubí', 2.5, ['guardador'], {
   skin: 4, hair: 'calvo', hairColor: 0, hat: 'gorro', extra: 'bigote', bg: 3, body: 'buzo', cloth: 0,
 });
-const norma = rival('norma', 'Norma Godoy', 'Lentejuela', 3, ['apurado', 'gastador'], {
+const norma = rival('norma', 'Norma Godoy', 'La Lentejuela', 3, ['apurado', 'gastador'], {
   skin: 2, hair: 'ondas', hairColor: 5, hat: 'vincha', extra: 'aros', bg: 1, face: 'femenino', body: 'cardigan', cloth: 2,
 });
-const hugo = rival('hugo', 'Hugo Zárate', 'Fuelle', 3, ['apilador'], {
+const hugo = rival('hugo', 'Hugo Zárate', 'El Fuelle', 3, ['apilador'], {
   skin: 1, hair: 'engominado', hairColor: 4, hat: 'ninguno', extra: 'panuelo', bg: 0, body: 'chaleco', cloth: 5,
 });
 const graciela = rival('graciela', 'Graciela Vera', 'Doña Siesta', 3.5, ['cazador', 'guardador'], {
@@ -161,7 +161,7 @@ const graciela = rival('graciela', 'Graciela Vera', 'Doña Siesta', 3.5, ['cazad
 const oscar = rival('oscar', 'Oscar Krause', 'Yerba Mala', 4, ['apilador'], {
   skin: 0, hair: 'bob', hairColor: 3, hat: 'boina', extra: 'bigote', bg: 5, body: 'chaleco', cloth: 4,
 });
-const eusebio = rival('eusebio', 'Don Eusebio Romero', 'Yacaré', 5, ['cazador'], {
+const eusebio = rival('eusebio', 'Don Eusebio Romero', 'El Yacaré', 5, ['cazador'], {
   skin: 3, hair: 'calvo', hairColor: 0, hat: 'paja', extra: 'escarbadientes', bg: 2, body: 'camisa', cloth: 1,
 });
 
@@ -169,22 +169,22 @@ const eusebio = rival('eusebio', 'Don Eusebio Romero', 'Yacaré', 5, ['cazador']
 const sofia = rival('sofia', 'Sofía Molina', 'Corcho', 2, ['apurado'], {
   skin: 1, hair: 'largo', hairColor: 2, hat: 'ninguno', extra: 'aros', bg: 1, face: 'femenino', body: 'camisa', cloth: 1,
 });
-const raul = rival('raul', 'Raúl Videla', 'Zonda', 2.5, ['apurado', 'gastador'], {
+const raul = rival('raul', 'Raúl Videla', 'El Zonda', 2.5, ['apurado', 'gastador'], {
   skin: 2, hair: 'bob', hairColor: 1, hat: 'gorra', extra: 'bigote', bg: 4, body: 'chaleco', cloth: 0,
 });
 const carmen = rival('carmen', 'Carmen Ortiz', 'Miga', 3, ['apilador'], {
   skin: 2, hair: 'rodete', hairColor: 1, hat: 'ninguno', extra: 'ninguno', bg: 0, face: 'femenino', body: 'delantal', cloth: 0,
 });
-const gustavo = rival('gustavo', 'Gustavo Morales', 'Tonada', 3, ['nervioso'], {
+const gustavo = rival('gustavo', 'Gustavo Morales', 'El Afinado', 3, ['nervioso'], {
   skin: 1, hair: 'largo', hairColor: 0, hat: 'ninguno', extra: 'bigote', bg: 3, body: 'camisa', cloth: 2,
 });
-const ines = rival('ines', 'Inés Páez', 'Compuerta', 3, ['guardador'], {
+const ines = rival('ines', 'Inés Páez', 'La Compuerta', 3, ['guardador'], {
   skin: 3, hair: 'bob', hairColor: 0, hat: 'paja', extra: 'ninguno', bg: 3, face: 'femenino', body: 'camisa', cloth: 0,
 });
-const dario = rival('dario', 'Darío Quiroga', 'Pisada', 3.5, ['cazador'], {
+const dario = rival('dario', 'Darío Quiroga', 'Sigiloso', 3.5, ['cazador'], {
   skin: 2, hair: 'engominado', hairColor: 1, hat: 'boina', extra: 'ninguno', bg: 2, body: 'camisa', cloth: 3,
 });
-const elvira = rival('elvira', 'Elvira Guzmán', 'Jaque', 4, ['guardador'], {
+const elvira = rival('elvira', 'Elvira Guzmán', 'Jaque Mate', 4, ['guardador'], {
   skin: 0, hair: 'bob', hairColor: 4, hat: 'ninguno', extra: 'anteojos', bg: 5, face: 'femenino', body: 'camisa', cloth: 5,
 });
 const americo = rival('americo', 'Don Américo Luna', 'Roble', 5, ['apilador', 'cazador'], {
@@ -195,10 +195,10 @@ const americo = rival('americo', 'Don Américo Luna', 'Roble', 5, ['apilador', '
 const facundo = rival('facundo', 'Facundo Paz', 'Papel Picado', 2, ['gastador'], {
   skin: 3, hair: 'largo', hairColor: 0, hat: 'gorro', extra: 'ninguno', bg: 4, body: 'camisa', cloth: 2,
 });
-const rosa = rival('rosa', 'Rosa Mamani', 'Humita', 2.5, ['apilador'], {
+const rosa = rival('rosa', 'Rosa Mamani', 'La Humita', 2.5, ['apilador'], {
   skin: 3, hair: 'largo', hairColor: 0, hat: 'paja', extra: 'aros', bg: 3, face: 'femenino', body: 'cardigan', cloth: 5,
 });
-const julio = rival('julio', 'Julio Juárez', 'Bombo', 2.5, ['nervioso', 'apurado'], {
+const julio = rival('julio', 'Julio Juárez', 'El Bombo', 2.5, ['nervioso', 'apurado'], {
   skin: 4, hair: 'ondas', hairColor: 0, hat: 'ninguno', extra: 'panuelo', bg: 0, body: 'camisa', cloth: 1,
 });
 const amalia = rival('amalia', 'Amalia Ríos', 'Ovillo', 3, ['guardador'], {
@@ -207,7 +207,7 @@ const amalia = rival('amalia', 'Amalia Ríos', 'Ovillo', 3, ['guardador'], {
 const sergio = rival('sergio', 'Sergio Nieva', 'Carozo', 3, [], {
   skin: 2, hair: 'calvo', hairColor: 0, hat: 'ninguno', extra: 'escarbadientes', bg: 2, body: 'chaleco', cloth: 1,
 });
-const lidia = rival('lidia', 'Lidia Toledo', 'Limón', 3.5, ['cazador'], {
+const lidia = rival('lidia', 'Lidia Toledo', 'La Limonera', 3.5, ['cazador'], {
   skin: 4, hair: 'rodete', hairColor: 0, hat: 'vincha', extra: 'ninguno', bg: 2, face: 'femenino', body: 'buzo', cloth: 3,
 });
 const ernesto = rival('ernesto', 'Ernesto Cruz', 'Silbato', 3.5, ['apilador', 'guardador'], {
@@ -218,7 +218,7 @@ const ernesto = rival('ernesto', 'Ernesto Cruz', 'Silbato', 3.5, ['apilador', 'g
 const bruno = rival('bruno', 'Bruno Weber', 'Avalancha', 2, ['apurado'], {
   skin: 0, hair: 'ondas', hairColor: 3, hat: 'gorro', extra: 'anteojos', bg: 3, body: 'buzo', cloth: 2,
 });
-const olga = rival('olga', 'Olga Jones', 'Tetera', 2.5, ['guardador', 'nervioso'], {
+const olga = rival('olga', 'Olga Jones', 'La Tetera', 2.5, ['guardador', 'nervioso'], {
   skin: 0, hair: 'ondas', hairColor: 4, hat: 'ninguno', extra: 'aros', bg: 1, face: 'femenino', body: 'cardigan', cloth: 4,
 });
 const martin = rival('martin', 'Martín Soria', 'Periscopio', 3, ['cazador'], {
@@ -227,13 +227,13 @@ const martin = rival('martin', 'Martín Soria', 'Periscopio', 3, ['cazador'], {
 const susana = rival('susana', 'Susana Bravo', 'Frambuesa', 3, ['gastador'], {
   skin: 1, hair: 'largo', hairColor: 5, hat: 'paja', extra: 'ninguno', bg: 2, face: 'femenino', body: 'delantal', cloth: 2,
 });
-const hector = rival('hector', 'Héctor Miranda', 'Faro', 3.5, ['guardador'], {
+const hector = rival('hector', 'Héctor Miranda', 'El Desvelado', 3.5, ['guardador'], {
   skin: 0, hair: 'engominado', hairColor: 4, hat: 'gorra', extra: 'bigote', bg: 5, body: 'cardigan', cloth: 0,
 });
 const paula = rival('paula', 'Paula Ojeda', 'Centolla', 3.5, ['apilador'], {
   skin: 2, hair: 'bob', hairColor: 2, hat: 'gorro', extra: 'ninguno', bg: 4, face: 'femenino', body: 'buzo', cloth: 0,
 });
-const victor = rival('victor', 'Víctor Antonelli', 'Brújula', 4, ['cazador'], {
+const victor = rival('victor', 'Víctor Antonelli', 'El Cartero', 4, ['cazador'], {
   skin: 1, hair: 'engominado', hairColor: 1, hat: 'ninguno', extra: 'panuelo', bg: 0, body: 'chaleco', cloth: 1,
 });
 
