@@ -21,7 +21,6 @@
     HAIRS,
     HAIR_COLORS,
     HATS,
-    PRIZE_HATS,
     SKINS,
     avatarSvg,
     randomAvatar,
@@ -30,7 +29,7 @@
   } from '../avatar/avatar';
   import { app } from '../game/session.svelte';
   import { vuelta } from '../game/vuelta.svelte';
-  import { GAME_BACKS, type GameBack } from '../lib/storage';
+  import type { GameBack } from '../lib/storage';
   import { cardLayout, placementTransform } from './pixel/layout';
   import { i18n } from '../lib/i18n.svelte';
   import { fileToPhoto } from '../lib/photo';
@@ -63,9 +62,7 @@
   /** The pieces of the Avatar, and the Dorso of the cards once there is more than one to choose. */
   type Part = keyof AvatarRecipe | 'back';
   type Choice = string | number;
-  /** The prizes of Buenos Aires: a hat and a Dorso. */
-  const prizes = $derived(vuelta.isWon('buenos-aires'));
-  const PARTS = $derived<Part[]>(['face', 'skin', 'hair', 'hairColor', 'hat', 'extra', 'bg', ...(prizes ? (['back'] as const) : [])]);
+  const PARTS = $derived<Part[]>(['face', 'skin', 'hair', 'hairColor', 'hat', 'extra', 'bg', ...(vuelta.prizes.length ? (['back'] as const) : [])]);
   /**
    * What every option shows of the 32 x 32 portrait: a 28 x 30 window with room for the widest hat and the
    * neckerchief. One window for all the pieces, so the face stays where it is from one tab to the next.
@@ -87,9 +84,10 @@
       case 'hairColor':
         return [count(HAIR_COLORS), x.hairColors];
       case 'back':
-        return [GAME_BACKS, GAME_BACKS.map((b) => x.backs[b])];
+        const backs: GameBack[] = ['rojo', ...vuelta.prizes.map((p) => p.back)];
+        return [backs, backs.map((b) => x.backs[b])];
       case 'hat':
-        const hats = prizes ? [...HATS, ...PRIZE_HATS] : HATS;
+        const hats = [...HATS, ...vuelta.prizes.map((p) => p.hat)];
         return [hats, hats.map((h) => t.hats[h])];
       case 'extra':
         return [EXTRAS, EXTRAS.map((e) => t.extras[e])];
@@ -111,7 +109,7 @@
     const [values, names] = choices(part);
     if (part === 'back') {
       const tiles = values.map((value, i) => ({ value, name: names[i], art: backSvg(value as GameBack) }));
-      return { tiles, at: values.indexOf(app.settings.back) };
+      return { tiles, at: Math.max(0, values.indexOf(app.settings.back)) };
     }
     const tiles = values.map((value, i) => {
       const recipe = { ...avatar, [part]: value } as PortraitRecipe;
@@ -288,7 +286,7 @@
       <div class="panel options" id="{id}-panel" role="tabpanel" aria-labelledby="{id}-tab-{part}">
         <p class="options__name"><span>{partName(part)}:</span> <strong>{row.tiles[row.at].name}</strong></p>
         <!-- svelte-ignore a11y_interactive_supports_focus -->
-        <div class="tiles" class:tiles--two={row.tiles.length === 2} class:tiles--four={row.tiles.length > 6} role="radiogroup" aria-label={partName(part)} onkeydown={onTileKey}>
+        <div class="tiles" class:tiles--two={row.tiles.length === 2} class:tiles--four={row.tiles.length > 6} class:tiles--many={row.tiles.length > 8} role="radiogroup" aria-label={partName(part)} onkeydown={onTileKey}>
           {#each row.tiles as tile, i (tile.value)}
             <button
               type="button"
@@ -448,8 +446,9 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--s-12);
   }
-  /* More than six would need a third row. */
+  /* More than six would need a third row. Four in a row have room for art at three. */
   .tiles--four {
+    --k: 3;
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .tiles--two {
@@ -580,6 +579,16 @@
     .tiles {
       gap: var(--s-8);
     }
+    .tiles--four {
+      --k: inherit;
+    }
+    /* All the hats: two rows of six. */
+    .tiles--many {
+      --k: 2;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: var(--s-8) var(--s-2);
+      margin-inline: calc(var(--s-4) * -1);
+    }
     .cz :global(.cz__portrait) {
       --av: 96;
     }
@@ -617,6 +626,14 @@
     }
     .cz :global(.cz__portrait) {
       --av: 192;
+    }
+  }
+  @media (max-height: 315px) {
+    .cz .options {
+      padding-bottom: var(--s-4);
+    }
+    .cz .tiles {
+      row-gap: var(--s-2);
     }
   }
   /* The shortest phones: the portrait already shows the choice, so its name is only heard. */

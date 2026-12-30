@@ -1,6 +1,6 @@
 <!--
-  Story: the Mozo tells something when a Región opens and when it is won, from behind his counter. When Buenos
-  Aires is won, its prizes are listed under what he says; the other Regiones have none yet. It is told once, and one button goes on.
+  Story: the Mozo tells something when a Región opens and when it is won, from behind his counter. When it is
+  won, its prizes are listed under what he says. It is told once, and one button goes on.
 
   Props
     region   the Región.
@@ -20,7 +20,7 @@
   const t = $derived(i18n.t.vuelta);
   const lines = $derived(t.story[region][part]);
   const heading = $derived(part === 'close' ? t.won : t.regions[region]);
-  const PRIZES = ['hat', 'back', 'wall'] as const;
+  const KINDS = ['hat', 'back', 'wall'] as const;
 </script>
 
 <Shell label={heading} background="bar">
@@ -28,10 +28,10 @@
     <h1 class="sign st__sign" class:sign--gold={part === 'close'}>{heading}</h1>
     <Say who={i18n.t.tutorialScreen.mozo} tail class="st__say st__say--{part}">
       {#each lines as line, i (i)}<p>{line}</p>{/each}
-      {#if part === 'close' && region === 'buenos-aires'}
+      {#if part === 'close'}
         <h2>{t.prizes}</h2>
         <ul>
-          {#each PRIZES as p (p)}<li><strong>{t.prize[p]}</strong> <span>{t.prizeWhere[p]}</span></li>{/each}
+          {#each KINDS as p (p)}<li><strong>{t.prize[region][p]}</strong> <span>{t.prizeWhere[p]}</span></li>{/each}
         </ul>
       {/if}
     </Say>
@@ -108,6 +108,26 @@
     .st__go {
       --h-ctl-lg: var(--h-ctl);
       max-width: 30rem;
+    }
+  }
+  /* The shortest phones: the heading keeps its place over the prizes. */
+  @media (max-height: 340px) {
+    :global(.say.st__say--close) {
+      padding-block: var(--s-8) 0;
+    }
+    :global(.st__say--close) p {
+      line-height: 1.35;
+    }
+    :global(.st__say--close) h2 {
+      margin-block: 0;
+    }
+    :global(.st__say--close) ul {
+      line-height: 1.1;
+    }
+  }
+  @media (max-height: 315px) {
+    :global(.st__say--close) p {
+      line-height: 1.2;
     }
   }
 </style>

@@ -11,7 +11,7 @@ export type Palette = Record<string, string>;
 export const PIP_SUITS = ['oro', 'copa', 'espada', 'basto'] as const;
 export type PipSuit = (typeof PIP_SUITS)[number];
 
-export const BACK_COLOURS = ['rojo', 'verde', 'violeta'] as const;
+export const BACK_COLOURS = ['rojo', 'verde', 'violeta', 'mostaza', 'turquesa', 'terracota', 'azul'] as const;
 export type BackColour = (typeof BACK_COLOURS)[number];
 
 /** Colores fijos. Cada familia va del tono más claro al más oscuro. */
@@ -63,7 +63,7 @@ export const PALETTE: Palette = {
   u: '#45276e',
   // Sombra de contacto en el piso.
   z: '#b8a06f',
-  // Dorsos: brillo, base y sombra del rojo, del verde y del violeta.
+  // Dorsos: brillo, base y sombra del rojo, del verde, del violeta, del mostaza, del turquesa, del terracota y del azul.
   r: '#c2414c',
   R: '#8e2232',
   q: '#5c1220',
@@ -73,4 +73,16 @@ export const PALETTE: Palette = {
   p: '#8a5bc0',
   P: '#5c3590',
   x: '#391e5e',
+  1: '#d9a63e',
+  2: '#a06a14',
+  3: '#5e3a0a',
+  4: '#3fb0ac',
+  5: '#1a7476',
+  6: '#0c4148',
+  7: '#e08a52',
+  8: '#b0501f',
+  9: '#682a10',
+  H: '#5c9ad8',
+  J: '#2a5c9c',
+  Q: '#152f5c',
 };

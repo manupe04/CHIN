@@ -12,14 +12,15 @@ export const HAIRS = ['calvo', 'engominado', 'bob', 'ondas', 'rodete', 'largo'] 
 export const FACES = ['clasico', 'femenino'] as const;
 export const HATS = ['ninguno', 'boina', 'gorra', 'gorro', 'vincha', 'paja'] as const;
 /** Hats won in La Vuelta. They are never given at random; the builder offers them once they are won. */
-export const PRIZE_HATS = ['funyi'] as const;
+export const PRIZE_HATS = ['funyi', 'chambergo', 'comparsa', 'vendimia', 'norteno', 'corderito'] as const;
 export const EXTRAS = ['ninguno', 'anteojos', 'bigote', 'panuelo', 'aros', 'escarbadientes'] as const;
 /** Clothes are not offered in the builder: they belong to the Rivals and the Mozo. */
 export const BODIES = ['camisa', 'buzo', 'cardigan', 'chaleco', 'delantal', 'mozo'] as const;
 
 export type Hair = (typeof HAIRS)[number];
 export type Face = (typeof FACES)[number];
-export type Hat = (typeof HATS)[number] | (typeof PRIZE_HATS)[number];
+export type PrizeHat = (typeof PRIZE_HATS)[number];
+export type Hat = (typeof HATS)[number] | PrizeHat;
 export type Extra = (typeof EXTRAS)[number];
 export type Body = (typeof BODIES)[number];
 
@@ -182,7 +183,16 @@ export function cleanAvatar(r: Partial<Portrait> | null | undefined, seed = 'chi
 /** The symbol of `pieces.svg` that draws each piece. */
 const HAIR_ART: Record<Hair, string> = { calvo: 'bald', engominado: 'slicked', bob: 'bob', ondas: 'waves', rodete: 'bun', largo: 'long' };
 const FACE_ART: Record<Face, string> = { clasico: 'head', femenino: 'soft' };
-const HAT_ART: Record<Hat, string> = { ninguno: 'none', boina: 'beret', gorra: 'cap', gorro: 'beanie', vincha: 'headband', paja: 'straw', funyi: 'funyi' };
+const HAT_ART: Record<Hat, string> = {
+  ninguno: 'none',
+  boina: 'beret',
+  gorra: 'cap',
+  gorro: 'beanie',
+  vincha: 'headband',
+  paja: 'straw',
+  // A prize is drawn under its own name.
+  ...(Object.fromEntries(PRIZE_HATS.map((h) => [h, h])) as Record<PrizeHat, string>),
+};
 const EXTRA_ART: Record<Extra, string> = {
   ninguno: 'none',
   anteojos: 'glasses',

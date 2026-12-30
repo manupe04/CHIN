@@ -14,6 +14,8 @@ Branch: `feature/la-vuelta`. Delivery strategy: `exception-ok`, as in `la-vuelta
 - **S7** The background of each Rival in the picker is the chalkboard of the menu of Home: "Yo pondría como si fuera el pizarrón que está en los botones del principio para elegir".
 - **S8** Nicknames: "que no siempre sea tipo el fernetero, la flojera, el rayo, sino que sea tipo, no sé, rayo, puntual". None that may offend.
 - **S9** Levels: "que siga una especie de distribución normal", with "jugadores de 5 estrellas, 4 estrellas en casi todos". Each one keeps a level and a way of playing.
+- **S10** Nicknames with and without "El" or "La", in balance: "utiliza una especie de distribucion normal para ello, para que no queden muchos con esos apodos, ni muy pocos" (L12).
+- **S11** Prizes of each Región: "Sí, seguí con los premios de cada región". The same three as Buenos Aires: a hat, a Dorso and a picture for the Bodegón.
 
 ## Tasks
 
@@ -24,6 +26,8 @@ Branch: `feature/la-vuelta`. Delivery strategy: `exception-ok`, as in `la-vuelta
 - [x] T5  Noroeste. S4 S6 S8 S9. inline aad93d5
 - [x] T6  Patagonia. S4 S6 S8 S9. inline aad93d5
 - [x] T7  Chalkboards in the picker. S7. inline aad93d5
+- [x] T8  Balance of the nicknames. S10. inline e6c54ee
+- [x] T9  Prizes of the five Regiones. S11. inline (this commit)
 
 ## Log
 
@@ -38,3 +42,7 @@ Branch: `feature/la-vuelta`. Delivery strategy: `exception-ok`, as in `la-vuelta
 - **L9** Eight everywhere: the Tabla is a round robin of seven rounds, and eight is what the picker and the Tabla show without scrolling. Levels: 1 (1), 1.5 (3), 2 (7), 2.5 (9), 3 (12), 3.5 (8), 4 (5), 5 (3). Buenos Aires stays as it was, the easy one to start with.
 - **L10** Assumption: every Región is played with 1 Baraja, Reposición automática and Power ups, as Buenos Aires. Not made, for the owner to decide: prizes and a Bodegón of its own for each new Región, and different rules.
 - **L11** At aad93d5: 800 tests pass, 0 type errors, the build finishes. 8 tests failed before the casts existed. The Torneo of every Región can still be won after a loss (test). Measured over a build in both languages: the picker at the eleven sizes of L5, the 48 profiles at 667x320, 832x360 and 1280x900, and the stories. Not tried on a real phone.
+- **L12** (2026-12-29) "Sí, seguí con los premios de cada región. Lo de los apodos, varia en la forma de escribirlos, ahora veo que usaste solo sustantivos sin el adjetivo adelante "El" o "La", para mi deberias de variar, utiliza una especie de distribucion normal para ello, para que no queden muchos con esos apodos, ni muy pocos"
+- **L13** 24 of the 48 nicknames carry an article, from 3 to 5 of 8 in each Región; a test holds it. It includes Buenos Aires, where all 8 had it.
+- **L14** Prizes (hat, Dorso, picture). Pampa y Centro: chambergo, mostaza, molino. Litoral: tocado de comparsa, turquesa, Cataratas. Cuyo: corona de la Vendimia, violeta, Aconcagua. Noroeste: gorro norteño, terracota, cerro. Patagonia: gorro de corderito, azul, faro. Personalización offers only what was won. The newest picture hangs beside the Mozo; the older ones show where the screen is wide enough.
+- **L15** RED before GREEN in both tasks. 0 type errors. Measured over a build: the won story of the six Regiones, the hats and the Dorsos at 667x320, 740x304, 832x360, 932x430, 1024x600, 1366x650 and 1920x970; the picker and the 48 profiles again at 667x320, 740x304 and 1024x600. Not tried on a real phone.

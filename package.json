@@ -12,6 +12,7 @@
     "cartas": "node design/cartas-pixel/generar.mjs",
     "powerups": "node design/pixel/tools/powerups.mjs",
     "mapa": "node design/pixel/tools/map.mjs",
+    "premios": "node design/pixel/tools/prizes.mjs",
     "cartas:importar": "node design/cartas-pixel/importar.mjs && node design/cartas-pixel/generar.mjs"
   },
   "devDependencies": {

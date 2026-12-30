@@ -5,7 +5,8 @@
 
   It is kept in order: on the top shelf, at one side, the picture of the cup, the pennant of Argentina over a glass, whisky
   and fernet; rum over his head; at the other one soda, one cola and one juice, then gin and sparkling wine; clean glasses in the middle;
-  vermouth and bitter at the bottom. The Obelisk hangs beside the Mozo once Buenos Aires is won in La Vuelta. What is alike stands together. Nothing here is served: the full glasses are on the counter.
+  vermouth and bitter at the bottom. The pictures won in La Vuelta hang there too: the
+  newest beside the Mozo, the others further out, where the screen is wide enough. What is alike stands together. Nothing here is served: the full glasses are on the counter.
 
   It fills its parent. The shelves share the height, and the bottles stay out where three do not fit. A shelf is filled
   from its middle outwards, so what comes first is behind the Mozo, and a piece that does not fit whole stays out. A
@@ -22,8 +23,12 @@
     import: 'default',
   }) as Record<string, string>;
 
+  const won = $derived(vuelta.prizes.map((p) => p.wall).reverse());
+
   /** What a letter of SHELVES stands for, with its native size. */
-  const PIECES: Record<string, { art: string; w: number; h: number; hung?: boolean }> = {
+  const PIECES: Record<string, { art: string; w: number; h: number; hung?: boolean }> = $derived({
+    // the pictures won in La Vuelta, 1 the newest
+    ...Object.fromEntries(won.map((art, i) => [i + 1, { art: `wall/${art}`, w: 56, h: 72 }])),
     s: { art: 'bottles/soda', w: 26, h: 58 },
     c: { art: 'bottles/cola', w: 20, h: 52 },
     j: { art: 'bottles/orange-juice', w: 28, h: 54 },
@@ -39,13 +44,13 @@
     k: { art: 'glasses/whisky-empty', w: 24, h: 24 },
     t: { art: 'glasses/tall-empty', w: 20, h: 36 },
     C: { art: 'wall/frame-copa', w: 56, h: 72 },
-    O: { art: 'wall/frame-obelisco', w: 56, h: 72 },
     A: { art: 'wall/pennant-argentina', w: 32, h: 48, hung: true },
-  };
+  });
   /** From the top down: what is at the left and at the right of the middle, from it outwards, and what
       stands in the `middle`, over the head of the Mozo: 80 wide at most. */
+  const hung = (...at: number[]) => at.filter((n) => n <= won.length).join('');
   const SHELVES = $derived([
-    { kind: 'mixers', sides: ['CAkyyfffff', `${vuelta.isWon('buenos-aires') ? 'O' : ''}scjggeeeeee`], middle: 'rrr' },
+    { kind: 'mixers', sides: [`CAkyy${hung(4, 5, 6)}fffff`, `${hung(1)}scj${hung(2, 3)}ggeeeeee`], middle: 'rrr' },
     { kind: 'glasses', sides: ['wwwwwwuuuuuutttttt', 'wwwwwwuuuuuutttttt'] },
     { kind: 'bottles', sides: ['vvvvvvbbbbbbbb', 'vvvvvvbbbbbbbb'] },
   ]);

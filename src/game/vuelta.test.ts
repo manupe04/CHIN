@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BUENOS_AIRES, RIVALS } from '../bot/rivals';
 import { REGIONS } from '../torneo/regions';
+import { PRIZES } from '../torneo/prizes';
 
 const KEY = 'chin-grand-hotel:vuelta';
 const WIN = { won: true, left: 0 };
@@ -68,12 +69,14 @@ describe('progress in La Vuelta', () => {
   it('goes from the Tabla to the Final and wins the Región; losing the Final keeps it open', async () => {
     const data = new Map<string, string>();
     const v = await open(data);
+    expect(v.prizes).toEqual([]);
     for (let i = 0; i < 7; i++) v.record('buenos-aires', WIN);
     expect(v.next('buenos-aires')).toEqual({ rival: BUENOS_AIRES.champion, round: 0 });
     v.record('buenos-aires', LOSS);
     expect(v.next('buenos-aires')).toEqual({ rival: BUENOS_AIRES.champion, round: 0 });
     v.record('buenos-aires', WIN);
     expect(v.isWon('buenos-aires')).toBe(true);
+    expect(v.prizes).toEqual([PRIZES['buenos-aires']]);
     expect(v.next('buenos-aires')).toBeNull();
     // Playing it again does not take away what was won.
     v.start('buenos-aires');

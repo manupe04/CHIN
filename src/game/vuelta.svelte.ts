@@ -1,5 +1,6 @@
 import { RIVALS, type RivalId, type RivalProfile } from '../bot/rivals';
 import { loadVuelta, saveVuelta, type VueltaSave } from '../lib/storage';
+import { PRIZES, type Prize } from '../torneo/prizes';
 import { REGIONS, regionOf, type RegionId, type RegionPlay } from '../torneo/regions';
 import { newTorneo, placeOf, record, stage, standings, type Outcome, type Stage, type Torneo } from '../torneo/torneo';
 
@@ -24,6 +25,11 @@ export const vuelta = new (class {
 
   isWon(region: RegionId): boolean {
     return this.#saved.won.includes(region);
+  }
+
+  /** What was won so far, in the order of La Vuelta. */
+  get prizes(): Prize[] {
+    return REGIONS.filter((r) => this.isWon(r.id)).map((r) => PRIZES[r.id]);
   }
 
   /** The Región can be played: the one before it was won. */

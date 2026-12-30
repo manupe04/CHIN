@@ -7,7 +7,7 @@ import { cleanTorneo, type Torneo } from '../torneo/torneo';
 import { cleanLook, defaultLook, type Look } from './look';
 
 /** The Dorsos a person can play with. */
-export const GAME_BACKS = ['rojo', 'verde'] as const;
+export const GAME_BACKS = ['rojo', 'verde', 'mostaza', 'turquesa', 'violeta', 'terracota', 'azul'] as const;
 export type GameBack = (typeof GAME_BACKS)[number];
 
 export interface Settings {
@@ -20,7 +20,7 @@ export interface Settings {
   look: Look;
   /** El retrato armado del jugador. Se conserva aunque use una imagen propia. */
   avatar: Portrait;
-  /** The colour of the Dorso. Green is won in La Vuelta. */
+  /** The colour of the Dorso. All but red are won in La Vuelta. */
   back: GameBack;
   /** Si ya se le ofreció el tutorial a esta persona. */
   tutorialSeen: boolean;

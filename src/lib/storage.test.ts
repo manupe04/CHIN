@@ -206,10 +206,12 @@ describe('the Dorso of the cards', () => {
     expect(loadSettings().back).toBe('rojo');
   });
 
-  it('keeps the green one and drops a colour nobody can choose', () => {
-    stored({ ...OLD_SAVE, back: 'verde' });
-    expect(loadSettings().back).toBe('verde');
-    stored({ ...OLD_SAVE, back: 'violeta' });
+  it('keeps every colour of La Vuelta and drops one that does not exist', () => {
+    for (const back of ['verde', 'mostaza', 'turquesa', 'violeta', 'terracota', 'azul']) {
+      stored({ ...OLD_SAVE, back });
+      expect(loadSettings().back).toBe(back);
+    }
+    stored({ ...OLD_SAVE, back: 'dorado' });
     expect(loadSettings().back).toBe('rojo');
   });
 });

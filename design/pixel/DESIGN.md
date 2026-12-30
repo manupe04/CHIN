@@ -110,12 +110,14 @@ Component classes (`.sign`, `.panel`, `.panel--chalk`, `.seg`, `.input`, `.tag`,
 | Glasses: `flute` 14 x 46, `whisky` 24 x 24, `fernet-cola` 20 x 36, `wine` 20 x 38; empty, `flute-empty`, `whisky-empty`, `tall-empty`, `wine-empty` | `design/pixel/sources/glasses/` | `src/assets/pixel/scenery/glasses/` |
 | Power ups: icons, frame, effects | `design/pixel/sources/powerups/` | `src/assets/pixel/powerups/`, written by `npm run powerups` |
 | Map of La Vuelta | `design/pixel/sources/map/la-vuelta-map.pxo` | `src/assets/pixel/map/`, written by `npm run mapa` |
-| `hat-funyi` (32 x 32) | `design/pixel/sources/avatars/` | the symbol of the same name in `pieces.svg`, copied by hand |
+| Hats won in La Vuelta, `hat-*` (32 x 32) | `design/pixel/sources/avatars/` | the symbols of the same name in `pieces.svg`, written by `npm run premios` |
+| Pictures won in La Vuelta (56 x 72): `frame-obelisco`, `frame-molino`, `frame-cataratas`, `frame-aconcagua`, `frame-cerro`, `frame-faro` | `design/pixel/sources/wall/` | `src/assets/pixel/scenery/wall/`, written by `npm run premios` |
+| Dorsos, one frame per colour | `design/cartas-pixel/pixelorama/dorsos.pxo` | `src/ui/pixel/deck.ts`, written by `npm run cartas:importar` |
 | Avatars, power up badges (`marks.svg`), props, lamp | the SVG itself, edited by hand | `src/assets/pixel/` |
 
 Wall pieces, native size: `frame-diez` and `frame-copa` 56 x 72; `pennant-1` to `pennant-4` and `pennant-argentina`
 32 x 48; `board-frame` 24 x 24, stretched in slices of 8. The bar shows `frame-copa` and `pennant-argentina`, and
-`frame-obelisco` (56 x 72) once Buenos Aires is won. Only as `.pxo`: `frame-fileteado`, `menu-board`, `flag`, `clock`.
+the picture of each Región once it is won. Only as `.pxo`: `frame-fileteado`, `menu-board`, `flag`, `clock`.
 
 Frames and pennants show no recognisable face, real crest or name.
 
