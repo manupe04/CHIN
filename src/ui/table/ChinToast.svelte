@@ -4,8 +4,10 @@
   going to whoever takes them (the table moves those). Called wrong, there is no toast: one of those flutes tips over
   on the same spot, the wine runs out over the table and the words land under it as it hits.
 
-  Who called and who takes is said on a plate lying on that side's own cards. With "reduce motion" a single still
-  card says the same. It only draws; the beats are in chin.ts and the words are also announced by the table.
+  Who called is said on a plate lying on that side's own cards. What it means for the person is the light on the edges
+  of the table: red when they take the Montones, gold when the Rival does, blue when an Escudo del Mozo stopped it;
+  where the Montones go shows it too, and the table says it in words to a screen reader. With "reduce motion" a
+  single still card and a still light say the same. It only draws; the beats are in chin.ts.
 -->
 <script lang="ts">
   import Portrait from '../atoms/Portrait.svelte';
@@ -41,20 +43,17 @@
     /** The middle of the Montones. */
     x: number;
     y: number;
-    /** Where each side's plate lies: over its hand. */
+    /** Where the plate of each side lies: over its hand. */
     farY: number;
     nearY: number;
     /** The words of a wrong call, stamped. */
     title: string;
-    /** What is said about who called and about who takes the Montones. */
-    lines: { call: string; take: string };
+    /** Who called, and that an Escudo del Mozo stopped it. */
+    lines: { call: string; blocked: string | null };
     who: Record<Side, Who>;
     recovered?: { text: string; power: PowerId | null } | null;
   } = $props();
 
-  /** The plate of the taker; the Escudo del Mozo leaves it across from the caller. */
-  const taker = $derived<Side>(scene.to ?? (scene.caller === 'near' ? 'far' : 'near'));
-  const sides = $derived<Side[]>(taker === scene.caller ? [scene.caller] : [scene.caller, taker]);
   const beats = `--clink:${CHIN_BEATS.clink}ms;--shout:${CHIN_BEATS.shout}ms;--words:${CHIN_BEATS.words}ms;--sweep:${CHIN_BEATS.sweep}ms;--spill-hit:${CHIN_BEATS.spillHit}ms;--spill:${CHIN_BEATS.spill}ms;--spill-frames:${CHIN_BEATS.spillFrames}`;
 </script>
 
@@ -62,31 +61,28 @@
   <span class="ct-spill"><span class="ct-spill__wine"></span><span class="ct-spill__glass"></span></span>
 {/snippet}
 
-{#snippet said(side: Side)}
-  <Portrait recipe={who[side].recipe} photo={who[side].photo} size="sm" />
+{#snippet said()}
+  <Portrait recipe={who[scene.caller].recipe} photo={who[scene.caller].photo} size="sm" />
   <span class="ct-plate__text">
-    {#if side === scene.caller}
-      <b>{lines.call}</b>
-      {#if recovered}
-        <span class="ct-plate__row">
-          {#if recovered.power}<span class="ct-plate__power"><PowerIcon id={recovered.power} size="sm" status="recovered" wait={CHIN_BEATS.words} /></span>{/if}
-          {recovered.text}
-        </span>
-      {/if}
+    <b>{lines.call}</b>
+    {#if recovered}
+      <span class="ct-plate__row">
+        {#if recovered.power}<span class="ct-plate__power"><PowerIcon id={recovered.power} size="sm" status="recovered" wait={CHIN_BEATS.words} /></span>{/if}
+        {recovered.text}
+      </span>
     {/if}
-    {#if side === taker}<b class="ct-plate__take">{lines.take}</b>{/if}
+    {#if lines.blocked}<span class="ct-plate__row ct-plate__blocked">{lines.blocked}</span>{/if}
   </span>
 {/snippet}
 
-<div class="ct" class:ct--bad={!scene.ok} class:ct--still={still} aria-hidden="true" style="--k:{k};{beats}">
+<div class="ct" class:ct--bad={!scene.ok} class:ct--still={still} aria-hidden="true" data-light={scene.light} style="--k:{k};{beats}">
   <div class="ct-veil"></div>
+  <div class="ct-light"></div>
 
   {#if still}
     <div class="ct-card" style="left:{x}px;top:{y}px">
       {#if scene.ok}<span class="ct-shout"></span>{:else}{@render spilled()}<span class="ct-stamp"><Icon name="i-error" />{title}</span>{/if}
-      {#each sides as side (side)}
-        <div class="ct-plate">{@render said(side)}</div>
-      {/each}
+      <div class="ct-plate">{@render said()}</div>
     </div>
   {:else}
     {#if scene.ok}
@@ -104,11 +100,7 @@
         <span class="ct-stamp ct-stamp--{scene.caller}"><Icon name="i-error" />{title}</span>
       </div>
     {/if}
-    {#each sides as side (side)}
-      <div class="ct-plate ct-plate--{side}" class:ct-plate--takes={side === taker && !!scene.to} style="left:{x}px;top:{side === 'near' ? nearY : farY}px">
-        {@render said(side)}
-      </div>
-    {/each}
+    <div class="ct-plate" style="left:{x}px;top:{scene.caller === 'near' ? nearY : farY}px">{@render said()}</div>
   {/if}
 </div>
 
@@ -125,6 +117,27 @@
     inset: -100px;
     z-index: 5;
     background: rgba(12, 6, 4, 0.6);
+  }
+  .ct[data-light='bad'] .ct-veil {
+    background: rgba(66, 6, 14, 0.66);
+  }
+  /* What the Chin means for the person, on the very edges of the screen: a frame of 72 x 72 in slices of 24. */
+  .ct-light {
+    position: absolute;
+    z-index: 5;
+    top: calc(-1 * env(safe-area-inset-top, 0px));
+    right: calc(-1 * env(safe-area-inset-right, 0px));
+    bottom: calc(-1 * env(safe-area-inset-bottom, 0px));
+    left: calc(-1 * env(safe-area-inset-left, 0px));
+    border: calc(24px * var(--k)) solid transparent;
+    border-image: url('../../assets/pixel/scenery/table/chin-edge-bad.png') 24 / calc(24px * var(--k)) repeat;
+    image-rendering: pixelated;
+  }
+  .ct[data-light='good'] .ct-light {
+    border-image-source: url('../../assets/pixel/scenery/table/chin-edge-good.png');
+  }
+  .ct[data-light='saved'] .ct-light {
+    border-image-source: url('../../assets/pixel/scenery/table/chin-edge-saved.png');
   }
   .ct-at {
     position: absolute;
@@ -260,8 +273,8 @@
     font: 400 var(--fs-h2) / var(--lh-h2) var(--font-display);
     text-wrap: balance;
   }
-  .ct-plate b.ct-plate__take {
-    color: var(--gold-100);
+  .ct-plate__blocked {
+    color: var(--blue-300);
   }
   .ct-plate__row {
     display: flex;
@@ -274,24 +287,6 @@
     --px: 1px;
     flex: none;
   }
-  /* Where the Montones are going: a stepped arrow toward that edge of the table. */
-  .ct-plate--takes::after {
-    content: '';
-    position: absolute;
-    left: calc(50% - 16px);
-    width: 32px;
-    height: 16px;
-    background: var(--gold-500);
-    clip-path: polygon(0 0, 100% 0, 100% 25%, 81% 25%, 81% 50%, 69% 50%, 69% 75%, 56% 75%, 56% 100%, 44% 100%, 44% 75%, 31% 75%, 31% 50%, 19% 50%, 19% 25%, 0 25%);
-  }
-  .ct-plate--near.ct-plate--takes::after {
-    top: calc(100% + 6px);
-  }
-  .ct-plate--far.ct-plate--takes::after {
-    bottom: calc(100% + 6px);
-    scale: 1 -1;
-  }
-
   .ct-card {
     position: absolute;
     z-index: 9;
@@ -332,6 +327,20 @@
     @keyframes ct-dim {
       from {
         opacity: 0;
+      }
+    }
+    /* It lands with the call and beats once more; two in the whole pause, so it never flickers. */
+    .ct:not(.ct--still) .ct-light {
+      animation:
+        ct-dim 120ms steps(2, end) var(--clink) both,
+        ct-beat 420ms steps(1, end) var(--shout);
+    }
+    @keyframes ct-beat {
+      45% {
+        opacity: 0.45;
+      }
+      70% {
+        opacity: 1;
       }
     }
     /* In fast, a kick back on the touch, a held toast, and out of the way before the Montones leave. */
@@ -486,14 +495,6 @@
       from {
         opacity: 0;
         margin-top: 12px;
-      }
-    }
-    .ct:not(.ct--still) .ct-plate--takes::after {
-      animation: ct-point 200ms steps(1, end) var(--sweep) 3;
-    }
-    @keyframes ct-point {
-      50% {
-        visibility: hidden;
       }
     }
   }

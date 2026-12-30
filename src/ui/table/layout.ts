@@ -112,6 +112,11 @@ export interface TableLayout {
    * button (`top`) where there is no room for that.
    */
   notice: { far: number; farW: number; near: number; w: number; top: boolean };
+  /**
+   * What is acting on each side, off the cards: icons in a box `w` wide. The person's grow up from its bottom right
+   * corner, right of their Mazo or over it; the Rival's grow down from its top left one, right of theirs or under the pause.
+   */
+  status: { mine: { right: number; bottom: number; w: number }; foe: Point & { w: number } };
   /** The frame of a power up: its whole zoom over the art, its side, and the columns of the `rail`. */
   power: { zoom: number; side: number; cols: number };
   /** The person's power ups, standing left of the cards. */
@@ -166,6 +171,10 @@ const PU_GAP = 8;
 const PU_LABEL = (art: number) => (art > 1 ? 32 : 22);
 /** Between the power ups and the nearest card: as much as this, never less than `GAP`. */
 const RAIL_AIR = 24;
+/** The room the pause button takes in its corner, wider where it has its word. */
+const PAUSE = { w: 64, wide: 136, h: 56 };
+/** Half the height of my pop-up beside the Montones. */
+const POP_HALF = 54;
 /** Half the height of the Rival's pop-up. */
 const STRIP = 30;
 
@@ -275,6 +284,17 @@ export function tableLayout({ w, h, art, reserve, powers = 3, big = false }: Tab
   const farW = Math.round(Math.max(200, Math.min(232, theirs.cards[0].x - 4)));
   const onTop = beside < POP_MIN;
 
+  /** One icon of what is acting, as wide as a power up, and with its word. */
+  const icon = PU * art;
+  const tallIcon = icon + PU_LABEL(art);
+  const corner = w - PAD - (mine.deck.x + mine.deck.w + GAP) >= icon;
+  const foeX = theirs.deck.x + theirs.deck.w + GAP;
+  const besidePause = foeX + icon <= w - (w < 768 ? PAUSE.w : PAUSE.wide);
+  // Over the Mazo it leaves room for the arrow that says to draw from it, where my pop-up still fits above.
+  const popUnder = (end: number) => end - tallIcon - GAP - POP_HALF;
+  const clearOfArrow = mine.deck.y - PICK_RISE;
+  const statusEnd = corner ? h - PAD : popUnder(clearOfArrow) - POP_HALF >= PAUSE.h ? clearOfArrow : mine.deck.y - GAP;
+
   return {
     vp,
     edge: Math.max(top - EDGE, farBottom - near * (1 + STACK) * FAR - EDGE),
@@ -287,9 +307,13 @@ export function tableLayout({ w, h, art, reserve, powers = 3, big = false }: Tab
     notice: {
       far: strip,
       farW,
-      near: onTop ? strip : middle,
+      near: onTop ? strip : corner ? middle : Math.min(middle, popUnder(statusEnd)),
       w: onTop ? Math.min(farW, 216) : Math.round(Math.min(216, beside)),
       top: onTop,
+    },
+    status: {
+      mine: { right: PAD, bottom: h - statusEnd, w: corner ? icon : Math.max(icon, Math.round(beside)) },
+      foe: besidePause ? { x: foeX, y: theirs.deck.y, w: icon } : { x: w - PAD - icon, y: PAUSE.h, w: icon },
     },
     power: set.power,
     rail,

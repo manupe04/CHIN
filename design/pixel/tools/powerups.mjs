@@ -20,6 +20,7 @@ const FX_MS = 700;
 /** What the game expects of a file: the sizes its canvas may have and the tags it must bring. */
 function expected(name) {
   if (name === 'frame') return { sizes: ['44 x 44'], tags: ['ataque', 'defensa', 'ventaja', 'spent'] };
+  if (name === 'status') return { sizes: ['44 x 44'], tags: ['ataque', 'defensa', 'ventaja'] };
   const more = { 'escudo-fx': ['block'], 'estocada-fx': ['hit'] };
   if (name.endsWith('-fx')) return { sizes: ['64 x 64', '96 x 64', '160 x 64'], tags: ['use', ...(more[name] ?? [])] };
   return { sizes: ['32 x 32'], tags: ['ready', 'pick', 'spent', 'back'] };

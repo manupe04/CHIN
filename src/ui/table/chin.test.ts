@@ -73,17 +73,18 @@ describe('who called and where the Montones go', () => {
     chinScene({ p, ok, taker: ok ? (p === 0 ? 1 : 0) : p, shielded });
 
   it('sends the Montones across the table after a good Chin', () => {
-    expect(scene(0, true)).toEqual({ ok: true, caller: 'near', to: 'far' });
-    expect(scene(1, true)).toEqual({ ok: true, caller: 'far', to: 'near' });
+    expect(scene(0, true)).toEqual({ ok: true, caller: 'near', to: 'far', light: 'good' });
+    expect(scene(1, true)).toEqual({ ok: true, caller: 'far', to: 'near', light: 'bad' });
   });
 
   it('sends them back to whoever called it wrong', () => {
-    expect(scene(0, false)).toEqual({ ok: false, caller: 'near', to: 'near' });
-    expect(scene(1, false)).toEqual({ ok: false, caller: 'far', to: 'far' });
+    expect(scene(0, false)).toEqual({ ok: false, caller: 'near', to: 'near', light: 'bad' });
+    expect(scene(1, false)).toEqual({ ok: false, caller: 'far', to: 'far', light: 'good' });
   });
 
   it('sends them to nobody when the Escudo del Mozo stops it', () => {
-    expect(scene(0, true, true)).toEqual({ ok: true, caller: 'near', to: null });
+    expect(scene(0, true, true)).toEqual({ ok: true, caller: 'near', to: null, light: 'saved' });
+    expect(scene(1, true, true)).toEqual({ ok: true, caller: 'far', to: null, light: 'saved' });
   });
 });
 

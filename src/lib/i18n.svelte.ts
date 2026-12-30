@@ -67,7 +67,7 @@ const es = {
         what: 'Durante 10 segundos los Montones se iluminan apenas coinciden de verdad, así que ningún Espejismo te engaña.',
         when: 'Cuando sospeches un Chin, o cuando el Rival pueda tirarte un Espejismo.',
         blocks: 'Nada: ningún power up del Rival lo desarma.',
-        lasts: '10 segundos. Una barra dorada muestra cuánto queda.',
+        lasts: '10 segundos. El borde dorado de su icono, abajo a la derecha, muestra cuánto queda.',
       },
       servicio: {
         what: 'Repone de una vez todos los huecos de tu Mano, con cartas de tu Mazo.',
@@ -379,6 +379,7 @@ const es = {
     emptySlot: 'Lugar vacío',
     ready: 'Listo',
     spent: 'Usado',
+    active: 'Activo',
     startsIn: 'La Partida empieza en',
     noPlay: (s: number) => `Sin tirar: ${s} s`,
     secondsLeft: (s: number) => `Quedan ${s} segundos`,
@@ -454,7 +455,7 @@ const en: Dict = {
         what: 'For 10 seconds the piles light up as soon as they truly match, so no Mirage can fool you.',
         when: 'When you suspect a Chin, or when the rival may play a Mirage on you.',
         blocks: "Nothing: no power up of the rival's disarms it.",
-        lasts: '10 seconds. A gold bar shows how much is left.',
+        lasts: '10 seconds. The gold border of its icon, at the bottom right, shows how much is left.',
       },
       servicio: {
         what: 'Fills every gap in your hand at once, with cards from your deck.',
@@ -757,6 +758,7 @@ const en: Dict = {
     emptySlot: 'Empty spot',
     ready: 'Ready',
     spent: 'Used',
+    active: 'Active',
     startsIn: 'The match starts in',
     noPlay: (s) => `No plays: ${s} s`,
     secondsLeft: (s) => `${s} seconds left`,
