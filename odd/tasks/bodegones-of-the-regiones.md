@@ -39,13 +39,13 @@ Style: the one of `sources/bottles`, `sources/bar` and `sources/wall`. One pixel
 
 ## Tasks
 
-- [x] T1  Kit, colours, exporter and preview. S2. inline
-- [x] T2  Pampa y Centro. S1 S2. delegated (parallel drawing)
-- [x] T3  Litoral. S1 S2. delegated
-- [x] T4  Cuyo. S1 S2. delegated
-- [x] T5  Noroeste. S1 S2. delegated
-- [x] T6  Patagonia. S1 S2. delegated
-- [x] T7  The scene and the colours in the game. S4 S5. inline
+- [x] T1  Kit, colours, exporter and preview. S2. inline 91d79f4
+- [x] T2  Pampa y Centro. S1 S2. delegated (parallel drawing) 46d0510
+- [x] T3  Litoral. S1 S2. delegated 46d0510
+- [x] T4  Cuyo. S1 S2. delegated 46d0510
+- [x] T5  Noroeste. S1 S2. delegated 46d0510
+- [x] T6  Patagonia. S1 S2. delegated 46d0510
+- [x] T7  The scene and the colours in the game. S4 S5. inline 46d0510
 
 ## Log
 
