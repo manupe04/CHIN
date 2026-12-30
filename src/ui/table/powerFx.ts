@@ -42,6 +42,10 @@ export const FX_TRAVEL_MS = 200;
 /** The frames of an effect. */
 export const fxClip = (kind: FxKind): Clip => (kind === 'guard' ? clip('escudo-fx', 'block') : clip(`${kind}-fx`, 'use'));
 
+/** The frame of the ring of a power up that is acting, with a share of its time `left`; whole when it has no clock. */
+export const ringFrame = ({ first, last }: Pick<Clip, 'first' | 'last'>, left: number | null): number =>
+  left === null ? first : last - Math.ceil(Math.max(0, Math.min(1, left)) * (last - first));
+
 type Size = { w: number; h: number };
 
 /**
@@ -117,7 +121,7 @@ export function powerFx({ power, who, blocked, piles, mirage }: FxInput): PowerF
 
 /**
  * A Chin stopped by the Escudo del Mozo: it takes the hit where the glasses were, when the Montones would have moved.
- * The Manos are under the plates by then, and the plate says who it saved.
+ * The plate of the caller says it was stopped.
  */
 export function chinGuard({ shielded, taker }: { shielded: boolean; taker: PlayerIndex }): PowerFx | null {
   if (!shielded) return null;

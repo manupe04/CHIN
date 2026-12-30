@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ALL_POWERS } from '../../engine/types';
 import { clip, hitStart } from '../powerStrip';
 import { CHIN_BEATS } from './chin';
-import { chinGuard, FX_TRAVEL_MS, fxClip, fxScale, fxTop, powerFx, struckPile, type FxInput } from './powerFx';
+import { chinGuard, FX_TRAVEL_MS, fxClip, fxScale, fxTop, powerFx, struckPile, type FxInput, ringFrame } from './powerFx';
 
 const use = (power: FxInput['power'], who: 0 | 1, over: Partial<FxInput> = {}): FxInput => ({
   power,
@@ -158,5 +158,18 @@ describe('chinGuard', () => {
     expect(chinGuard({ shielded: false, taker: 1 })).toBeNull();
     const fx = chinGuard({ shielded: true, taker: 1 })!;
     expect(fx.delay + fx.ms).toBeLessThanOrEqual(1500);
+  });
+});
+
+describe('the ring of a power up that is acting', () => {
+  const ring = { first: 1, last: 21 };
+
+  it('empties with the time left, and is only empty when it is over', () => {
+    expect([1, 0.5, 0.01, 0].map((left) => ringFrame(ring, left))).toEqual([1, 11, 20, 21]);
+    expect([1.2, -0.1].map((left) => ringFrame(ring, left))).toEqual([1, 21]);
+  });
+
+  it('stays whole without a clock', () => {
+    expect(ringFrame({ first: 0, last: 0 }, null)).toBe(0);
   });
 });

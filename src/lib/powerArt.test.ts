@@ -198,7 +198,7 @@ describe('the exports the game loads', () => {
   const art = (): Record<string, Strip> => JSON.parse(readFileSync(join(EXPORTS, 'art.json'), 'utf8'));
 
   it('cover the frame and an icon and an effect for each power up', () => {
-    expect(Object.keys(art()).sort()).toEqual(['frame', ...IDS, ...IDS.map((id) => `${id}-fx`)].sort());
+    expect(Object.keys(art()).sort()).toEqual(['frame', 'status', ...IDS, ...IDS.map((id) => `${id}-fx`)].sort());
   });
 
   it('are up to date with the sources: run `npm run powerups` if this fails', () => {

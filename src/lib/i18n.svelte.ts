@@ -59,15 +59,15 @@ const es = {
       escudo: {
         what: 'Anula el próximo Montón que te iba a llevar una Estocada o un Chin bien cantado por el Rival. No te cubre de tu propio Chin mal cantado.',
         when: 'Activalo antes de que el Rival ataque: queda esperando hasta que lo necesites.',
-        blocks: 'Nada lo desarma. Se gasta solo cuando anula un Montón.',
-        lasts: 'Sin reloj: dura hasta que anula un Montón. No se puede activar dos veces seguidas.',
+        blocks: 'El Rival no lo puede desarmar, pero cualquier Chin que no anule lo termina.',
+        lasts: 'Hasta que anula un Montón o hasta el próximo Chin, bien o mal cantado, de cualquiera de los dos. No se puede activar mientras ya hay uno.',
         notCovers: 'El Cerrojo, el Humo del Salón, el Espejismo ni Barajar.',
       },
       ojo: {
         what: 'Durante 10 segundos los Montones se iluminan apenas coinciden de verdad, así que ningún Espejismo te engaña.',
         when: 'Cuando sospeches un Chin, o cuando el Rival pueda tirarte un Espejismo.',
         blocks: 'Nada: ningún power up del Rival lo desarma.',
-        lasts: '10 segundos. Una barra dorada muestra cuánto queda.',
+        lasts: '10 segundos. El borde dorado de su icono, abajo a la derecha, muestra cuánto queda.',
       },
       servicio: {
         what: 'Repone de una vez todos los huecos de tu Mano, con cartas de tu Mazo.',
@@ -207,7 +207,8 @@ const es = {
     ['Q W E', 'power ups'],
   ] as [string, string][],
   keysManual: ['R', 'reponer'] as [string, string],
-  needs: 'pide',
+  /* The tag of a Comodín. Before "ocho" and "once" the "o" turns into "u". */
+  needs: (a: number, b?: number) => (b === undefined ? `pide ${a}` : `pide ${a} ${b === 8 || b === 11 ? 'u' : 'o'} ${b}`),
   space: 'Espacio',
   joker: 'Comodín',
   rulesBody: [
@@ -379,6 +380,7 @@ const es = {
     emptySlot: 'Lugar vacío',
     ready: 'Listo',
     spent: 'Usado',
+    active: 'Activo',
     startsIn: 'La Partida empieza en',
     noPlay: (s: number) => `Sin tirar: ${s} s`,
     secondsLeft: (s: number) => `Quedan ${s} segundos`,
@@ -446,15 +448,15 @@ const en: Dict = {
       escudo: {
         what: 'Cancels the next pile that a Lunge or a correct Chin call by the rival would make you take. It does not cover your own wrong call.',
         when: 'Turn it on before the rival attacks: it waits until you need it.',
-        blocks: 'Nothing disarms it. It is spent only when it cancels a pile.',
-        lasts: 'No clock: it lasts until it cancels a pile. It cannot be turned on twice in a row.',
+        blocks: 'The rival cannot disarm it, but any Chin it does not cancel ends it.',
+        lasts: 'Until it cancels a pile or until the next Chin, right or wrong, by either player. It cannot be turned on while one is already up.',
         notCovers: 'The Deadbolt, the Dining Room Smoke, the Mirage or the Shuffle.',
       },
       ojo: {
         what: 'For 10 seconds the piles light up as soon as they truly match, so no Mirage can fool you.',
         when: 'When you suspect a Chin, or when the rival may play a Mirage on you.',
         blocks: "Nothing: no power up of the rival's disarms it.",
-        lasts: '10 seconds. A gold bar shows how much is left.',
+        lasts: '10 seconds. The gold border of its icon, at the bottom right, shows how much is left.',
       },
       servicio: {
         what: 'Fills every gap in your hand at once, with cards from your deck.',
@@ -594,7 +596,7 @@ const en: Dict = {
     ['Q W E', 'power ups'],
   ],
   keysManual: ['R', 'refill'],
-  needs: 'needs',
+  needs: (a: number, b?: number) => (b === undefined ? `needs ${a}` : `needs ${a} or ${b}`),
   space: 'Space',
   joker: 'Joker',
   rulesBody: [
@@ -757,6 +759,7 @@ const en: Dict = {
     emptySlot: 'Empty spot',
     ready: 'Ready',
     spent: 'Used',
+    active: 'Active',
     startsIn: 'The match starts in',
     noPlay: (s) => `No plays: ${s} s`,
     secondsLeft: (s) => `${s} seconds left`,
@@ -779,8 +782,8 @@ const powersEs: Record<PowerId, PowerText> = {
   },
   escudo: {
     name: 'Escudo del Mozo',
-    short: 'Anula el próximo Montón que el Rival te hace llevar.',
-    long: 'El Mozo siempre cuida a sus parroquianos. Queda activo hasta que te toque recibir cartas por una Estocada o por un Chin que te ganaron, y las anula. No te cubre de tu propio Chin mal cantado.',
+    short: 'Anula el próximo Montón que el Rival te hace llevar. Dura hasta el próximo Chin.',
+    long: 'El Mozo siempre cuida a sus parroquianos. Si te toca recibir cartas por una Estocada o por un Chin que te ganaron, las anula. Se termina con el próximo Chin, lo cante quien lo cante, y no te cubre de tu propio Chin mal cantado.',
   },
   ojo: {
     name: 'Ojo del Timbero',
@@ -822,8 +825,8 @@ const powersEn: Record<PowerId, PowerText> = {
   },
   escudo: {
     name: "Waiter's Shield",
-    short: 'Cancels the next pile the rival would make you take.',
-    long: 'The Waiter always looks after the regulars. It stays active until you would receive cards from a Lunge or from a Chin you lost, and cancels them. It does not cover your own wrong call.',
+    short: 'Cancels the next pile the rival would make you take. Lasts until the next Chin.',
+    long: 'The Waiter always looks after the regulars. If you would receive cards from a Lunge or from a Chin you lost, it cancels them. It ends with the next Chin, whoever calls it, and it does not cover your own wrong call.',
   },
   ojo: {
     name: "Gambler's Eye",

@@ -46,6 +46,7 @@
   import { CHIN_BEATS, chinLit, chinScene } from './table/chin';
   import ChinButton from './table/ChinButton.svelte';
   import ChinToast from './table/ChinToast.svelte';
+  import StatusIcon from './table/StatusIcon.svelte';
   import { carry, fly, offset, place, snap } from './table/flight';
   import { actionFor, HAND_KEYS, keyLabel, noticeSide, POWER_KEYS } from './table/keys';
   import { faceMatrix, outline, needsSpot, pileFan, stackLift, stackRise, tableLayout, type Lying, type Place } from './table/layout';
@@ -263,6 +264,7 @@
   const lines = $derived(
     call && {
       call: call.ok ? t.chinCalled(nameOf(call.p)) : t.chinWrong(nameOf(call.p)),
+      blocked: call.shielded ? t.blocked : null,
       take: call.shielded ? t.shieldSaved(nameOf(call.taker)) : t.takesPiles(nameOf(call.taker)),
     },
   );
@@ -283,6 +285,26 @@
   const haze = $derived(!!foe.mirage && now < foe.mirage.until);
   const count = (until: number) => Math.max(1, Math.ceil((until - now) / 1000));
   const powerName = (id: PowerId) => i18n.power(id).name;
+
+  /** What is acting on a side: off the cards, as an icon with the time it has left (table/StatusIcon.svelte). */
+  type Acting = { id: PowerId; until: number | null; span: number };
+  const acting = (list: (Acting | false)[]) => list.filter((a) => !!a);
+  const myActing = $derived(
+    acting([
+      me.shield && { id: 'escudo', until: null, span: 0 },
+      eyeOn && { id: 'ojo', until: me.eyeUntil, span: TIMING.eye },
+      haze && { id: 'espejismo', until: foe.mirage!.until, span: TIMING.mirage },
+    ]),
+  );
+  const foeActing = $derived(
+    acting([
+      foe.shield && { id: 'escudo', until: null, span: 0 },
+      foeLocked && { id: 'cerrojo', until: foe.lockedUntil, span: TIMING.lock },
+      foeFogged && { id: 'niebla', until: foe.fogUntil, span: TIMING.fog },
+    ]),
+  );
+  /** Mine that stay on as an icon do not need the pop-up as well. */
+  const STAYS: PowerId[] = ['escudo', 'ojo', 'espejismo'];
 
   function play(slot: number, pile: 0 | 1) {
     session.send({ type: 'play', slot, pile });
@@ -453,6 +475,21 @@
   </svg>
 {/snippet}
 
+{#snippet status(list: Acting[], place: string, mine = false)}
+  {#if list.length}
+    <div class="tb-status" class:tb-status--mine={mine} style={place}>
+      {#each list as { id, until, span } (id)}
+        <StatusIcon
+          {id}
+          left={until === null ? null : (until - now) / span}
+          label={until === null ? extra.active : `${count(until)} s`}
+          name={until === null ? `${powerName(id)}: ${extra.active}` : extra.timed(powerName(id), count(until))}
+        />
+      {/each}
+    </div>
+  {/if}
+{/snippet}
+
 <svelte:window onkeydown={key} />
 <svelte:document onvisibilitychange={autoPause} />
 
@@ -517,13 +554,7 @@
         {#if foe.deck.length}<div class="mover"><div class="face face--pack" style={face(lay.foeDeck)}><Card back /></div></div>{/if}
         <span class="tag tb-tag tb-count-tag">{deckTag(foe.deck.length, lay.foeDeck)}</span>
       </div>
-      {#if foe.shield || foeLocked || foeFogged}
-        <div class="tb-status tb-status--foe" style="top:{foeArea.y}px;left:{foeArea.x + foeArea.w / 2}px">
-          {#if foe.shield}<span class="tag tag--blue tb-tag">{powerName('escudo')}</span>{/if}
-          {#if foeLocked}<span class="tag tag--red tb-tag">{extra.timed(powerName('cerrojo'), count(foe.lockedUntil))}</span>{/if}
-          {#if foeFogged}<span class="tag tag--red tb-tag">{extra.timed(powerName('niebla'), count(foe.fogUntil))}</span>{/if}
-        </div>
-      {/if}
+      {@render status(foeActing, `left:${lay.status.foe.x}px;top:${lay.status.foe.y}px;width:${lay.status.foe.w}px`)}
     </section>
 
     <div class="tb-pause tb-hud">
@@ -570,7 +601,7 @@
             {/each}
             {#if needs[i]}
               {@const spot = needsSpot(p)}
-              <span class="tag tag--gold tb-tag tb-needs" style="left:{snap(spot.x)}px;top:{spot.y}px">{t.needs} {needs[i]!.join(' · ')}</span>
+              <span class="tag tag--gold tb-tag tb-needs" style="left:{snap(spot.x)}px;top:{spot.y}px">{t.needs(needs[i]![0], needs[i]![1])}</span>
             {/if}
           </button>
         {/each}
@@ -631,13 +662,7 @@
           {/each}
         </div>
       {/if}
-      {#if me.shield || eyeOn || haze}
-        <div class="tb-status" style="top:{myArea.y}px;left:{myArea.x + myArea.w / 2}px">
-          {#if me.shield}<span class="tag tag--blue tb-tag">{powerName('escudo')}</span>{/if}
-          {#if eyeOn}<span class="tag tag--gold tb-tag">{extra.timed(powerName('ojo'), count(me.eyeUntil))}</span>{/if}
-          {#if haze}<span class="tag tag--red tb-tag">{extra.timed(powerName('espejismo'), count(foe.mirage!.until))}</span>{/if}
-        </div>
-      {/if}
+      {@render status(myActing, `right:${lay.status.mine.right}px;bottom:${lay.status.mine.bottom}px;width:${lay.status.mine.w}px`, true)}
       <div class="tb-zone hand myhand" class:lock={locked} class:fog={fogged} style={box(myArea)} role="group" aria-label={extra.myHand}>
         {#each me.hand as card, slot (slot)}
           {@const p = lay.hand[slot]}
@@ -705,7 +730,7 @@
     <p class="sr-only" role="status">
       {#if toast}{t.used(toast.who === 0 ? app.name : session.rival.name, powerName(toast.power))}. {toast.blocked ? t.blocked : i18n.power(toast.power).short}{/if}
     </p>
-    {#if toast}
+    {#if toast && !(toast.who === 0 && STAYS.includes(toast.power))}
       {#key toast.n}
         {@const side = noticeSide(toast.who)}
         <div
@@ -829,7 +854,8 @@
   .tb.is-chin .myhand {
     z-index: auto;
   }
-  .tb.is-chin .tb-needs {
+  .tb.is-chin .tb-needs,
+  .tb.is-chin .tb-cap {
     visibility: hidden;
   }
   /* The button has done its job: it would peek from behind ¡CHIN!. Not hidden, so it keeps the keyboard focus. */
@@ -1184,17 +1210,19 @@
     }
   }
 
-  /* --- what is acting on each side, over its hand --- */
+  /* --- what is acting on each side, off the cards (table/layout.ts places it) --- */
   .tb-status {
+    --px: calc(1px * var(--art));
     position: absolute;
     z-index: 4;
     display: flex;
-    gap: var(--s-6);
-    translate: -50% -100%;
+    flex-wrap: wrap;
+    gap: 4px 6px;
     pointer-events: none;
   }
-  .tb-status--foe {
-    translate: -50% -50%;
+  /* From its bottom right corner: leftward while there is room, then up. */
+  .tb-status--mine {
+    flex-flow: row-reverse wrap-reverse;
   }
   .tb-locktag,
   .tb-seconds,
@@ -1211,7 +1239,7 @@
     translate: -50% calc(-100% - 6px);
   }
   /* What is acting on a Mano and for how long stays over the effect that starts it (table/PowerFx.svelte, 8). */
-  .tb:not(.is-chin) :is(.tb-status, .tb-locktag, .tb-seconds) {
+  .tb:not(.is-chin) :is(.tb-locktag, .tb-seconds) {
     z-index: 9;
   }
   .tb-cloud {

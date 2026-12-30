@@ -43,6 +43,17 @@ describe('bodegón vocabulary', () => {
     expect(tutorial.es.intro).toContain('Soy el Mozo');
   });
 
+  it('the tag of a Comodín joins its two values with a word', () => {
+    i18n.lang = 'es';
+    expect(i18n.t.needs(6, 10)).toBe('pide 6 o 10');
+    expect(i18n.t.needs(6, 8)).toBe('pide 6 u 8');
+    expect(i18n.t.needs(7, 11)).toBe('pide 7 u 11');
+    expect(i18n.t.needs(6)).toBe('pide 6');
+    i18n.lang = 'en';
+    expect(i18n.t.needs(6, 8)).toBe('needs 6 or 8');
+    expect(i18n.t.needs(6)).toBe('needs 6');
+  });
+
   it('the power ups carry their bodegón names and keep their ids', () => {
     i18n.lang = 'es';
     expect(ALL_POWERS.map((id) => i18n.power(id).name)).toEqual([
