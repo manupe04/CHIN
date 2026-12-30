@@ -72,34 +72,34 @@ const rival = (
   avatar: Portrait,
 ): RivalProfile => ({ id, name, nick, stars, styles, avatar, ...LEVELS[stars] });
 
-const cami = rival('valentin', 'Cami Peralta', 'la Pibita', 1, ['nervioso'], {
+const cami = rival('valentin', 'Cami Peralta', 'La Pibita', 1, ['nervioso'], {
   skin: 0, hair: 'bob', hairColor: 1, hat: 'gorra', extra: 'ninguno', bg: 5, body: 'buzo', cloth: 3,
 });
-const beba = rival('roxy', 'Beba Ledesma', 'la Veloz', 2, ['apurado'], {
+const beba = rival('roxy', 'Beba Ledesma', 'La Veloz', 2, ['apurado'], {
   skin: 3, hair: 'ondas', hairColor: 2, hat: 'ninguno', extra: 'aros', bg: 4, body: 'cardigan', cloth: 4,
 });
-const rufino = rival('alistair', 'Don Rufino Sosa', 'el Eterno', 3.5, [], {
+const rufino = rival('alistair', 'Don Rufino Sosa', 'El Eterno', 3.5, [], {
   skin: 1, hair: 'engominado', hairColor: 4, hat: 'boina', extra: 'anteojos', bg: 2, body: 'chaleco', cloth: 2,
 });
-const nelida = rival('nelida', 'Nélida Quispe', 'la Contadora', 4, ['cazador'], {
+const nelida = rival('nelida', 'Nélida Quispe', 'La Contadora', 4, ['cazador'], {
   skin: 2, hair: 'rodete', hairColor: 0, hat: 'ninguno', extra: 'anteojos', bg: 1, face: 'femenino', body: 'cardigan', cloth: 3,
 });
-const aurelio = rival('aurelio', 'Aurelio Paine', 'el Callado', 5, ['guardador'], {
+const aurelio = rival('aurelio', 'Aurelio Paine', 'El Callado', 5, ['guardador'], {
   skin: 2, hair: 'largo', hairColor: 4, hat: 'vincha', extra: 'panuelo', bg: 3, body: 'chaleco', cloth: 5,
 });
-const pocho = rival('pocho', 'Pocho Lema', 'el Manirroto', 1.5, ['gastador'], {
+const pocho = rival('pocho', 'Pocho Lema', 'El Manirroto', 1.5, ['gastador'], {
   skin: 1, hair: 'bob', hairColor: 3, hat: 'paja', extra: 'panuelo', bg: 0, body: 'chaleco', cloth: 4,
 });
-const walter = rival('walter', 'Walter Gómez', 'el Acopio', 2, ['apilador'], {
+const walter = rival('walter', 'Walter Gómez', 'El Acopio', 2, ['apilador'], {
   skin: 2, hair: 'engominado', hairColor: 0, hat: 'gorro', extra: 'escarbadientes', bg: 4, body: 'buzo', cloth: 2,
 });
-const chola = rival('chola', 'Chola Ibarra', 'la Lince', 2.5, ['cazador'], {
+const chola = rival('chola', 'Chola Ibarra', 'La Lince', 2.5, ['cazador'], {
   skin: 4, hair: 'largo', hairColor: 0, hat: 'vincha', extra: 'aros', bg: 2, face: 'femenino', body: 'delantal', cloth: 3,
 });
-const tito = rival('tito', 'Tito Barreiro', 'el Amarrete', 2.5, ['guardador', 'nervioso'], {
+const tito = rival('tito', 'Tito Barreiro', 'El Amarrete', 2.5, ['guardador', 'nervioso'], {
   skin: 1, hair: 'calvo', hairColor: 0, hat: 'ninguno', extra: 'bigote', bg: 3, body: 'camisa', cloth: 1,
 });
-const nelly = rival('nelly', 'Nelly Funes', 'la Relojera', 3, ['apilador', 'cazador'], {
+const nelly = rival('nelly', 'Nelly Funes', 'La Relojera', 3, ['apilador', 'cazador'], {
   skin: 0, hair: 'rodete', hairColor: 4, hat: 'ninguno', extra: 'anteojos', bg: 1, face: 'femenino', body: 'cardigan', cloth: 0,
 });
 
