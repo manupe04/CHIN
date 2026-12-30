@@ -207,7 +207,8 @@ const es = {
     ['Q W E', 'power ups'],
   ] as [string, string][],
   keysManual: ['R', 'reponer'] as [string, string],
-  needs: 'pide',
+  /* The tag of a Comodín. Before "ocho" and "once" the "o" turns into "u". */
+  needs: (a: number, b?: number) => (b === undefined ? `pide ${a}` : `pide ${a} ${b === 8 || b === 11 ? 'u' : 'o'} ${b}`),
   space: 'Espacio',
   joker: 'Comodín',
   rulesBody: [
@@ -595,7 +596,7 @@ const en: Dict = {
     ['Q W E', 'power ups'],
   ],
   keysManual: ['R', 'refill'],
-  needs: 'needs',
+  needs: (a: number, b?: number) => (b === undefined ? `needs ${a}` : `needs ${a} or ${b}`),
   space: 'Space',
   joker: 'Joker',
   rulesBody: [

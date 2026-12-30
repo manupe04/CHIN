@@ -154,7 +154,7 @@ export const TAG_H = 24;
 /** How far the arrow over a chosen card reaches above it, stack and all. */
 export const PICK_RISE = 28;
 /**
- * Where the tag of a Comodín ("pide 5 · 7") goes in the box of its Montón: on the card, at the middle
+ * Where the tag of a Comodín ("pide 5 o 7") goes in the box of its Montón: on the card, at the middle
  * of its far edge. Under the card, the stacks of the Mano cover it.
  */
 export const needsSpot = (p: Lying): Point => ({ x: (p.tl + p.tr) / 2, y: 4 });

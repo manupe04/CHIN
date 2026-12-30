@@ -601,7 +601,7 @@
             {/each}
             {#if needs[i]}
               {@const spot = needsSpot(p)}
-              <span class="tag tag--gold tb-tag tb-needs" style="left:{snap(spot.x)}px;top:{spot.y}px">{t.needs} {needs[i]!.join(' · ')}</span>
+              <span class="tag tag--gold tb-tag tb-needs" style="left:{snap(spot.x)}px;top:{spot.y}px">{t.needs(needs[i]![0], needs[i]![1])}</span>
             {/if}
           </button>
         {/each}
