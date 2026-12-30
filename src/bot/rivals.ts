@@ -109,5 +109,9 @@ export const RIVALS: RivalProfile[] = [cami, beba, rufino, nelida, aurelio];
 /** The seven of the Tabla of Buenos Aires, in the order they are played, and its Campeón. */
 export const BUENOS_AIRES = { table: [cami, pocho, beba, walter, chola, tito, nelly], champion: rufino };
 
+/** The Campeones of the last two Regiones, who can be played in the Partida suelta before their Región is. */
+export const NOROESTE_CHAMPION = nelida;
+export const PATAGONIA_CHAMPION = aurelio;
+
 export const ALL_RIVALS: RivalProfile[] = [...new Set([...RIVALS, ...BUENOS_AIRES.table])];
 export const rivalOf = (id: RivalId): RivalProfile => ALL_RIVALS.find((r) => r.id === id)!;

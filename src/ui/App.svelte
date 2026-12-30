@@ -182,12 +182,13 @@
     {@const who = viewed}
     <Profile
       rival={who}
-      onchallenge={viewedFrom === 'rivals'
+      onchallenge={viewedFrom === 'rivals' && vuelta.canChallenge(who.id)
         ? () => {
             first = false;
             prepare(who);
           }
         : undefined}
+      locked={viewedFrom === 'rivals' && !vuelta.canChallenge(who.id)}
       onback={() => go(viewedFrom)}
     />
   {:else if screen === 'prep'}

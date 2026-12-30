@@ -1,4 +1,4 @@
-import type { RivalId, RivalProfile } from '../bot/rivals';
+import { RIVALS, type RivalId, type RivalProfile } from '../bot/rivals';
 import { loadVuelta, saveVuelta, type VueltaSave } from '../lib/storage';
 import { REGIONS, regionOf, type RegionId, type RegionPlay } from '../torneo/regions';
 import { newTorneo, placeOf, record, stage, standings, type Outcome, type Stage, type Torneo } from '../torneo/torneo';
@@ -81,9 +81,14 @@ export const vuelta = new (class {
     this.#save();
   }
 
-  /** Beaten in La Vuelta: from then on that Rival can be played in a Partida suelta. */
+  /** Beaten in La Vuelta. */
   hasBeaten(rival: RivalId): boolean {
     return this.#saved.beaten.includes(rival);
+  }
+
+  /** Can be played in a Partida suelta: one of the five that always can, or one already beaten in La Vuelta. */
+  canChallenge(rival: RivalId): boolean {
+    return RIVALS.some((r) => r.id === rival) || this.hasBeaten(rival);
   }
 
   /** What the Mozo tells when a Región opens and when it is won, each only once. */

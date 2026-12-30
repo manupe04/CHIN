@@ -1,21 +1,23 @@
 <!--
-  Rivals: pick who to play against. The Rivals stand side by side, one for each level and those beaten in La Vuelta, and go on to the side when they do not fit; each one is a single button
-  (portrait, name, level and your record against them) that opens their profile, where they are challenged. A phone lying down leaves out the
-  line about the order and the one about how each one plays (screen readers still get the latter).
+  Rivals: pick who to play a Partida suelta against. The six Regiones are tabs; under them stand the eight Rivales of
+  the chosen one, the seven of its Tabla in order and the Campeón, all in view without scrolling. Each one is a single
+  button that opens their profile, where they are challenged. A Rival still to be beaten in La Vuelta is darkened and
+  says so; their profile can be read all the same.
 
   Props
     onsee    open the profile of a Rival.
-    last     the Rival whose profile was open, brought into view on coming back.
+    last     the Rival whose profile was open: the screen comes back to their Región.
     onback   back to Home.
 -->
 <script lang="ts">
-  import { ALL_RIVALS, RIVALS, type RivalId, type RivalProfile } from '../../bot/rivals';
+  import type { RivalId, RivalProfile } from '../../bot/rivals';
   import { app } from '../../game/session.svelte';
   import { vuelta } from '../../game/vuelta.svelte';
   import { i18n } from '../../lib/i18n.svelte';
+  import { sfx } from '../../lib/sound';
+  import { homeOf, REGIONS, regionOf, rivalsOf, type RegionId } from '../../torneo/regions';
   import Portrait from '../atoms/Portrait.svelte';
   import Stars from '../atoms/Stars.svelte';
-  import { sfx } from '../../lib/sound';
   import Shell from '../scene/Shell.svelte';
 
   let {
@@ -24,257 +26,298 @@
     onback,
   }: { onsee: (rival: RivalProfile) => void; last?: RivalId; onback: () => void } = $props();
 
-  const show = (li: HTMLElement, id: RivalId) => {
-    if (id === last) li.scrollIntoView({ inline: 'center', block: 'nearest' });
-  };
-
   const t = $derived(i18n.t);
   const copy = $derived(i18n.t.match);
   const uid = $props.id();
 
-  /** One Rival for each level, and those already beaten in La Vuelta, from easiest to hardest. */
-  const rivals = $derived(ALL_RIVALS.filter((r) => RIVALS.includes(r) || vuelta.hasBeaten(r.id)).sort((a, b) => a.stars - b.stars));
+  // Only where the screen opens: from then on the tabs decide.
+  // svelte-ignore state_referenced_locally
+  let region = $state<RegionId>(last ? homeOf(last) : vuelta.current);
+  const rivals = $derived(rivalsOf(region));
+  /** The Región is still being made: its Tabla is missing. */
+  const unfinished = $derived(!regionOf(region).play);
 
   const MAX_STARS = 5;
-  const record = (id: string) => app.history.rivals[id] ?? { w: 0, l: 0 };
+  const record = (id: RivalId) => app.history.rivals[id] ?? { w: 0, l: 0 };
   /** "1,5 de 5": the level in words, with the decimal mark of the language. */
   const level = (stars: number) => copy.outOf(stars.toLocaleString(i18n.lang), MAX_STARS);
-  /** The hardest Rival, who gets a word of warning while there is no record against them. */
-  const toughest = RIVALS.reduce((a, b) => (b.stars > a.stars ? b : a));
+
+  function choose(id: RegionId) {
+    if (id === region) return;
+    sfx('click');
+    region = id;
+  }
+  /** Arrow keys, Home and End move the choice and the focus with it. */
+  function onkeydown(e: KeyboardEvent) {
+    const at = REGIONS.findIndex((r) => r.id === region);
+    const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: REGIONS.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    const next = (to + REGIONS.length) % REGIONS.length;
+    choose(REGIONS[next].id);
+    (e.currentTarget as HTMLElement).querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
+  }
 </script>
 
 <Shell label={t.rivals} title={copy.rivalsTitle} width="wide" {onback}>
   <div class="rv">
-    <p class="rv__order">{copy.rivalsOrder}</p>
-
-    <ul class="rv__list" aria-label={copy.rivalsTitle}>
-      {#each rivals as r (r.id)}
-        {@const rec = record(r.id)}
-        <li use:show={r.id}>
-          <button
-            type="button"
-            class="card"
-            aria-label={t.profileOf.seeWho(r.name)}
-            aria-describedby="{uid}-{r.id}-level {uid}-{r.id}-record {uid}-{r.id}-blurb"
-            onclick={() => {
-              sfx('click');
-              onsee(r);
-            }}
-          >
-            <span class="card__face"><Portrait recipe={r.avatar} size="lg" /></span>
-            <span class="card__who">
-              <span class="card__name">{r.name}</span>
-              <span class="card__nick">“{r.nick}”</span>
-              <span class="card__level" id="{uid}-{r.id}-level">
-                <span class="sr-only">{copy.levelWord} {level(r.stars)}</span>
-                <span aria-hidden="true" class="card__stars"><Stars value={r.stars} max={MAX_STARS} /></span>
-                <span aria-hidden="true">{level(r.stars)}</span>
-              </span>
-              <span class="card__record" id="{uid}-{r.id}-record">
-                {#if rec.w + rec.l > 0}
-                  <span class="card__won">{copy.won(rec.w)}</span>
-                  <span class="card__lost">{copy.lost(rec.l)}</span>
-                {:else}
-                  <span>{copy.noMatches}</span>
-                  {#if r === toughest}<span class="card__lost">{copy.toughest}</span>{/if}
-                {/if}
-              </span>
-            </span>
-            <span class="card__blurb" id="{uid}-{r.id}-blurb">{i18n.rival(r.id).blurb}</span>
-            <span class="card__cta" aria-hidden="true">{t.profileOf.see}</span>
-          </button>
-        </li>
+    <!-- svelte-ignore a11y_interactive_supports_focus -->
+    <div class="rv__tabs" role="tablist" aria-label={t.vuelta.choose} {onkeydown}>
+      {#each REGIONS as { id } (id)}
+        <button
+          type="button"
+          class="tab"
+          id="{uid}-tab-{id}"
+          role="tab"
+          aria-selected={id === region}
+          aria-controls="{uid}-panel"
+          tabindex={id === region ? 0 : -1}
+          onclick={() => choose(id)}
+        >
+          {t.vuelta.regions[id]}
+        </button>
       {/each}
-    </ul>
+    </div>
+
+    <div class="rv__panel" id="{uid}-panel" role="tabpanel" aria-labelledby="{uid}-tab-{region}">
+      {#if rivals.length}
+        <ul class="rv__list">
+          {#each rivals as r, i (r.id)}
+            {@const rec = record(r.id)}
+            {@const open = vuelta.canChallenge(r.id)}
+            {@const champion = i === rivals.length - 1}
+            <li>
+              <button
+                type="button"
+                class="card"
+                class:card--shut={!open}
+                class:card--champion={champion}
+                aria-label={t.profileOf.seeWho(r.name)}
+                aria-describedby="{uid}-{r.id}"
+                onclick={() => {
+                  sfx('click');
+                  onsee(r);
+                }}
+              >
+                <span class="card__face"><Portrait recipe={r.avatar} /></span>
+                <span class="card__who" id="{uid}-{r.id}">
+                  <span class="card__name">{i18n.rival(r.id).short}</span>
+                  <span class="card__nick">“{r.nick}”</span>
+                  <span class="card__stars"><Stars value={r.stars} max={MAX_STARS} label="{copy.levelWord} {level(r.stars)}" /></span>
+                  {#if champion}<span class="card__title">{t.vuelta.champion}</span>{/if}
+                  <span class="card__record">
+                    {#if !open}
+                      <span>{t.vuelta.name}</span>
+                    {:else if rec.w + rec.l}
+                      <span class="sr-only">{copy.won(rec.w)}, {copy.lost(rec.l)}</span>
+                      <span aria-hidden="true">{t.record(rec.w, rec.l)}</span>
+                    {:else}
+                      <span>{copy.noMatches}</span>
+                    {/if}
+                  </span>
+                </span>
+              </button>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+      {#if unfinished}<p class="rv__soon">{rivals.length ? copy.moreSoon : copy.noneYet}</p>{/if}
+    </div>
   </div>
 </Shell>
 
 <style>
   .rv {
+    flex: 1;
     display: flex;
     flex-direction: column;
+    justify-content: center;
     gap: var(--s-24);
     width: 100%;
-    margin-block: auto;
-  }
-  .rv__order {
-    margin: 0;
-    text-align: center;
-  }
-  .rv__list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(11.5rem, 1fr);
-    gap: var(--s-16);
-    /* more Rivales than fit go on to the side; the last one in view is cut, so it is plain that there are more */
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x proximity;
-    scrollbar-width: thin;
-    scrollbar-color: var(--c-frame) var(--c-frame-lo);
-  }
-  .rv__list li {
-    scroll-snap-align: start;
-    display: flex;
   }
 
-  /* One Rival, one button: a flat darker patch of wall, no frame around it. */
+  /* The Regiones: all six in one row, each as wide as its name asks for. */
+  .rv__tabs {
+    display: flex;
+    gap: var(--s-4);
+  }
+  .tab {
+    flex: 1 1 auto;
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: var(--h-ctl);
+    padding-inline: var(--s-8);
+    font: 400 var(--fs-h2) / var(--lh-h2) var(--font-display);
+    background: var(--wall-600);
+    box-shadow: inset 0 0 0 var(--px) var(--ink-0);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .rv .tab {
+    color: var(--bone-100);
+  }
+  .rv .tab[aria-selected='true'] {
+    color: var(--ink);
+    background: var(--gold-500);
+    box-shadow:
+      inset 0 0 0 var(--px) var(--ink-0),
+      inset 0 calc(var(--px) * -4) 0 0 var(--gold-700);
+  }
+
+  .rv__panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-16);
+    /* two rows of cards, so that changing the Región does not move the tabs */
+    min-height: calc(var(--card-h) * 2 + var(--s-16));
+    --card-h: 11rem;
+  }
+  .rv__list {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: minmax(var(--card-h), auto);
+    gap: var(--s-16);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .rv__list li {
+    display: flex;
+    min-width: 0;
+  }
+  .rv__soon {
+    margin: auto;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  /* One Rival, one button: a flat darker patch of wall. */
   .card {
     box-sizing: border-box;
     width: 100%;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto 1fr auto;
-    justify-items: center;
-    row-gap: var(--s-12);
-    padding: var(--s-24) var(--s-16) var(--s-16);
-    text-align: center;
+    display: flex;
+    align-items: center;
+    gap: var(--s-12);
+    padding: var(--s-12);
+    text-align: start;
     background-color: var(--wall-900);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .card--champion {
+    box-shadow: inset 0 0 0 2px var(--c-frame);
   }
   @media (hover: hover) {
     .card:hover {
       background-color: var(--wall-700);
-    }
-    .card:hover .card__cta {
-      background-color: var(--teal-600);
     }
   }
   .card:active {
     background-color: var(--wall-700);
   }
   .card__face {
-    display: block;
+    flex: none;
   }
   .card__face :global(.avatar-frame) {
-    --av: 128;
+    --av: 64;
+  }
+  .card--shut .card__face {
+    filter: brightness(0.45) saturate(0.6);
   }
   .card__who {
     display: flex;
     flex-direction: column;
-    align-items: center;
+    gap: var(--s-2);
     min-width: 0;
   }
   .card__name {
-    font: 400 var(--fs-h2) / var(--lh-h2) var(--font-display);
+    font: 400 2rem / var(--lh-h1) var(--font-display);
     color: var(--c-text-strong);
   }
-  .card__nick {
+  .card__nick,
+  .card__title {
     color: var(--gold-100);
     line-height: var(--lh-h2);
   }
-  .card__level {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: center;
-    column-gap: var(--s-8);
+  .card__title {
+    font: 400 var(--fs-body) / var(--lh-h2) var(--font-display);
+    color: var(--gold-500);
+  }
+  .card--shut .card__name,
+  .card--shut .card__nick {
+    color: var(--c-text-muted);
   }
   .card__stars :global(.rival__stars) {
     height: auto;
-    margin: 0;
+    margin: var(--s-2) 0;
   }
   .card__record {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    column-gap: var(--s-12);
     font-size: var(--fs-small);
-    line-height: var(--lh-small);
-  }
-  .card__won {
-    color: var(--green-100);
-  }
-  .card__lost {
-    color: var(--red-100);
-  }
-  .card__blurb {
-    align-self: start;
-    text-wrap: pretty;
-  }
-  .card__cta {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    justify-self: stretch;
-    min-height: var(--h-ctl);
-    font: 400 var(--fs-h2) / var(--lh-h2) var(--font-display);
-    background-color: var(--teal-700);
-    box-shadow: var(--pix-outline);
+    line-height: var(--lh-h2);
   }
 
-  /* A low window: how each one plays is in the profile. */
-  @media (max-height: 719px) {
-    .card__blurb {
-      display: none;
-    }
-  }
-  /* A phone lying down: the order and the blurbs give up their place, and the card tightens. */
-  @media (max-height: 560px) {
-    .rv__list {
-      gap: var(--s-12);
-    }
-    .rv__order,
-    .card__blurb {
-      display: none;
+  /* A tall window: the portrait on top, twice as big, and the words under it. */
+  @media (min-height: 760px) {
+    .rv__panel {
+      --card-h: 17.5rem;
     }
     .card {
-      grid-template-rows: auto 1fr auto;
-      row-gap: var(--s-4);
-      padding: var(--s-8);
-    }
-    .card__face :global(.avatar-frame) {
-      --av: 64;
-    }
-    .card__nick,
-    .card__name {
-      line-height: var(--lh-h1);
-    }
-    .card__record {
-      line-height: var(--lh-h2);
-    }
-  }
-  /* The shortest phones, so that a Rival with no record yet (two lines) still fits. */
-  @media (max-height: 349px) {
-    .card {
-      row-gap: 0;
-      padding-block: var(--s-4);
-    }
-    .card__level {
-      line-height: var(--lh-h2);
-    }
-  }
-  /* The bigger phones: the cards reach the bottom, with a bigger portrait and the air shared out inside. */
-  @media (min-height: 350px) and (max-height: 560px) {
-    .rv,
-    .rv__list {
-      flex: 1;
-    }
-    .rv {
-      margin-block: 0;
-    }
-    .card {
-      display: flex;
       flex-direction: column;
+      justify-content: center;
+      gap: var(--s-8);
+      text-align: center;
+    }
+    .card__who {
       align-items: center;
-      justify-content: space-evenly;
     }
-    .card__face :global(.avatar-frame) {
-      --av: 96;
-    }
-    .card__name {
-      font-size: var(--fs-h1);
-    }
-    .card__cta {
-      align-self: stretch;
-      min-height: clamp(44px, 14dvh, 56px);
-    }
-  }
-  @media (min-width: 800px) and (min-height: 420px) and (max-height: 560px) {
     .card__face :global(.avatar-frame) {
       --av: 128;
+    }
+  }
+  /* A phone lying down: the two rows share the height there is; the nickname is in the profile. */
+  @media (max-height: 560px) {
+    .rv {
+      gap: var(--s-8);
+    }
+    .tab {
+      min-height: 44px;
+      font-size: var(--fs-body);
+    }
+    .rv__panel {
+      --card-h: 0px;
+      flex: 1;
+      min-height: 0;
+    }
+    .rv__list {
+      flex: 1;
+      grid-template-rows: repeat(2, minmax(min-content, 1fr));
+      gap: var(--s-8);
+    }
+    .card {
+      gap: var(--s-8);
+      padding: var(--s-4) var(--s-8);
+    }
+    .card__nick {
+      display: none;
+    }
+    .card__who {
+      gap: 0;
+    }
+    .card__name {
+      font-size: 1.625rem;
+      line-height: 1;
+    }
+    .card__title,
+    .card__record {
+      line-height: 1.05;
+    }
+  }
+  @media (max-height: 560px) and (max-width: 831px) {
+    .card__name {
+      font-size: var(--fs-h2);
+    }
+  }
+  @media (max-height: 560px) and (max-width: 767px) {
+    .card__face :global(.avatar-frame) {
+      --av: 32;
     }
   }
 </style>

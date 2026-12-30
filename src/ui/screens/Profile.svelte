@@ -5,6 +5,7 @@
   Props
     rival         the Rival.
     onchallenge   play a Partida suelta against them. Without it there is no button (La Vuelta decides who is next).
+    locked        say that they have to be beaten in La Vuelta first, where the button would be.
     onback        back to where it was opened.
 -->
 <script lang="ts">
@@ -16,7 +17,12 @@
   import Stars from '../atoms/Stars.svelte';
   import Shell from '../scene/Shell.svelte';
 
-  let { rival, onchallenge = undefined, onback }: { rival: RivalProfile; onchallenge?: () => void; onback: () => void } = $props();
+  let {
+    rival,
+    onchallenge = undefined,
+    locked = false,
+    onback,
+  }: { rival: RivalProfile; onchallenge?: () => void; locked?: boolean; onback: () => void } = $props();
 
   const t = $derived(i18n.t.profileOf);
   const copy = $derived(i18n.t.match);
@@ -34,6 +40,8 @@
       <span class="pf__stars"><Stars value={rival.stars} label="{copy.levelWord} {copy.outOf(rival.stars.toLocaleString(i18n.lang), 5)}" /></span>
       {#if onchallenge}
         <Btn variant="primary" size="lg" block label={copy.challengeWho(rival.name)} onclick={onchallenge}>{i18n.t.challenge}</Btn>
+      {:else if locked}
+        <p class="pf__locked">{t.locked}</p>
       {/if}
     </div>
 
@@ -79,7 +87,8 @@
     --px: 2px;
     margin-top: var(--s-8);
   }
-  .pf__who :global(.btn) {
+  .pf__who :global(.btn),
+  .pf .pf__locked {
     margin-top: var(--s-24);
   }
 
@@ -131,8 +140,12 @@
       --px: 1px;
       margin-top: var(--s-2);
     }
-    .pf__who :global(.btn) {
+    .pf__who :global(.btn),
+    .pf .pf__locked {
       margin-top: var(--s-8);
+    }
+    .pf__locked {
+      line-height: 1.15;
     }
     .pf__board {
       gap: var(--s-6);

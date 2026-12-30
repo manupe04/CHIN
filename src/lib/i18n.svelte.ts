@@ -320,13 +320,13 @@ const es = {
   /** The way into and out of a Partida: Rivals, Preparation and Result. */
   match: {
     rivalsTitle: '¿Contra quién jugás?',
-    rivalsOrder: 'De menos a más difícil.',
     levelWord: 'Nivel',
     outOf: (value: string, max: number) => `${value} de ${max}`,
     won: (n: number) => `Ganaste ${n}`,
     lost: (n: number) => `Perdiste ${n}`,
     noMatches: 'Sin partidas',
-    toughest: 'El más duro.',
+    moreSoon: 'Los demás Rivales de esta Región llegan pronto.',
+    noneYet: 'Los Rivales de esta Región llegan pronto.',
     challengeWho: (name: string) => `Desafiar a ${name}`,
     settings: 'Ajustes de la Partida',
     withPowerUps: 'Con power ups',
@@ -347,12 +347,12 @@ const es = {
   },
   /** The profile of a Rival (ui/screens/Profile). */
   profileOf: {
-    see: 'Ver perfil',
     seeWho: (name: string) => `Ver el perfil de ${name}`,
     story: 'Su historia:',
     plays: 'Cómo juega:',
     weak: 'Punto débil:',
     versus: 'Contra vos:',
+    locked: 'Primero hay que ganarle en La Vuelta.',
     record: (won: number, lost: number) => `${won} ${won === 1 ? 'ganada' : 'ganadas'}, ${lost} ${lost === 1 ? 'perdida' : 'perdidas'}`,
   },
   /** La Vuelta: the tour of the Regiones (ui/screens/Vuelta, Duel, Story, and the result of a Torneo). */
@@ -755,13 +755,13 @@ const en: Dict = {
   },
   match: {
     rivalsTitle: 'Who will you play?',
-    rivalsOrder: 'From easiest to hardest.',
     levelWord: 'Level',
     outOf: (value, max) => `${value} of ${max}`,
     won: (n) => `Won ${n}`,
     lost: (n) => `Lost ${n}`,
     noMatches: 'No matches yet',
-    toughest: 'The toughest.',
+    moreSoon: 'The other Rivals of this region are coming soon.',
+    noneYet: 'The Rivals of this region are coming soon.',
     challengeWho: (name) => `Challenge ${name}`,
     settings: 'Match settings',
     withPowerUps: 'With power ups',
@@ -780,12 +780,12 @@ const en: Dict = {
     changeRival: 'Change Rival',
   },
   profileOf: {
-    see: 'See profile',
     seeWho: (name) => `See the profile of ${name}`,
     story: 'Story:',
     plays: 'How they play:',
     weak: 'Weak point:',
     versus: 'Against you:',
+    locked: 'First you have to beat them in La Vuelta.',
     record: (won, lost) => `${won} won, ${lost} lost`,
   },
   vuelta: {
