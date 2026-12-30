@@ -23,6 +23,8 @@
     children  the choices. In `split`, a heading (`.sign`) that is a direct child gets its size here, so every title is
               the same.
     split     see above.
+    region    optional: the Bodegón of that Región, with its wall, counter, stools and what is served, out of its kit
+              (bodegones.ts). Its colours come from outside (App.svelte). Without it, the one of Buenos Aires.
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
@@ -37,9 +39,18 @@
   import Glint from '../motion/Glint.svelte';
   import Motes from '../motion/Motes.svelte';
   import Rising, { type Speck } from '../motion/Rising.svelte';
+  import type { RegionId } from '../../torneo/regions';
   import BackBar from './BackBar.svelte';
+  import { KIT, isAway, type KitPiece } from './bodegones';
+  import { kitArt } from './kit';
 
-  let { head = undefined, children, split = false }: { head?: Snippet; children: Snippet; split?: boolean } = $props();
+  let {
+    head = undefined,
+    children,
+    split = false,
+    region = undefined,
+  }: { head?: Snippet; children: Snippet; split?: boolean; region?: RegionId } = $props();
+  const away = $derived(isAway(region) ? region : null);
 
   interface Drink {
     src: string;
@@ -70,6 +81,16 @@
     [{ src: whisky, w: 24, glint: [4, 37] }],
   ];
   const STOOLS = 3;
+  /** The same, with what is served in the Región. */
+  const served = $derived.by(() => {
+    if (!away) return { left: LEFT, right: RIGHT };
+    const of = (piece: KitPiece): Drink => ({ src: kitArt(away, piece), w: KIT[piece].w });
+    return {
+      left: [[of('bottle')], [of('drink')], [of('drink')]],
+      right: [[of('snack')], [of('drink'), of('bottle')]],
+    };
+  });
+  const tiles = $derived(away ? `--wall-art:url("${kitArt(away, 'wall')}");--counter-art:url("${kitArt(away, 'counter')}")` : undefined);
 </script>
 
 {#snippet row(sets: Drink[][], first: number)}
@@ -86,14 +107,14 @@
   {/each}
 {/snippet}
 
-<div class={['bar', split && 'bar--split']}>
+<div class={['bar', split && 'bar--split', away && 'bar--away']} style={tiles}>
   <div class="bar__wall">
     <div class="bar__room">
       <div class="bar__scenery" aria-hidden="true">
-        <div class="bar__shelves"><BackBar /></div>
+        <div class="bar__shelves"><BackBar {region} /></div>
         <div class="bar__mozo"><img src={mozo} alt="" /><span class="bar__lids"></span></div>
-        <div class="bar__standing bar__standing--left">{@render row(LEFT, 1)}</div>
-        <div class="bar__standing bar__standing--right">{@render row(RIGHT, 3)}</div>
+        <div class="bar__standing bar__standing--left">{@render row(served.left, 1)}</div>
+        <div class="bar__standing bar__standing--right">{@render row(served.right, 3)}</div>
       </div>
       {#if head}<div class="bar__head">{@render head()}</div>{/if}
     </div>
@@ -101,7 +122,7 @@
   </div>
   <div class="bar__air"><Motes /></div>
   <div class="bar__counter" aria-hidden="true">
-    {#each { length: STOOLS }, i (i)}<img class="bar__stool" src={stool} alt="" />{/each}
+    {#each { length: STOOLS }, i (i)}<img class="bar__stool" src={away ? kitArt(away, 'stool') : stool} alt="" />{/each}
   </div>
 </div>
 
@@ -356,6 +377,15 @@
           var(--teal-900) 0 50%
         )
         0 32px / calc(var(--tile) * 2) calc(var(--tile) * 2);
+  }
+  /* The wall and the counter of another Región are drawn: tiles at the size of what is around them. */
+  .bar--away {
+    background:
+      radial-gradient(45% 55% at 27% 30%, var(--c-glow), transparent),
+      var(--wall-art) 0 0 / calc(48px * var(--piece)) var(--wall-800);
+  }
+  .bar--away .bar__counter {
+    background: var(--counter-art) 0 0 / calc(48px * var(--art)) repeat-x var(--ink-0);
   }
   .bar__stool {
     flex: none;

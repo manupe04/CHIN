@@ -109,6 +109,7 @@ Component classes (`.sign`, `.panel`, `.panel--chalk`, `.seg`, `.input`, `.tag`,
 | Bottles (58 tall, 20 to 26 wide; `cola` 20 x 52, `orange-juice` carton 28 x 54) | `design/pixel/sources/bottles/` | `src/assets/pixel/scenery/bottles/` |
 | Glasses: `flute` 14 x 46, `whisky` 24 x 24, `fernet-cola` 20 x 36, `wine` 20 x 38; empty, `flute-empty`, `whisky-empty`, `tall-empty`, `wine-empty` | `design/pixel/sources/glasses/` | `src/assets/pixel/scenery/glasses/` |
 | Power ups: icons, frame, effects | `design/pixel/sources/powerups/` | `src/assets/pixel/powerups/`, written by `npm run powerups` |
+| Bodegón of each Región but Buenos Aires, eleven pieces: sizes in `src/ui/scene/bodegones.ts` | `design/pixel/sources/bodegones/<región>/` | `src/assets/pixel/bodegones/<región>/`, written by `npm run bodegones` |
 | Map of La Vuelta | `design/pixel/sources/map/la-vuelta-map.pxo` | `src/assets/pixel/map/`, written by `npm run mapa` |
 | Hats won in La Vuelta, `hat-*` (32 x 32) | `design/pixel/sources/avatars/` | the symbols of the same name in `pieces.svg`, written by `npm run premios` |
 | Pictures won in La Vuelta (56 x 72): `frame-obelisco`, `frame-molino`, `frame-cataratas`, `frame-aconcagua`, `frame-cerro`, `frame-faro` | `design/pixel/sources/wall/` | `src/assets/pixel/scenery/wall/`, written by `npm run premios` |
@@ -129,6 +130,13 @@ For new or retouched art. Art that is not being touched stays as it is.
 2. Save the `.pxo` under `design/pixel/sources/<group>/`.
 3. Export a PNG at 1x to the matching folder in `src/assets/pixel/`.
 4. If the size changed, update it where the piece is placed (`PIECES` in `BackBar.svelte` for the shelves).
+
+### Bodegones of the Regiones
+
+Open a file of `design/pixel/sources/bodegones/<región>/`, change it, save it and run `npm run bodegones` (or
+`npm run bodegones -- cuyo` for one). `--preview out.png` shows the pieces and a sketch of the scene without exporting.
+The canvas stays the size it is; `wall` and `counter` are tiles, with no empty pixels. The colours of the walls are in
+`BODEGONES`, and they also reach the Tabla, the duel, the Partida and the result of that Torneo.
 
 ### Map of La Vuelta
 

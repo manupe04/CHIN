@@ -40,14 +40,17 @@ Style: the one of `sources/bottles`, `sources/bar` and `sources/wall`. One pixel
 ## Tasks
 
 - [x] T1  Kit, colours, exporter and preview. S2. inline
-- [ ] T2  Pampa y Centro. S1 S2. delegated (parallel drawing)
-- [ ] T3  Litoral. S1 S2. delegated
-- [ ] T4  Cuyo. S1 S2. delegated
-- [ ] T5  Noroeste. S1 S2. delegated
-- [ ] T6  Patagonia. S1 S2. delegated
-- [ ] T7  The scene and the colours in the game. S4 S5. inline
+- [x] T2  Pampa y Centro. S1 S2. delegated (parallel drawing)
+- [x] T3  Litoral. S1 S2. delegated
+- [x] T4  Cuyo. S1 S2. delegated
+- [x] T5  Noroeste. S1 S2. delegated
+- [x] T6  Patagonia. S1 S2. delegated
+- [x] T7  The scene and the colours in the game. S4 S5. inline
 
 ## Log
 
 - **L1** (2026-12-29) Original request, answering "¿Querés que lo próximo sea darle a cada una su propio Bodegón?": "Sí, hacé un Bodegón propio para cada región. Utiliza pixelorama, no te olvides, delega en subagentes la creacion para cada uno o lo que veas necesario"
 - **L2** The one open Pixelorama was in use by another session, with its own files open, and its commands act on the active canvas. So the agents write Pixelorama projects with `design/pixel/tools/pxo.mjs`, which does not touch that window.
+- **L3** Five drawing agents (Sonnet, medium), 55 pieces. The parent looked at every one and redrew the guampa of the Litoral, which looked like a boot.
+- **L4** The other session had saved nothing in Pixelorama for two and a half hours, so one piece of each Región was opened there: all five open with their named layers. The other 50 come out of the same writer and were not opened one by one. The window was left as it was.
+- **L5** RED before GREEN for the kit and the colours. 811 tests pass, 0 type errors, the build finishes. In a run with three browsers open, 4 tests failed; those files pass alone. Seen over a build, in Spanish: the opening and the closing of the six Regiones at 667x320, 740x304, 832x360, 932x430, 1024x600, 1366x650 and 1920x970, and the Tabla, duel and Partida of some. Under 740 px wide the drink stays out, for lack of room. Not tried on a real phone.

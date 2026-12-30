@@ -30,6 +30,7 @@
   import Story from './screens/Story.svelte';
   import Torneo from './screens/Torneo.svelte';
   import Vuelta from './screens/Vuelta.svelte';
+  import { bodegonColours } from './scene/bodegones';
   import type { Screen } from './screens/screen';
 
   // The first time, the tutorial is offered before the home screen.
@@ -59,6 +60,14 @@
   /** La Vuelta: the Región chosen, and whether the Partida in course is one of its Torneo. */
   let region = $state<RegionId>(vuelta.current);
   let touring = $state(false);
+  /** The Región the person is in, whose Bodegón colours the screen: its own screens and the Partidas of its Torneo. */
+  const inside = $derived(
+    screen === 'story' || screen === 'torneo' || screen === 'duel' ||
+      (screen === 'profile' && viewedFrom === 'torneo') ||
+      (touring && (screen === 'table' || screen === 'result'))
+      ? region
+      : null,
+  );
   /** The first Partida, right after the tutorial: its result leads to La Vuelta. */
   let first = $state(false);
   let round = $state(0);
@@ -158,7 +167,7 @@
 <Sprites />
 {#if upright.current}<Rotate />{/if}
 
-<div inert={upright.current}>
+<div inert={upright.current} style={bodegonColours(inside)}>
   {#if screen === 'home'}
     <Home {go} />
   {:else if screen === 'vuelta'}

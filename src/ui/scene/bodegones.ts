@@ -35,3 +35,31 @@ export const BODEGONES: Record<AwayId, { wall: [string, string, string, string] 
   noroeste: { wall: ['#2a1008', '#4c2010', '#653019', '#864426'] },
   patagonia: { wall: ['#0a1628', '#152a47', '#1f3c62', '#2e5382'] },
 };
+
+export const isAway = (region: RegionId | null | undefined): region is AwayId => !!region && region in BODEGONES;
+
+/**
+ * The colours of a Bodegón as an inline style, for everything inside. The role tokens that come from the walls go
+ * too: `tokens.css` works them out at the root, so they would keep the walls of Buenos Aires.
+ */
+export function bodegonColours(region: RegionId | null | undefined): string | undefined {
+  if (!isAway(region)) return undefined;
+  const [deep, base, panel, light] = BODEGONES[region].wall;
+  const tokens = {
+    'wall-900': deep,
+    'wall-800': base,
+    'wall-joint': panel,
+    'wall-700': panel,
+    'wall-600': light,
+    'c-room': base,
+    'c-room-deep': deep,
+    'c-surface': panel,
+    'c-surface-hi': light,
+    'c-surface-lo': deep,
+    'c-plain-bg': base,
+    'c-plain-dot': panel,
+  };
+  return Object.entries(tokens)
+    .map(([name, hex]) => `--${name}:${hex}`)
+    .join(';');
+}

@@ -24,7 +24,7 @@
 </script>
 
 <Shell label={heading} background="bar">
-  <BarScene split>
+  <BarScene split {region}>
     <h1 class="sign st__sign" class:sign--gold={part === 'close'}>{heading}</h1>
     <Say who={i18n.t.tutorialScreen.mozo} tail class="st__say st__say--{part}">
       {#each lines as line, i (i)}<p>{line}</p>{/each}
@@ -126,7 +126,7 @@
     }
   }
   @media (max-height: 315px) {
-    :global(.st__say--close) p {
+    :global(.say.st__say) p {
       line-height: 1.2;
     }
   }

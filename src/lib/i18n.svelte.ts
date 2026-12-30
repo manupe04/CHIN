@@ -428,7 +428,7 @@ const es = {
     prize: {
       'buenos-aires': { hat: 'Sombrero: Funyi', back: 'Dorso: Verde', wall: 'Cuadro del Obelisco' },
       'pampa-centro': { hat: 'Sombrero: Chambergo', back: 'Dorso: Mostaza', wall: 'Cuadro del molino' },
-      litoral: { hat: 'Tocado de comparsa', back: 'Dorso: Turquesa', wall: 'Cuadro de las Cataratas' },
+      litoral: { hat: 'Tocado de comparsa', back: 'Dorso: Turquesa', wall: 'Cuadro de Cataratas' },
       cuyo: { hat: 'Corona de la Vendimia', back: 'Dorso: Violeta', wall: 'Cuadro del Aconcagua' },
       noroeste: { hat: 'Gorro norteño', back: 'Dorso: Terracota', wall: 'Cuadro del cerro' },
       patagonia: { hat: 'Gorro de corderito', back: 'Dorso: Azul', wall: 'Cuadro del faro' },
