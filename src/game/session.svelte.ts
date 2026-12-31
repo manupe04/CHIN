@@ -8,6 +8,7 @@ import { i18n } from '../lib/i18n.svelte';
 import { chinSfx, powerSfx, setVolume, sfx } from '../lib/sound';
 import { cardCount, deckCount } from '../engine/rules';
 import { tableFrom } from '../engine/setup';
+import type { Portrait } from '../avatar/avatar';
 import { homeOf, type RegionId } from '../torneo/regions';
 import { pointsFor } from '../torneo/torneo';
 import { logros } from './logros.svelte';
@@ -69,6 +70,10 @@ export const app = new (class {
     if (!savePhoto(photo)) return false;
     this.photo = photo;
     return true;
+  }
+  /** The Avatar of the person as it is drawn: with the Parches won so far, in case it wears the Campera. */
+  get avatar(): Portrait {
+    return { ...this.settings.avatar, patches: vuelta.prizes.map((p) => p.patch) };
   }
   get name() {
     return this.settings.name.trim() || i18n.t.guest;

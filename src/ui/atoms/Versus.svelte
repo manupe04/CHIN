@@ -17,7 +17,7 @@
     class   extra classes: the placement (`at`) and your own class for --x / --y / width.
 -->
 <script lang="ts">
-  import type { AvatarRecipe } from '../../avatar/avatar';
+  import type { Portrait as Recipe } from '../../avatar/avatar';
   import Portrait from './Portrait.svelte';
 
   let {
@@ -28,8 +28,8 @@
     class: cls = '',
     bare = false,
   }: {
-    you: { name: string; recipe: AvatarRecipe; photo?: string | null };
-    rival: { name: string; recipe: AvatarRecipe };
+    you: { name: string; recipe: Recipe; photo?: string | null };
+    rival: { name: string; recipe: Recipe };
     word: string;
     size?: 'sm' | 'md' | 'lg' | 'xl';
     class?: string;

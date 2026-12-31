@@ -1,12 +1,11 @@
 <script lang="ts">
-  import { avatarSvg, type Portrait } from '../avatar/avatar';
+  import { SIDE, avatarPixels, type Portrait } from '../avatar/avatar';
   import { PHOTO_ART_SIDE, PHOTO_SIDE, photoGrid, pixelatePhoto } from '../lib/photo';
 
   /**
-   * The pixel portrait, without a frame. A built Avatar is a 32 x 32 drawing. With `photo` that picture is shown
-   * instead, pixelated to 64 x 64 (32 x 32 in a box that cannot hold 64 a whole number of times). Without `scale`
-   * it fills the width of its container, which should then be a whole multiple of 32 art pixels; with `scale` it
-   * sizes itself to that many screen pixels per art pixel of the 32 grid.
+   * The pixel portrait, without a frame. A built Avatar is a 64 x 64 drawing. With `photo` that picture is shown
+   * instead, pixelated to 64 x 64 (32 x 32 in a box that cannot hold 64 a whole number of times). Without `scale` it
+   * fills the width of its container; with `scale` it sizes itself to 32 times that many screen pixels.
    */
   let {
     recipe,
@@ -17,7 +16,18 @@
 
   let canvas: HTMLCanvasElement | undefined = $state();
   let box = $state(0);
+  let density = $state(1);
   const grid = $derived(photoGrid(box));
+  /**
+   * How many screen pixels an art pixel takes. When it is a fraction under 3, whole art pixels would come out of
+   * visibly different sizes, or go missing under 1, and that eats the eyes first: there the browser blends them.
+   */
+  const each = $derived((box * density) / SIDE);
+  const soft = $derived(!photo && box > 0 && each < 3 && Math.abs(each - Math.round(each)) > 0.01);
+
+  $effect(() => {
+    if (canvas && !photo) canvas.getContext('2d')?.putImageData(new ImageData(avatarPixels(recipe), SIDE, SIDE), 0, 0);
+  });
 
   // The stored picture keeps its full size; only what is drawn here is pixelated, so nothing is lost.
   $effect(() => {
@@ -46,24 +56,26 @@
   });
 </script>
 
-{#if photo}
-  <!-- The picture is also the background, so it still shows if the canvas cannot be drawn. -->
+<svelte:window bind:devicePixelRatio={density} />
+
+<!-- A canvas each: the picture changes the size of its own. It is also the background, in case the canvas cannot be drawn. -->
+{#key photo === null}
   <canvas
-    class="avatar photo"
+    class="avatar"
     class:fixed={scale !== undefined}
+    class:photo
+    class:soft
     style:--scale={scale}
-    style:background-image="url({photo})"
-    width={PHOTO_ART_SIDE}
-    height={PHOTO_ART_SIDE}
+    style:background-image={photo ? `url(${photo})` : undefined}
+    width={photo ? PHOTO_ART_SIDE : SIDE}
+    height={photo ? PHOTO_ART_SIDE : SIDE}
     role={title ? 'img' : undefined}
     aria-label={title || undefined}
     aria-hidden={title ? undefined : 'true'}
     bind:clientWidth={box}
     bind:this={canvas}
   ></canvas>
-{:else}
-  <span class="avatar" class:fixed={scale !== undefined} style:--scale={scale}>{@html avatarSvg(recipe, title)}</span>
-{/if}
+{/key}
 
 <style>
   .avatar {
@@ -74,17 +86,14 @@
     flex: none;
     image-rendering: pixelated;
   }
-  /* One art pixel is `--px` screen pixels (1 on a phone, 2 on a wide screen); `--scale` multiplies it by a whole number. */
+  .soft {
+    image-rendering: auto;
+  }
+  /* `--px` is 1 on a phone and 2 on a wide screen; `--scale` multiplies it by a whole number. */
   .fixed {
     width: calc(var(--px, 1px) * 32 * var(--scale));
   }
   .photo {
     background: #1a100c center / cover no-repeat;
-  }
-  .avatar :global(svg) {
-    display: block;
-    width: 100%;
-    height: 100%;
-    shape-rendering: crispEdges;
   }
 </style>

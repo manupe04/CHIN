@@ -1,5 +1,5 @@
 import { deckCount } from '../engine/rules';
-import { PARROQUIANO, cleanAvatar, migrateAvatar, type Portrait } from '../avatar/avatar';
+import { PARROQUIANO, RECIPE_VERSION, cleanAvatar, migrateAvatar, type AvatarRecipe } from '../avatar/avatar';
 import { ALL_RIVALS, type RivalId } from '../bot/rivals';
 import { ALL_POWERS, POWERS_DEALT, type Options, type PowerId } from '../engine/types';
 import { LOGRO_IDS, type LogroId } from '../logros/logros';
@@ -22,7 +22,7 @@ export interface Settings {
   loadout: PowerId[];
   look: Look;
   /** El retrato armado del jugador. Se conserva aunque use una imagen propia. */
-  avatar: Portrait;
+  avatar: AvatarRecipe;
   /** The colour of the Dorso. All but red are won in La Vuelta. */
   back: GameBack;
   /** Si ya se le ofreció el tutorial a esta persona. */
@@ -77,7 +77,7 @@ export function loadSettings(): Settings {
     options: defaultOptions(),
     loadout: [],
     look: defaultLook(),
-    avatar: { ...PARROQUIANO },
+    avatar: { ...PARROQUIANO, v: RECIPE_VERSION } as AvatarRecipe,
     back: 'rojo',
     tutorialSeen: false,
   });
@@ -87,13 +87,14 @@ export function loadSettings(): Settings {
   s.loadout = Array.isArray(s.loadout) ? ALL_POWERS.filter((id) => s.loadout.includes(id)).slice(0, POWERS_DEALT) : [];
   s.look = cleanLook(s.look);
   if (!GAME_BACKS.includes(s.back)) s.back = 'rojo';
-  // A save from the art deco version names pieces that no longer exist: translate them by meaning first,
+  // An older save names pieces that no longer exist: translate them by meaning first,
   // or cleaning would swap each one for a random piece.
   s.avatar = cleanAvatar(migrateAvatar(s.avatar), AVATAR_SEED);
   s.tutorialSeen = s.tutorialSeen === true;
   return s;
 }
-export const saveSettings = (s: Settings) => save('settings', s);
+/** The Avatar goes with the version of its pieces, so the next one knows how to read it. */
+export const saveSettings = (s: Settings) => save('settings', { ...s, avatar: { ...s.avatar, v: RECIPE_VERSION } });
 
 export const emptyHistory = (): History => ({ rivals: {}, chinOk: 0, chinBad: 0, powers: 0, playMs: 0 });
 export const loadHistory = () => load<History>('history', emptyHistory());

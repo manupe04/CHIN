@@ -6,7 +6,7 @@ export const PHOTO_ART_SIDE = 64;
 
 /**
  * The grid to draw an own picture on inside a square box `box` CSS pixels wide: 64 when the box holds it a whole
- * number of times, otherwise the 32 of a built Avatar, so art pixels stay the same size. An unmeasured box gets 64.
+ * number of times, otherwise 32. An unmeasured box gets 64.
  */
 export const photoGrid = (box: number): 32 | 64 => (box % PHOTO_ART_SIDE === 0 ? 64 : 32);
 

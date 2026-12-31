@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
-import { PRIZE_HATS } from '../avatar/avatar';
+import { PATCHES, PRIZE_BACKDROPS, PRIZE_HATS } from '../avatar/avatar';
 import { i18n } from '../lib/i18n.svelte';
 import { GAME_BACKS } from '../lib/storage';
 import { PRIZES } from './prizes';
@@ -13,8 +13,10 @@ describe('the prizes of La Vuelta', () => {
     i18n.lang = 'es';
   });
 
-  it('every Región gives a hat, a Dorso and a picture that no other gives', () => {
+  it('every Región gives a hat, a Fondo, a Parche, a Dorso and a picture that no other gives', () => {
     expect(all.map((p) => p.hat)).toEqual([...PRIZE_HATS]);
+    expect(all.map((p) => p.bg)).toEqual([...PRIZE_BACKDROPS]);
+    expect(all.map((p) => p.patch)).toEqual([...PATCHES]);
     expect(['rojo', ...all.map((p) => p.back)]).toEqual([...GAME_BACKS]);
     expect(new Set(all.map((p) => p.wall)).size).toBe(REGIONS.length);
   });
@@ -31,6 +33,8 @@ describe('the prizes of La Vuelta', () => {
         const said = t.vuelta.prize[id];
         expect(said.hat.toLowerCase()).toContain(t.hats[PRIZES[id].hat].toLowerCase());
         expect(said.back).toContain(t.custom.backs[PRIZES[id].back]);
+        expect(said.bg).toContain(t.backdrops[PRIZES[id].bg]);
+        expect(said.patch.length).toBeGreaterThan(8);
         expect(said.wall.length).toBeGreaterThan(8);
       }
     }

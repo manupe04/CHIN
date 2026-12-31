@@ -13,12 +13,12 @@
   import Portrait from '../atoms/Portrait.svelte';
   import Icon from '../atoms/Icon.svelte';
   import PowerIcon from '../PowerIcon.svelte';
-  import type { AvatarRecipe } from '../../avatar/avatar';
+  import type { Portrait as Recipe } from '../../avatar/avatar';
   import type { PowerId } from '../../engine/types';
   import { CHIN_BEATS, type ChinScene, type Side } from './chin';
 
   interface Who {
-    recipe: AvatarRecipe;
+    recipe: Recipe;
     photo?: string | null;
   }
 

@@ -1,30 +1,37 @@
 <!--
   Customize: the name and the portrait of the person playing, in two columns. On the left the name, the preview with
-  its two actions and the choice between a built Avatar and an own picture; on the right, for a built Avatar, a tab
-  per piece with the options of the chosen piece under them. Every choice applies and is saved at once: there is
-  nothing to confirm. It fits a phone lying down without scrolling and grows on a tablet.
+  its two actions and the choice between a built Avatar and an own picture; on the right, for a built Avatar, eight
+  tabs with the options of the open one under them. Every choice applies and is saved at once: there is nothing to
+  confirm.
 
   It is the content of src/ui/screens/Custom.svelte. It takes no props: it reads and writes the saved settings.
 
   Behaviour
     name      saved on leaving the field. An empty name is not saved: the one before stays and the field says so.
-    pieces    a tab list, then one radio group. In both, Tab reaches the current item and the arrows move.
-    Fondo     choosing a backdrop drops the recipe's own cloth colour, so the shirt follows the backdrop.
+    pieces    a tab list, then a radio group per piece of that tab. In all of them Tab reaches the current item and the
+              arrows move. Colours are a row of swatches. Only the panel of options scrolls: the portrait stays in view.
+    prizes    the hats, Fondos, Dorsos and the Campera won in La Vuelta come after the others of their kind.
     Deshacer  goes back to the Avatar from before the last Sorprendeme; disabled until there is one.
     picture   "Usar mi foto" shows the picture actions; the built Avatar is kept and comes back with "Armar Avatar".
 -->
 <script lang="ts">
   import {
     BACKDROPS,
+    BEARDS,
+    BODIES,
+    CLOTHS,
     EXTRAS,
     FACES,
+    GLASSES,
     HAIRS,
     HAIR_COLORS,
     HATS,
     SKINS,
-    avatarSvg,
     randomAvatar,
     type AvatarRecipe,
+    type Backdrop,
+    type Body,
+    type Hat,
     type Portrait as PortraitRecipe,
   } from '../avatar/avatar';
   import { app } from '../game/session.svelte';
@@ -33,6 +40,7 @@
   import { cardLayout, placementTransform } from './pixel/layout';
   import { i18n } from '../lib/i18n.svelte';
   import { fileToPhoto } from '../lib/photo';
+  import Avatar from './Avatar.svelte';
   import Btn from './Btn.svelte';
   import Icon from './atoms/Icon.svelte';
   import Portrait from './atoms/Portrait.svelte';
@@ -59,40 +67,55 @@
   }
 
   // ---- built Avatar ----
-  /** The pieces of the Avatar, and the Dorso of the cards once there is more than one to choose. */
+  type Tab = keyof typeof x.tabs;
+  /** The pieces of the Avatar, and the Dorso of the cards. */
   type Part = keyof AvatarRecipe | 'back';
   type Choice = string | number;
-  const PARTS = $derived<Part[]>(['face', 'skin', 'hair', 'hairColor', 'hat', 'extra', 'bg', ...(vuelta.prizes.length ? (['back'] as const) : [])]);
-  /**
-   * What every option shows of the 32 x 32 portrait: a 28 x 30 window with room for the widest hat and the
-   * neckerchief. One window for all the pieces, so the face stays where it is from one tab to the next.
-   */
-  const CROP = '2 0 28 30';
-  const partName = (part: Part) => (part === 'face' ? x.face : part === 'back' ? x.back : t.avatarParts[part]);
+  /** What each tab offers, from top to bottom. The colours are a row of swatches. */
+  const TABS: Record<Tab, Part[]> = {
+    face: ['skin', 'face'],
+    hair: ['hairColor', 'hair'],
+    beard: ['beard'],
+    hat: ['hat'],
+    extra: ['glasses', 'extra'],
+    body: ['cloth', 'body'],
+    bg: ['bg'],
+    back: ['back'],
+  };
+  const TAB_IDS = Object.keys(TABS) as Tab[];
+  const SWATCHES: Partial<Record<Part, string[]>> = { skin: SKINS, hairColor: HAIR_COLORS, cloth: CLOTHS };
 
-  let part = $state<Part>('face');
+  let tab = $state<Tab>('face');
 
   const count = (list: readonly unknown[]) => list.map((_, i) => i);
+  /** The options of a piece and their names. What is won in La Vuelta comes last. */
   function choices(of: Part): [readonly Choice[], readonly string[]] {
+    const named = <T extends string>(list: readonly T[], names: Record<T, string>): [T[], string[]] => [[...list], list.map((p) => names[p])];
     switch (of) {
       case 'face':
-        return [FACES, FACES.map((f) => x.faces[f])];
+        return named(FACES, t.faces);
       case 'skin':
         return [count(SKINS), SKINS.map((_, i) => x.tone(i + 1))];
       case 'hair':
-        return [HAIRS, HAIRS.map((h) => t.hairs[h])];
+        return named(HAIRS, t.hairs);
       case 'hairColor':
         return [count(HAIR_COLORS), x.hairColors];
-      case 'back':
-        const backs: GameBack[] = ['rojo', ...vuelta.prizes.map((p) => p.back)];
-        return [backs, backs.map((b) => x.backs[b])];
+      case 'beard':
+        return named(BEARDS, t.beards);
       case 'hat':
-        const hats = [...HATS, ...vuelta.prizes.map((p) => p.hat)];
-        return [hats, hats.map((h) => t.hats[h])];
+        return named<Hat>([...HATS, ...vuelta.prizes.map((p) => p.hat)], t.hats);
+      case 'glasses':
+        return named(GLASSES, t.glasses);
       case 'extra':
-        return [EXTRAS, EXTRAS.map((e) => t.extras[e])];
+        return named(EXTRAS, t.extras);
+      case 'body':
+        return named<Body>([...BODIES, ...(vuelta.prizes.length ? (['campera'] as const) : [])], t.bodies);
+      case 'cloth':
+        return [count(CLOTHS), x.cloths];
       case 'bg':
-        return [count(BACKDROPS), x.backdrops];
+        return named<Backdrop>([...BACKDROPS, ...vuelta.prizes.map((p) => p.bg)], t.backdrops);
+      case 'back':
+        return named<GameBack>(['rojo', ...vuelta.prizes.map((p) => p.back)], x.backs);
     }
   }
 
@@ -103,39 +126,34 @@
     return `<svg viewBox="0 0 72 100" shape-rendering="crispEdges" aria-hidden="true"><use href="#${base}"/>${uses}</svg>`;
   }
 
-  /** The options of the current piece, each drawn on the Avatar as it is now. */
-  const row = $derived.by(() => {
-    const avatar = $state.snapshot(app.settings.avatar) as PortraitRecipe;
-    const [values, names] = choices(part);
-    if (part === 'back') {
-      const tiles = values.map((value, i) => ({ value, name: names[i], art: backSvg(value as GameBack) }));
-      return { tiles, at: Math.max(0, values.indexOf(app.settings.back)) };
-    }
-    const tiles = values.map((value, i) => {
-      const recipe = { ...avatar, [part]: value } as PortraitRecipe;
-      // A backdrop tile shows the shirt that comes with that backdrop, which is what choosing it gives.
-      if (part === 'bg') delete recipe.cloth;
-      // "Ninguno" is shown as a word.
-      const art = value === 'ninguno' ? null : avatarSvg(recipe).replace('viewBox="0 0 32 32"', `viewBox="${CROP}"`);
-      return { value, name: names[i], art };
-    });
-    // A recipe without a face wears the first one.
-    const at = Math.max(0, values.indexOf(avatar[part] ?? values[0]));
-    return { tiles, at };
-  });
+  /** The groups of the open tab, with every option drawn on the Avatar as it is now. */
+  const groups = $derived(
+    TABS[tab].map((part) => {
+      const [values, names] = choices(part);
+      const now = part === 'back' ? app.settings.back : app.settings.avatar[part];
+      return {
+        part,
+        swatches: SWATCHES[part],
+        at: Math.max(0, values.indexOf(now)),
+        options: values.map((value, i) => ({ value, name: names[i], recipe: { ...app.avatar, [part]: value } as PortraitRecipe })),
+      };
+    }),
+  );
+  type Group = (typeof groups)[number];
 
-  function choose(value: Choice) {
-    if (row.tiles[row.at].value === value) return;
-    if (part === 'back') {
-      app.settings.back = value as GameBack;
-      return app.save();
-    }
-    const avatar = app.settings.avatar as unknown as Record<string, Choice | undefined>;
-    avatar[part] = value;
-    // The shirt follows the backdrop unless the recipe says otherwise; a chosen backdrop takes that say away.
-    if (part === 'bg') delete avatar.cloth;
+  function choose(group: Group, value: Choice) {
+    if (group.options[group.at].value === value) return;
+    if (group.part === 'back') app.settings.back = value as GameBack;
+    else (app.settings.avatar as unknown as Record<string, Choice>)[group.part] = value;
     app.save();
   }
+
+  /** Every tab starts from the top. */
+  let panel: HTMLElement | undefined = $state();
+  $effect(() => {
+    void tab;
+    if (panel) panel.scrollTop = 0;
+  });
 
   /** Arrow keys (and Home / End) give the next index in a list of `length`, or null for any other key. */
   function arrow(e: KeyboardEvent, at: number, length: number): number | null {
@@ -150,23 +168,23 @@
     (e.currentTarget as HTMLElement).querySelectorAll<HTMLButtonElement>(selector)[at]?.focus();
 
   function onTabKey(e: KeyboardEvent) {
-    const next = arrow(e, PARTS.indexOf(part), PARTS.length);
+    const next = arrow(e, TAB_IDS.indexOf(tab), TAB_IDS.length);
     if (next === null) return;
-    part = PARTS[next];
+    tab = TAB_IDS[next];
     focus(e, '[role="tab"]', next);
   }
-  function onTileKey(e: KeyboardEvent) {
-    const next = arrow(e, row.at, row.tiles.length);
+  function onOptionKey(e: KeyboardEvent, group: Group) {
+    const next = arrow(e, group.at, group.options.length);
     if (next === null) return;
-    choose(row.tiles[next].value);
+    choose(group, group.options[next].value);
     focus(e, '[role="radio"]', next);
   }
 
   /** The Avatar from before the last Sorprendeme, while it can still be taken back. */
-  let before = $state.raw<PortraitRecipe | null>(null);
+  let before = $state.raw<AvatarRecipe | null>(null);
   let rolls = 0;
   function surprise() {
-    before = $state.snapshot(app.settings.avatar) as PortraitRecipe;
+    before = $state.snapshot(app.settings.avatar);
     app.settings.avatar = randomAvatar(`${Date.now()}-${rolls++}`);
     app.save();
   }
@@ -236,7 +254,7 @@
     {/if}
 
     <div class="look">
-      <Portrait recipe={app.settings.avatar} photo={app.photo} title={app.name} size="hero" class="cz__portrait" />
+      <Portrait recipe={app.avatar} photo={app.photo} title={app.name} size="hero" class="cz__portrait" />
       <div class="look__acts">
         {#if mode === 'build'}
           <Btn onclick={surprise}>
@@ -268,44 +286,55 @@
     {#if mode === 'build'}
       <!-- svelte-ignore a11y_interactive_supports_focus -->
       <div class="tabs" role="tablist" aria-label={x.pieces} onkeydown={onTabKey}>
-        {#each PARTS as p (p)}
+        {#each TAB_IDS as p (p)}
           <button
             type="button"
             class="tab"
             id="{id}-tab-{p}"
             role="tab"
-            aria-selected={p === part}
+            aria-selected={p === tab}
             aria-controls="{id}-panel"
-            tabindex={p === part ? 0 : -1}
-            onclick={() => (part = p)}
+            tabindex={p === tab ? 0 : -1}
+            onclick={() => (tab = p)}
           >
-            {partName(p)}
+            {x.tabs[p]}
           </button>
         {/each}
       </div>
-      <div class="panel options" id="{id}-panel" role="tabpanel" aria-labelledby="{id}-tab-{part}">
-        <p class="options__name"><span>{partName(part)}:</span> <strong>{row.tiles[row.at].name}</strong></p>
-        <!-- svelte-ignore a11y_interactive_supports_focus -->
-        <div class="tiles" class:tiles--two={row.tiles.length === 2} class:tiles--four={row.tiles.length > 6} class:tiles--many={row.tiles.length > 8} role="radiogroup" aria-label={partName(part)} onkeydown={onTileKey}>
-          {#each row.tiles as tile, i (tile.value)}
-            <button
-              type="button"
-              class="tile"
-              role="radio"
-              aria-checked={i === row.at}
-              aria-label="{partName(part)}: {tile.name}"
-              tabindex={i === row.at ? 0 : -1}
-              onclick={() => choose(tile.value)}
-            >
-              {#if tile.art}
-                <span class="tile__art">{@html tile.art}</span>
-              {:else}
-                <span class="tile__none">{tile.name}</span>
-              {/if}
-              <Icon name="i-ok" class="tile__ok" />
-            </button>
-          {/each}
-        </div>
+      <div class="panel options" id="{id}-panel" role="tabpanel" aria-labelledby="{id}-tab-{tab}" bind:this={panel}>
+        {#each groups as group (group.part)}
+          {@const name = t.avatarParts[group.part]}
+          <div class="group">
+            <p class="group__name"><span>{name}:</span> <strong>{group.options[group.at].name}</strong></p>
+            <!-- svelte-ignore a11y_interactive_supports_focus -->
+            <div class={[group.swatches ? 'swatches' : 'tiles', group.part === 'body' && 'tiles--low']} role="radiogroup" aria-label={name} onkeydown={(e) => onOptionKey(e, group)}>
+              {#each group.options as option, i (option.value)}
+                <button
+                  type="button"
+                  class={group.swatches ? 'swatch' : 'tile'}
+                  style:--swatch={group.swatches?.[i]}
+                  role="radio"
+                  aria-checked={i === group.at}
+                  aria-label="{name}: {option.name}"
+                  tabindex={i === group.at ? 0 : -1}
+                  onclick={() => choose(group, option.value)}
+                >
+                  {#if group.part === 'back'}
+                    <span class="tile__back">{@html backSvg(option.value as GameBack)}</span>
+                  {:else if option.value === 'ninguno'}
+                    <span class="tile__none">{option.name}</span>
+                  {:else if !group.swatches}
+                    <span class="tile__art"><Avatar recipe={option.recipe} /></span>
+                  {/if}
+                  <Icon name="i-ok" class="tile__ok" />
+                </button>
+              {/each}
+            </div>
+          </div>
+        {/each}
+        {#if tab === 'back' && !vuelta.prizes.length}
+          <p class="t-muted">{x.backsHint}</p>
+        {/if}
       </div>
     {:else}
       <div class="panel photo">
@@ -320,15 +349,20 @@
 </div>
 
 <style>
-  /* The portrait on the left, its pieces on the right. --k is the whole factor of the option art,
-     28 x 30 art pixels; --av (on the portrait) a whole multiple of its 32. */
+  /* The portrait on the left, its pieces on the right. --tile is the width of an option, that shows 56 x 60 of the
+     64 x 64 art pixels: a multiple of 56, so they stay whole. The columns are as high as the screen leaves under the
+     title (--room), and only the panel of options scrolls. */
   .cz {
-    --k: 3;
+    --tile: 112px;
+    --room: calc(100dvh - 132px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
     display: grid;
-    grid-template-columns: minmax(0, 20rem) minmax(0, 26rem);
+    grid-template-columns: minmax(0, 20rem) minmax(0, 32rem);
     justify-content: center;
     align-items: start;
     gap: var(--s-12) var(--s-32);
+  }
+  .cz__pick {
+    max-height: min(var(--room), 46rem);
   }
   .cz__you,
   .cz__pick {
@@ -389,14 +423,12 @@
     color: var(--c-text-muted);
   }
 
-  /* Seven pieces in two rows, the second one sharing the width between three. */
   .tabs {
     display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: var(--s-4);
   }
   .tab {
-    grid-column: span 3;
     box-sizing: border-box;
     min-width: 0;
     min-height: 44px;
@@ -404,13 +436,6 @@
     background: var(--wall-600);
     box-shadow: inset 0 0 0 var(--px) var(--ink-0);
     -webkit-tap-highlight-color: transparent;
-  }
-  .tab:nth-child(n + 5) {
-    grid-column: span 4;
-  }
-  /* With the Dorso they are eight: two rows of four. */
-  .tab:first-child:nth-last-child(8) ~ .tab {
-    grid-column: span 3;
   }
   .cz .tab {
     color: var(--bone-100);
@@ -426,49 +451,58 @@
   .options {
     display: flex;
     flex-direction: column;
-    gap: var(--s-12);
+    gap: var(--s-16);
+    min-height: 0;
     padding: var(--s-12);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--c-frame) var(--c-frame-lo);
   }
   .options p,
   .photo p {
     margin: 0;
   }
-  .options__name {
+  .group {
+    display: grid;
+    gap: var(--s-8);
+  }
+  .group__name {
     text-align: center;
     font: 400 var(--fs-body) / var(--lh-h2) var(--font-text);
   }
-  .options__name strong {
+  .group__name strong {
     font: 400 var(--fs-h2) / var(--lh-h2) var(--font-display);
     color: var(--gold-100);
   }
   .tiles {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--s-12);
-  }
-  /* More than six would need a third row. Four in a row have room for art at three. */
-  .tiles--four {
-    --k: 3;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  /* All the hats, up to fifteen: three rows. */
-  .tiles--many {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, var(--tile));
+    justify-content: center;
     gap: var(--s-8);
   }
-  .tiles--two {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .swatches {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: var(--s-4);
   }
-  .tile {
+  .tile,
+  .swatch {
     position: relative;
     box-sizing: border-box;
     display: grid;
     place-items: center;
     min-width: 0;
-    height: calc(30px * var(--k));
-    background: var(--teal-900);
     box-shadow: inset 0 0 0 var(--px) var(--ink-0);
     -webkit-tap-highlight-color: transparent;
+  }
+  .tile {
+    height: calc(var(--tile) * 60 / 56);
+    background: var(--teal-900);
+  }
+  .swatch {
+    height: 40px;
+    background: var(--swatch);
   }
   @media (hover: hover) {
     .tile:hover {
@@ -477,48 +511,61 @@
   }
   .tile__art {
     display: block;
-    width: calc(28px * var(--k));
-    height: calc(30px * var(--k));
+    width: 100%;
+    height: 100%;
     overflow: hidden;
   }
-  .tile__art :global(svg) {
+  .tile__art :global(.avatar) {
+    width: calc(var(--tile) * 64 / 56);
+    margin-inline-start: calc(var(--tile) * -4 / 56);
+  }
+  /* Clothes are seen from the chin down, always at two. */
+  .tiles--low {
+    --tile: 112px;
+  }
+  .tiles--low .tile {
+    height: 68px;
+  }
+  .tiles--low .tile__art :global(.avatar) {
+    margin-top: -60px;
+  }
+  .tile__back {
+    display: block;
+    height: calc(var(--tile) * 60 / 56 - var(--s-8));
+    aspect-ratio: 72 / 100;
+  }
+  .tile__back :global(svg) {
     display: block;
     width: 100%;
     height: 100%;
-    shape-rendering: crispEdges;
-  }
-  /* In a narrow column the sides of the backdrop are cut, the same on both, and never the hat. */
-  .tiles--many .tile__art {
-    width: 100%;
-  }
-  .tiles--many .tile__art :global(svg) {
-    width: calc(28px * var(--k));
-    margin-inline: calc(50% - 14px * var(--k));
   }
   .tile__none {
     font: 400 var(--fs-body) / var(--lh-h2) var(--font-text);
     color: var(--c-text);
   }
-  /* The chosen option: gold plate, outline and a check in the corner (shape, not only colour). */
-  .tile :global(.tile__ok) {
+  /* The chosen option: gold outline and a check in the corner (shape, not only colour). */
+  .options :global(.tile__ok) {
     display: none;
     position: absolute;
-    top: calc(var(--px) * -4);
-    right: calc(var(--px) * -4);
+    top: 0;
+    right: 0;
     padding: var(--px);
     background: var(--ink-0);
     color: var(--gold-500);
   }
-  .tile[aria-checked='true'] {
-    background: var(--gold-500);
+  .tile[aria-checked='true'],
+  .swatch[aria-checked='true'] {
     box-shadow:
       0 0 0 var(--s-2) var(--gold-100),
       0 0 0 var(--s-4) var(--ink-0);
   }
+  .tile[aria-checked='true'] {
+    background: var(--gold-500);
+  }
   .tile[aria-checked='true'] .tile__none {
     color: var(--ink);
   }
-  .tile[aria-checked='true'] :global(.tile__ok) {
+  .options [aria-checked='true'] :global(.tile__ok) {
     display: block;
   }
 
@@ -538,8 +585,7 @@
 
   @media (min-height: 880px) {
     .cz {
-      --k: 4;
-      grid-template-columns: minmax(0, 22rem) minmax(0, 28rem);
+      grid-template-columns: minmax(0, 22rem) minmax(0, 32rem);
       column-gap: var(--s-48);
       margin-top: var(--s-24);
     }
@@ -547,13 +593,11 @@
       --av: 256;
     }
   }
-  /* A tablet: the biggest portrait and options, in the middle of the height. */
+  /* A tablet: the biggest portrait. */
   @media (min-height: 561px) and (max-width: 1399px) {
     .cz {
-      --k: 4;
-      grid-template-columns: minmax(0, 22rem) minmax(0, 28rem);
-      column-gap: var(--s-48);
-      margin-block: auto;
+      column-gap: var(--s-32);
+      margin-top: var(--s-24);
     }
     .cz :global(.cz__portrait) {
       --av: 256;
@@ -563,10 +607,10 @@
   /* A phone lying down: the actions beside a smaller portrait, and no line for the autosave note. */
   @media (max-height: 560px) {
     .cz {
-      --k: 2;
+      --tile: 56px;
+      --room: calc(100dvh - 82px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
       grid-template-columns: minmax(0, 17rem) minmax(0, 24rem);
       column-gap: var(--s-16);
-      margin-block: auto;
     }
     .cz,
     .cz__you,
@@ -586,21 +630,25 @@
       gap: var(--s-4);
     }
     .options {
-      gap: var(--s-4);
-      padding: var(--s-4) var(--s-8) var(--s-8);
-    }
-    .tiles {
       gap: var(--s-8);
+      padding: var(--s-8);
     }
-    .tiles--four {
-      --k: inherit;
+    .group {
+      gap: var(--s-4);
     }
-    /* All the hats: two rows of seven. */
-    .tiles--many {
-      --k: 2;
-      grid-template-columns: repeat(7, minmax(0, 1fr));
-      gap: var(--s-8) var(--s-2);
-      margin-inline: calc(var(--s-4) * -1);
+    .group__name {
+      line-height: 1.2;
+    }
+    .group__name strong {
+      font-size: var(--fs-body);
+      line-height: 1.2;
+    }
+    .tile__none {
+      font-size: var(--fs-small);
+      line-height: 1;
+    }
+    .swatch {
+      height: 32px;
     }
     .cz :global(.cz__portrait) {
       --av: 96;
@@ -631,33 +679,8 @@
     .cz__pick {
       row-gap: var(--s-12);
     }
-    .cz {
-      --k: 3;
-    }
-    .tab {
-      min-height: 50px;
-    }
     .cz :global(.cz__portrait) {
       --av: 192;
-    }
-  }
-  @media (max-height: 315px) {
-    .cz .options {
-      padding-bottom: var(--s-4);
-    }
-    .cz .tiles {
-      row-gap: var(--s-2);
-    }
-  }
-  /* The shortest phones: the portrait already shows the choice, so its name is only heard. */
-  @media (max-height: 360px) {
-    .options__name {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
     }
   }
 </style>

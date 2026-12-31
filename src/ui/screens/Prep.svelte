@@ -78,7 +78,7 @@
       <Versus
         bare
         size="sm"
-        you={{ name: app.name, recipe: app.settings.avatar, photo: app.photo }}
+        you={{ name: app.name, recipe: app.avatar, photo: app.photo }}
         rival={{ name: rival.name, recipe: rival.avatar }}
         word={t.vs}
       />
