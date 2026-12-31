@@ -2,6 +2,7 @@ import { deckCount } from '../engine/rules';
 import { PARROQUIANO, cleanAvatar, migrateAvatar, type Portrait } from '../avatar/avatar';
 import { ALL_RIVALS, type RivalId } from '../bot/rivals';
 import { ALL_POWERS, POWERS_DEALT, type Options, type PowerId } from '../engine/types';
+import { LOGRO_IDS, type LogroId } from '../logros/logros';
 import { REGIONS, type RegionId } from '../torneo/regions';
 import { cleanTorneo, type Torneo } from '../torneo/torneo';
 import { cleanLook, defaultLook, type Look } from './look';
@@ -97,6 +98,13 @@ export const saveSettings = (s: Settings) => save('settings', s);
 export const emptyHistory = (): History => ({ rivals: {}, chinOk: 0, chinBad: 0, powers: 0, playMs: 0 });
 export const loadHistory = () => load<History>('history', emptyHistory());
 export const saveHistory = (h: History) => save('history', h);
+
+/** The Logros won, in the order of the list. One that does not exist any more is dropped. */
+export function loadLogros(): LogroId[] {
+  const { got } = load<{ got: unknown }>('logros', { got: [] });
+  return Array.isArray(got) ? LOGRO_IDS.filter((id) => got.includes(id)) : [];
+}
+export const saveLogros = (got: LogroId[]) => save('logros', { got });
 
 /** The progress in La Vuelta. */
 export interface VueltaSave {

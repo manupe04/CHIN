@@ -18,6 +18,7 @@ Otros comandos:
 - `npm run check`: verifica los tipos.
 - `npm run build`: genera el sitio estático en `dist/`.
 - `npm run mapa`: exporta el mapa de La Vuelta desde su archivo de Pixelorama.
+- `npm run logros`: exporta las chapitas de los Logros desde sus archivos de Pixelorama.
 
 ## Controles
 

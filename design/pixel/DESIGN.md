@@ -113,6 +113,7 @@ Component classes (`.sign`, `.panel`, `.panel--chalk`, `.seg`, `.input`, `.tag`,
 | Map of La Vuelta | `design/pixel/sources/map/la-vuelta-map.pxo` | `src/assets/pixel/map/`, written by `npm run mapa` |
 | Hats won in La Vuelta, `hat-*` (32 x 32) | `design/pixel/sources/avatars/` | the symbols of the same name in `pieces.svg`, written by `npm run premios` |
 | Pictures won in La Vuelta (56 x 72): `frame-obelisco`, `frame-molino`, `frame-cataratas`, `frame-aconcagua`, `frame-cerro`, `frame-faro`, `frame-islas` | `design/pixel/sources/wall/` | `src/assets/pixel/scenery/wall/`, written by `npm run premios` |
+| Logros, one cap each and `oculto` for the hidden ones: sizes in `design/pixel/tools/logros.mjs` | `design/pixel/sources/logros/` | `src/assets/pixel/logros/`, written by `npm run logros` |
 | Dorsos, one frame per colour | `design/cartas-pixel/pixelorama/dorsos.pxo` | `src/ui/pixel/deck.ts`, written by `npm run cartas:importar` |
 | Avatars, power up badges (`marks.svg`), props, lamp | the SVG itself, edited by hand | `src/assets/pixel/` |
 | Light on the edges during a Chin (72 x 72, slices of 24) | `design/pixel/sources/table/chin-edge.pxo`, one frame each | `scenery/table/chin-edge-bad.png` (red, the person takes the Montones), `-good.png` (gold, the Rival does), `-saved.png` (blue, an Escudo stopped it) |

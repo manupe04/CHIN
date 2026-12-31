@@ -152,6 +152,10 @@ _Avoid_: Categoría, clase, familia; boosteo o potenciador (por **Ventaja**)
 El registro acumulado de un **Jugador**: partidas ganadas y perdidas por **Rival**, **Chines** y **Power ups** usados.
 _Avoid_: Puntaje, score, ranking
 
+**Logro**:
+Una chapita que la persona gana al cumplir algo jugando y que no se pierde. Los ocultos no dicen qué piden hasta que se ganan.
+_Avoid_: Trofeo, medalla, insignia
+
 ### Apariencia
 
 **Bodegón**:

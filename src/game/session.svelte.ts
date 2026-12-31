@@ -6,10 +6,11 @@ import { applyLook } from '../lib/look';
 import { loadHistory, loadPhoto, loadSettings, saveHistory, savePhoto, saveSettings, type History, type Settings } from '../lib/storage';
 import { i18n } from '../lib/i18n.svelte';
 import { chinSfx, powerSfx, setVolume, sfx } from '../lib/sound';
-import { cardCount } from '../engine/rules';
+import { cardCount, deckCount } from '../engine/rules';
 import { tableFrom } from '../engine/setup';
-import type { RegionId } from '../torneo/regions';
+import { homeOf, type RegionId } from '../torneo/regions';
 import { pointsFor } from '../torneo/torneo';
+import { logros } from './logros.svelte';
 import { vuelta } from './vuelta.svelte';
 import { allows, fulfils, lesson, type Lesson, type LessonId, type Order } from './tutorial';
 
@@ -107,6 +108,8 @@ export const session = new (class {
   #clock = 0;
   #count = 0;
   #stats = { cards: 0, chinOk: 0, chinBad: 0, powers: 0 };
+  /** What only the Logros count. */
+  #feats = { saved: 0, fooled: 0 };
   #lastSecond = -1;
   /** The Región whose Torneo this Partida belongs to; none for a Partida suelta. */
   #region: RegionId | null = null;
@@ -121,6 +124,7 @@ export const session = new (class {
     this.#bot = new Bot(rival, 1);
     this.#clock = 0;
     this.#stats = { cards: 0, chinOk: 0, chinBad: 0, powers: 0 };
+    this.#feats = { saved: 0, fooled: 0 };
     this.#lastSecond = -1;
     this.chin = this.rejected = this.notice = this.regain = this.result = null;
     this.paused = false;
@@ -238,8 +242,14 @@ export const session = new (class {
   }
 
   #run(cmd: Command): GameEvent[] {
+    /** Until when the Rival sees an Espejismo: a Chin wipes it, so it is read before. */
+    const haze = this.#state!.players[1].mirage?.until ?? 0;
     const events = step(this.#state!, cmd);
     if (!events.length) return events;
+    for (const e of events) {
+      if (e.type === 'chin' && e.p === 1 && !e.ok && cmd.t < haze) this.#feats.fooled++;
+      if ((e.type === 'chin' && e.shielded && e.taker === 0) || (e.type === 'power' && e.blocked && e.p === 1)) this.#feats.saved++;
+    }
     for (const e of events) this.#react(e);
     this.#publish();
     return events;
@@ -329,5 +339,18 @@ export const session = new (class {
     h.powers += this.#stats.powers;
     h.playMs += ms;
     app.saveHistory();
+    const { options, players } = this.#state!;
+    logros.record(h, {
+      won,
+      ms,
+      ...this.#stats,
+      ...this.#feats,
+      powerUps: options.powerUps,
+      decks: deckCount(options.decks),
+      stars: this.rival.stars,
+      home: homeOf(this.rival.id),
+      foeLeft: cardCount(players[1]),
+      hour: new Date().getHours(),
+    });
   }
 })();

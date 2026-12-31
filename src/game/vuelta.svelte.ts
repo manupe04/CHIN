@@ -32,6 +32,11 @@ export const vuelta = new (class {
     return REGIONS.filter((r) => this.isWon(r.id)).map((r) => PRIZES[r.id]);
   }
 
+  /** How many Regiones were won and how many Rivales beaten. */
+  get tally(): { regions: number; beaten: number } {
+    return { regions: this.#saved.won.length, beaten: this.#saved.beaten.length };
+  }
+
   /** The Región can be played: the one before it was won. */
   isOpen(region: RegionId): boolean {
     const at = REGIONS.findIndex((r) => r.id === region);
