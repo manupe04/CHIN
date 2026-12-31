@@ -103,7 +103,7 @@ const pocho = rival('pocho', 'Pocho Lema', 'El Manirroto', 1.5, ['gastador'], {
   face: 'sonador', skin: 1, hair: 'jopo', hairColor: 4, body: 'chaleco', cloth: 4, bg: 'pared', hat: 'paja', glasses: 'aviador', extra: 'panuelo',
 });
 const walter = rival('walter', 'Walter Gómez', 'Acopio', 2, ['apilador'], {
-  face: 'recio', skin: 4, hair: 'raya', hairColor: 0, body: 'buzo', cloth: 6, bg: 'mostaza', hat: 'gorro', beard: 'barba_de_dias', extra: 'escarbadientes',
+  face: 'recio', skin: 4, hair: 'raya', hairColor: 0, body: 'buzo', cloth: 6, bg: 'mostaza', hat: 'gorro', beard: 'barba_de_dias', extra: 'cigarrillo',
 });
 const chola = rival('chola', 'Chola Ibarra', 'Lince', 2.5, ['cazador'], {
   face: 'dulce', skin: 6, hair: 'largo_rulos', hairColor: 0, body: 'delantal', cloth: 3, bg: 'azulejos', hat: 'panuelo_cabeza', extra: 'argollas',
@@ -164,7 +164,7 @@ const oscar = rival('oscar', 'Oscar Krause', 'Yerba Mala', 4, ['apilador'], {
   face: 'curtido', skin: 0, hair: 'raya', hairColor: 4, body: 'chaleco', cloth: 4, bg: 'pizarra', hat: 'boina', beard: 'bigoton',
 });
 const eusebio = rival('eusebio', 'Don Eusebio Romero', 'El Yacaré', 5, ['cazador'], {
-  face: 'curtido', skin: 7, hair: 'calvo', hairColor: 7, body: 'camisa', cloth: 1, bg: 'cataratas', hat: 'paja', beard: 'barba_de_dias', extra: 'escarbadientes',
+  face: 'curtido', skin: 7, hair: 'calvo', hairColor: 7, body: 'camisa', cloth: 1, bg: 'cataratas', hat: 'paja', beard: 'barba_de_dias', extra: 'cigarrillo',
 });
 
 // Cuyo
@@ -207,7 +207,7 @@ const amalia = rival('amalia', 'Amalia Ríos', 'Ovillo', 3, ['guardador'], {
   face: 'sabia', skin: 4, hair: 'trenza', hairColor: 7, body: 'pulover', cloth: 0, bg: 'empapelado',
 });
 const sergio = rival('sergio', 'Sergio Nieva', 'Carozo', 3, [], {
-  face: 'recio', skin: 3, hair: 'calvo', hairColor: 1, body: 'chaleco', cloth: 1, bg: 'verde', beard: 'barba_corta', extra: 'escarbadientes',
+  face: 'recio', skin: 3, hair: 'calvo', hairColor: 1, body: 'chaleco', cloth: 1, bg: 'verde', beard: 'barba_corta', extra: 'cigarrillo',
 });
 const lidia = rival('lidia', 'Lidia Toledo', 'La Limonera', 3.5, ['cazador'], {
   face: 'decidida', skin: 6, hair: 'rodete', hairColor: 0, body: 'buzo', cloth: 3, bg: 'verde', hat: 'vincha',

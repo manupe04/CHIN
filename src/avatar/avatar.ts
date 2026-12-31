@@ -22,7 +22,7 @@ export const HATS = [
 export const PRIZE_HATS = ['funyi', 'chambergo', 'comparsa', 'vendimia', 'norteno', 'corderito', 'bombin'] as const;
 export const GLASSES = ['ninguno', 'redondos', 'cuadrados', 'ojo_de_gato', 'de_sol', 'aviador', 'de_leer'] as const;
 export const EXTRAS = [
-  'ninguno', 'aros', 'argollas', 'panuelo', 'escarbadientes', 'bufanda', 'collar', 'cadenita', 'auriculares', 'lapiz', 'curita',
+  'ninguno', 'aros', 'argollas', 'panuelo', 'cigarrillo', 'bufanda', 'collar', 'cadenita', 'auriculares', 'lapiz', 'curita',
 ] as const;
 export const BODIES = ['camisa', 'buzo', 'cardigan', 'chaleco', 'delantal', 'remera', 'rayas', 'pulover', 'campera_jean', 'poncho'] as const;
 /** Clothes that are not for everyone: the Campera de La Vuelta is won and the jacket is the Mozo's. */
@@ -32,7 +32,7 @@ export const BACKDROPS = [
 ] as const;
 /** Landscapes won in La Vuelta, offered like its hats. */
 export const PRIZE_BACKDROPS = ['obelisco', 'molino', 'cataratas', 'aconcagua', 'cerro', 'faro', 'islas'] as const;
-/** The Parches of the Campera, in the order La Vuelta goes. */
+/** The Parches, in the order La Vuelta goes. Each one weaves a band of its colour into the Campera. */
 export const PATCHES = ['obelisco', 'molino', 'yacare', 'racimo', 'cardon', 'ballena', 'pinguino'] as const;
 
 export type Face = (typeof FACES)[number];
@@ -126,7 +126,7 @@ export function randomAvatar(seed: string): AvatarRecipe {
 
 /** Pieces of the art deco version and the bodegón piece that means the same. Pieces not listed kept their id. */
 const DECO_HATS: Record<string, string> = { galera: 'boina', fedora: 'gorra', cloche: 'gorro', botones: 'paja' };
-const DECO_EXTRAS: Record<string, string> = { monoculo: 'anteojos', collar: 'panuelo', boquilla: 'escarbadientes' };
+const DECO_EXTRAS: Record<string, string> = { monoculo: 'anteojos', collar: 'panuelo', boquilla: 'cigarrillo' };
 /** Pieces of the 32 x 32 version, and the ones drawn again at 64 that took their place. */
 const OLD_FACES: Record<string, Face> = { clasico: 'clasico', femenino: 'serena' };
 const OLD_HAIRS: Record<string, Hair> = { bob: 'carre', largo: 'largo_lacio' };
@@ -180,7 +180,8 @@ export function cleanAvatar(recipe: unknown, seed = 'chin'): AvatarRecipe {
     beard: oneOf(r.beard, BEARDS, base.beard),
     hat: oneOf<Hat>(r.hat, [...HATS, ...PRIZE_HATS], base.hat),
     glasses: oneOf(r.glasses, GLASSES, base.glasses),
-    extra: oneOf(r.extra, EXTRAS, base.extra),
+    // The cigarette took the place of the toothpick, which may still be saved.
+    extra: oneOf(r.extra === 'escarbadientes' ? 'cigarrillo' : r.extra, EXTRAS, base.extra),
     body: oneOf<Body>(r.body, [...BODIES, ...SPECIAL_BODIES], base.body),
     cloth: index(r.cloth, CLOTHS, base.cloth),
     bg: oneOf<Backdrop>(r.bg, [...BACKDROPS, ...PRIZE_BACKDROPS], base.bg),
@@ -242,8 +243,7 @@ export function avatarPixels(recipe: Portrait): Uint8ClampedArray<ArrayBuffer> {
   paint('rostros', r.face, 'cuello');
   if (r.body === 'campera') {
     const won = PATCHES.filter((p) => recipe.patches?.includes(p));
-    const whole = won.length === PATCHES.length;
-    for (const part of [whole ? 'oro' : 'campera', ...won, ...(whole ? ['estrella'] : [])]) paint('campera', part, 'ropa');
+    for (const part of [won.length === PATCHES.length ? 'oro' : 'campera', ...won]) paint('campera', part, 'ropa');
   } else paint('ropa', r.body, 'ropa');
   if (atNeck) paint('accesorios', r.extra, 'accesorio');
   paint('rostros', r.face, 'rostro');

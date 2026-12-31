@@ -1,6 +1,6 @@
 <!--
   Story: the Mozo tells something when a Región opens and when it is won, from behind his counter. When it is
-  won, the Parches of the Campera and the prizes of the Región are under what he says. It is told once, and one button goes on.
+  won, the Parche with the ones before it and the prizes of the Región are under what he says. It is told once, and one button goes on.
 
   Props
     region   the Región.
@@ -36,8 +36,7 @@
       {#each lines as line, i (i)}<p>{line}</p>{/each}
       {#if part === 'close'}
         <h2>{t.prizes}</h2>
-        <Patches {won} fresh={PRIZES[region].patch} label="{patches}. {t.prize[region].patch}" />
-        <p class="st__patches" aria-hidden="true">{patches}</p>
+        <Patches {won} fresh={PRIZES[region].patch} name={t.prize[region].patch} count={patches} />
         <ul>
           {#each KINDS as p (p)}<li><strong>{t.prize[region][p]}</strong> <span>{t.prizeWhere[p]}</span></li>{/each}
         </ul>
@@ -71,10 +70,8 @@
     font: 400 var(--fs-h2) / var(--lh-h2) var(--font-display);
     color: var(--gold-500);
   }
-  :global(.st__say) p.st__patches {
-    margin: var(--s-4) 0;
-    text-align: center;
-    color: var(--gold-100);
+  :global(.st__say .patches) {
+    margin-block: var(--s-4);
   }
   :global(.st__say) ul {
     margin: 0;
@@ -98,10 +95,9 @@
   }
   @media (min-height: 561px) {
     :global(.st__say .patches) {
-      --patch: 2;
-    }
-    :global(.st__say) p.st__patches {
-      margin-top: var(--s-8);
+      --patch: 48px;
+      --patch-fresh: 128px;
+      margin-block: var(--s-8) var(--s-12);
     }
   }
   @media (max-height: 560px) {
@@ -112,6 +108,13 @@
     :global(.st__say) p {
       font-size: var(--fs-small);
       line-height: var(--lh-small);
+    }
+    :global(.st__say .patches) {
+      margin-block: 0;
+    }
+    :global(.st__say .patches__count) {
+      font-size: var(--fs-small);
+      line-height: 1.2;
     }
     /* With the prizes to show, he only says the first part. */
     :global(.st__say--close) p + p {
@@ -153,11 +156,10 @@
       display: none;
     }
     :global(.st__say--close .patches) {
-      margin-top: var(--s-8);
-      margin-bottom: var(--s-8);
+      --patch-fresh: 44px;
     }
     /* The row says by itself how many there are. */
-    :global(.st__say--close) p.st__patches {
+    :global(.st__say--close .patches__count) {
       display: none;
     }
     :global(.st__say--close) ul {
