@@ -60,7 +60,7 @@ describe('avatars', () => {
     expect(Object.keys(p.accesorios).sort()).toEqual(none(EXTRAS).sort());
     expect(Object.keys(p.ropa)).toEqual([...BODIES, 'mozo']);
     expect(Object.keys(p.fondos)).toEqual([...BACKDROPS, ...PRIZE_BACKDROPS]);
-    expect(Object.keys(p.campera)).toEqual(['campera', 'oro', ...PATCHES, 'estrella']);
+    expect(Object.keys(p.campera)).toEqual(['campera', 'oro', ...PATCHES]);
   });
 
   it('every piece and every colour changes the drawing', () => {
@@ -102,6 +102,10 @@ describe('avatars', () => {
   it('a valid recipe passes through unchanged, prizes included', () => {
     const mine: AvatarRecipe = { ...randomAvatar('x'), hat: 'bombin', bg: 'islas', body: 'campera' };
     expect(cleanAvatar(mine, 'y')).toEqual(mine);
+  });
+
+  it('a toothpick saved before the cigarette took its place becomes the cigarette', () => {
+    expect(cleanAvatar({ ...PARROQUIANO, extra: 'escarbadientes' }, 'x')).toEqual({ ...PARROQUIANO, extra: 'cigarrillo' });
   });
 
   describe('Campera de La Vuelta', () => {
@@ -163,8 +167,8 @@ describe('avatars', () => {
       ['panuelo', { extra: 'panuelo' }],
       ['collar', { extra: 'panuelo' }],
       ['aros', { extra: 'aros' }],
-      ['escarbadientes', { extra: 'escarbadientes' }],
-      ['boquilla', { extra: 'escarbadientes' }],
+      ['escarbadientes', { extra: 'cigarrillo' }],
+      ['boquilla', { extra: 'cigarrillo' }],
     ])('the single Extra %s goes to its own place', (extra, then) => {
       const { beard, glasses, extra: worn } = now({ ...old, extra });
       expect({ beard, glasses, extra: worn }).toEqual({ beard: 'ninguno', glasses: 'ninguno', extra: 'ninguno', ...then });

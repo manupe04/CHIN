@@ -8,7 +8,7 @@ export interface Prize {
   hat: PrizeHat;
   /** The landscape to put behind the Avatar. */
   bg: PrizeBackdrop;
-  /** What is sewn on the Campera de La Vuelta. */
+  /** Shown when it is won, and a band of its colour on the Campera de La Vuelta. */
   patch: Patch;
   /** The Dorso of the cards. */
   back: GameBack;
