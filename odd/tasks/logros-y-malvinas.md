@@ -42,3 +42,4 @@ Branch: `feature/logros-y-malvinas`. Delivery strategy: `exception-ok`, as in `t
 - **L7** Checks: 878 tests pass, 0 type errors, the build finishes. Not tried on a real phone.
 - **L8** `test:` two tests went past their 5 seconds when the whole suite ran. One made an assertion per pixel and now makes one for all the cards; the other exports the art for real and has 30 seconds. After that `npm test` passes whole: 878.
 - **L9** Native assessment of the branch: medium, `under_budget`, no review due.
+- **L10** (2026-12-31) "quiero que vuelvas a hacer la forma de las malvinas para el mapa [...] no tiene ni la silueta para nada", with an outline of the islands as reference. Redrawn by hand from it at 64 px wide instead of 34: Gran Malvina, Soledad with Lafonia, the strait between them and five smaller islands. Three waves went to make room. 878 tests pass; seen at 1366x650, 844x390 and 740x304.
