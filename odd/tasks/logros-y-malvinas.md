@@ -40,3 +40,5 @@ Branch: `feature/logros-y-malvinas`. Delivery strategy: `exception-ok`, as in `t
 - **L5** T5: Malvinas opens after Patagonia, so a save with the six Regiones won finds a new one. 56 Rivales in all. Prizes: a bowler hat, the light blue Dorso and the picture of a penguin.
 - **L6** Seen in the build at seven sizes, from 667 x 320 to 1920 x 970. It showed and fixed: Empezar pushed off the screen beside Cambiar, the map screen 8 px too tall on the shortest phone, and the thirteenth hat falling off Personalización.
 - **L7** Checks: 878 tests pass, 0 type errors, the build finishes. Not tried on a real phone.
+- **L8** `test:` two tests went past their 5 seconds when the whole suite ran. One made an assertion per pixel and now makes one for all the cards; the other exports the art for real and has 30 seconds. After that `npm test` passes whole: 878.
+- **L9** Native assessment of the branch: medium, `under_budget`, no review due.
