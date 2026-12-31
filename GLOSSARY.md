@@ -99,7 +99,7 @@ _Avoid_: Modo tradicional, modo simple
 ### La Vuelta
 
 **La Vuelta**:
-El recorrido por las seis **Regiones** de la Argentina, que se juega contra **Rivales** y avanza de **Torneo** en **Torneo**.
+El recorrido por las siete **Regiones** de la Argentina, que se juega contra **Rivales** y avanza de **Torneo** en **Torneo**.
 _Avoid_: Gira, campaña, modo historia
 
 **Partida suelta**:
@@ -141,7 +141,7 @@ _Avoid_: Reto, misión diaria
 ### Progreso
 
 **Power up**:
-Habilidad que un **Jugador** activa durante la **Partida** y que se gasta al usarla; cada jugador recibe tres al azar al comenzar. Un **Chin** bien cantado le devuelve a quien lo cantó, al azar, uno de los que ya gastó.
+Habilidad que un **Jugador** activa durante la **Partida** y que se gasta al usarla; cada jugador empieza con tres. La persona elige los suyos o los deja al azar; los del **Rival** son siempre al azar. Un **Chin** bien cantado le devuelve a quien lo cantó, al azar, uno de los que ya gastó.
 _Avoid_: Abalorio, ítem, habilidad
 
 **Tipo de power up**:
@@ -151,6 +151,10 @@ _Avoid_: Categoría, clase, familia; boosteo o potenciador (por **Ventaja**)
 **Historial**:
 El registro acumulado de un **Jugador**: partidas ganadas y perdidas por **Rival**, **Chines** y **Power ups** usados.
 _Avoid_: Puntaje, score, ranking
+
+**Logro**:
+Una chapita que la persona gana al cumplir algo jugando y que no se pierde. Los ocultos no dicen qué piden hasta que se ganan.
+_Avoid_: Trofeo, medalla, insignia
 
 ### Apariencia
 

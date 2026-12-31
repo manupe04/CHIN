@@ -1,5 +1,5 @@
 <!--
-  Rivals: pick who to play a Partida suelta against. The six Regiones are tabs; under them stand the eight Rivales of
+  Rivals: pick who to play a Partida suelta against. The seven Regiones are tabs; under them stand the eight Rivales of
   the chosen one, the seven of its Tabla in order and the Campeón, all in view without scrolling. Each one is a small
   chalkboard and a single button that opens their profile, where they are challenged. A Rival still to be beaten in La Vuelta is darkened and
   says so; their profile can be read all the same.
@@ -132,7 +132,7 @@
     width: 100%;
   }
 
-  /* The Regiones: all six in one row, each as wide as its name asks for. */
+  /* The Regiones: all seven in one row, each as wide as its name asks for. */
   .rv__tabs {
     display: flex;
     gap: var(--s-4);

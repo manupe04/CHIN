@@ -19,4 +19,5 @@ export const PRIZES: Record<RegionId, Prize> = {
   cuyo: { hat: 'vendimia', back: 'violeta', wall: 'frame-aconcagua' },
   noroeste: { hat: 'norteno', back: 'terracota', wall: 'frame-cerro' },
   patagonia: { hat: 'corderito', back: 'azul', wall: 'frame-faro' },
+  malvinas: { hat: 'bombin', back: 'celeste', wall: 'frame-islas' },
 };

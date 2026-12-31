@@ -451,6 +451,11 @@
     --k: 3;
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+  /* All the hats, up to fifteen: three rows. */
+  .tiles--many {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--s-8);
+  }
   .tiles--two {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -481,6 +486,14 @@
     width: 100%;
     height: 100%;
     shape-rendering: crispEdges;
+  }
+  /* In a narrow column the sides of the backdrop are cut, the same on both, and never the hat. */
+  .tiles--many .tile__art {
+    width: 100%;
+  }
+  .tiles--many .tile__art :global(svg) {
+    width: calc(28px * var(--k));
+    margin-inline: calc(50% - 14px * var(--k));
   }
   .tile__none {
     font: 400 var(--fs-body) / var(--lh-h2) var(--font-text);
@@ -582,10 +595,10 @@
     .tiles--four {
       --k: inherit;
     }
-    /* All the hats: two rows of six. */
+    /* All the hats: two rows of seven. */
     .tiles--many {
       --k: 2;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-template-columns: repeat(7, minmax(0, 1fr));
       gap: var(--s-8) var(--s-2);
       margin-inline: calc(var(--s-4) * -1);
     }

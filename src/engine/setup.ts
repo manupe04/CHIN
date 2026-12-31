@@ -1,4 +1,4 @@
-import type { Card, GameState, Options, PlayerState, PowerId, Suit } from './types';
+import { TIMING, type Card, type GameState, type Options, type PlayerState, type PowerId, type Suit } from './types';
 
 /**
  * Una mesa escrita a mano, con la notación de los escenarios (`scenarios/README.md`):
@@ -10,6 +10,7 @@ export interface PlayerSetup {
   /** El tope del mazo es el último. */
   deck: string[];
   powers?: PowerId[];
+  /** Con el Escudo del Mozo recién puesto en `t = 0`. */
   shield?: boolean;
 }
 export interface TableSetup {
@@ -33,7 +34,7 @@ export function tableFrom(setup: TableSetup, options: Options): GameState {
     under: p.hand.map((_, i) => (p.under?.[i] ?? []).map((c) => parse(c)!)),
     deck: p.deck.map((c) => parse(c)!),
     powers: (p.powers ?? []).map((id) => ({ id, used: false })),
-    shield: !!p.shield,
+    shieldUntil: p.shield ? TIMING.shield : 0,
     lockedUntil: 0,
     fogUntil: 0,
     eyeUntil: 0,

@@ -13,6 +13,7 @@ import {
 } from './rules';
 import {
   ALL_POWERS,
+  POWERS_DEALT,
   TIMING,
   type Card,
   type Command,
@@ -33,7 +34,7 @@ function newPlayer(cards: Card[], powers: PowerId[]): PlayerState {
     under: Array.from({ length: HAND_SIZE }, () => []),
     deck: cards.slice(HAND_SIZE),
     powers: powers.map((id) => ({ id, used: false })),
-    shield: false,
+    shieldUntil: 0,
     lockedUntil: 0,
     fogUntil: 0,
     eyeUntil: 0,
@@ -41,7 +42,12 @@ function newPlayer(cards: Card[], powers: PowerId[]): PlayerState {
   };
 }
 
-export function createGame(seed: number, options: Options): GameState {
+/** Los power ups que se pueden repartir en una partida: el Servicio solo sirve si se repone a mano. */
+export const powerPool = (options: Pick<Options, 'refill'>): PowerId[] =>
+  ALL_POWERS.filter((id) => options.refill === 'manual' || id !== 'servicio');
+
+/** `chosen` son los power ups que eligió el jugador 0; los que falten, y los del rival, salen al azar. */
+export function createGame(seed: number, options: Options, chosen: readonly PowerId[] = []): GameState {
   const state: GameState = {
     rng: seed | 0,
     t: 0,
@@ -56,9 +62,12 @@ export function createGame(seed: number, options: Options): GameState {
   };
   const cards = shuffle(state, buildDeck(state.options.decks));
   const half = cards.length / 2;
-  const pool = ALL_POWERS.filter((id) => options.refill === 'manual' || id !== 'servicio');
-  const deal = () => (options.powerUps ? shuffle(state, [...pool]).slice(0, 3) : []);
-  state.players = [newPlayer(cards.slice(0, half), deal()), newPlayer(cards.slice(half), deal())];
+  const pool = powerPool(options);
+  const deal = (picked: readonly PowerId[]) =>
+    options.powerUps
+      ? [...new Set([...picked.filter((id) => pool.includes(id)), ...shuffle(state, [...pool])])].slice(0, POWERS_DEALT)
+      : [];
+  state.players = [newPlayer(cards.slice(0, half), deal(chosen)), newPlayer(cards.slice(half), deal([]))];
   return state;
 }
 
@@ -120,9 +129,9 @@ export function step(state: GameState, cmd: Command): GameEvent[] {
     case 'chin': {
       const ok = isChin(state);
       const taker = ok ? other(cmd.p) : cmd.p;
-      const shielded = ok && state.players[taker].shield;
+      const shielded = ok && state.t < state.players[taker].shieldUntil;
       // Todo Chin termina la mano, y con ella los escudos: el que salvó a alguien y el que nadie llegó a usar.
-      state.players[0].shield = state.players[1].shield = false;
+      state.players[0].shieldUntil = state.players[1].shieldUntil = 0;
       state.phase = 'chin';
       state.phaseUntil = state.t + TIMING.chinPause;
       state.stallUntil = 0;
@@ -187,8 +196,8 @@ function usePower(
     case 'estocada': {
       const pile = state.piles[1].length > state.piles[0].length ? state.piles[1] : state.piles[0];
       if (pile.length < 2) return false;
-      if (foe.shield) {
-        foe.shield = false;
+      if (t < foe.shieldUntil) {
+        foe.shieldUntil = 0;
         blocked = true;
       } else {
         const taken = pile.splice(0, pile.length - 1);
@@ -201,8 +210,8 @@ function usePower(
       break;
     }
     case 'escudo':
-      if (me.shield) return false;
-      me.shield = true;
+      if (t < me.shieldUntil) return false;
+      me.shieldUntil = t + TIMING.shield;
       break;
     case 'ojo':
       me.eyeUntil = t + TIMING.eye;

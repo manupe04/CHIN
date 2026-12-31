@@ -19,10 +19,15 @@ describe('the Rivales of each Región', () => {
     expect(rivalsOf('patagonia').at(-1)!.id).toBe('aurelio');
   });
 
-  it('most of the 48 Rivales are of a middle level, with few at both ends', () => {
+  it('Malvinas is the last one, after Patagonia', () => {
+    expect(REGIONS.map((r) => r.id).slice(-2)).toEqual(['patagonia', 'malvinas']);
+    expect(rivalsOf('malvinas').at(-1)!.id).toBe('reginaldo');
+  });
+
+  it('most of the 56 Rivales are of a middle level, with few at both ends', () => {
     const of = (from: number, to: number) => ALL_RIVALS.filter((r) => r.stars >= from && r.stars <= to).length;
-    expect(ALL_RIVALS).toHaveLength(48);
-    expect(of(2, 3.5)).toBeGreaterThan(48 * 0.7);
+    expect(ALL_RIVALS).toHaveLength(56);
+    expect(of(2, 3.5)).toBeGreaterThan(56 * 0.7);
     expect(of(1, 1.5)).toBeLessThanOrEqual(5);
     expect(of(4, 5)).toBeLessThanOrEqual(10);
     expect(of(3, 3)).toBeGreaterThanOrEqual(Math.max(of(2, 2), of(2.5, 2.5), of(3.5, 3.5)));

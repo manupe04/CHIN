@@ -81,7 +81,7 @@
       stands in the `middle`, over the head of the Mozo: 80 wide at most. */
   const hung = (...at: number[]) => at.filter((n) => n <= won.length).join('');
   const HOME = $derived([
-    { kind: 'mixers', sides: [`CAkyy${hung(4, 5, 6)}fffff`, `${hung(1)}scj${hung(2, 3)}ggeeeeee`], middle: 'rrr' },
+    { kind: 'mixers', sides: [`CAkyy${hung(4, 5, 6, 7)}fffff`, `${hung(1)}scj${hung(2, 3)}ggeeeeee`], middle: 'rrr' },
     { kind: 'glasses', sides: ['wwwwwwuuuuuutttttt', 'wwwwwwuuuuuutttttt'] },
     { kind: 'bottles', sides: ['vvvvvvbbbbbbbb', 'vvvvvvbbbbbbbb'] },
   ]);

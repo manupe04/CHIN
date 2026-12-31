@@ -1,6 +1,7 @@
 import type { RivalId } from '../bot/rivals';
 import * as cuyo from './rivals/cuyo';
 import * as litoral from './rivals/litoral';
+import * as malvinas from './rivals/malvinas';
 import * as noroeste from './rivals/noroeste';
 import * as pampaCentro from './rivals/pampa-centro';
 import * as patagonia from './rivals/patagonia';
@@ -132,6 +133,7 @@ export const rivalsEs: Record<RivalId, RivalText> = {
   ...cuyo.es,
   ...noroeste.es,
   ...patagonia.es,
+  ...malvinas.es,
 };
 
 export const rivalsEn: Record<RivalId, RivalText> = {
@@ -240,4 +242,5 @@ export const rivalsEn: Record<RivalId, RivalText> = {
   ...cuyo.en,
   ...noroeste.en,
   ...patagonia.en,
+  ...malvinas.en,
 };

@@ -41,7 +41,10 @@
       </Btn>
       <Btn onclick={() => go('rivals')}>{t.vuelta.single}</Btn>
       <Btn onclick={() => go('powers')}>{t.powerUps}</Btn>
-      <Btn onclick={() => go('options')}>{t.options}</Btn>
+      <div class="home__pair">
+        <Btn onclick={() => go('logros')}>{t.logros.title}</Btn>
+        <Btn onclick={() => go('options')}>{t.options}</Btn>
+      </div>
     </MenuBoard>
   </BarScene>
 </Shell>
@@ -49,6 +52,15 @@
 <style>
   .home__logo {
     margin: 0;
+  }
+  /* Two in one row, so the board is no taller than on Options. */
+  .home__pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: inherit;
+  }
+  .home__pair :global(.btn) {
+    padding-inline: var(--s-4);
   }
   .home__tour {
     display: flex;

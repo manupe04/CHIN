@@ -194,7 +194,8 @@ describe('what the exporter asks of an effect', () => {
   });
 });
 
-describe('the exports the game loads', () => {
+// These export all the drawings for real: seconds of work, and more with the whole suite running beside them.
+describe('the exports the game loads', { timeout: 30_000 }, () => {
   const art = (): Record<string, Strip> => JSON.parse(readFileSync(join(EXPORTS, 'art.json'), 'utf8'));
 
   it('cover the frame and an icon and an effect for each power up', () => {

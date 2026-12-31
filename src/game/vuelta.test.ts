@@ -41,7 +41,7 @@ describe('progress in La Vuelta', () => {
     expect(again.hasBeaten(BUENOS_AIRES.table[1].id)).toBe(false);
   });
 
-  it('winning a Región opens the next one, all the way to Patagonia', async () => {
+  it('winning a Región opens the next one, all the way to Malvinas', async () => {
     const v = await open(new Map());
     for (const { id, play } of REGIONS) {
       expect(v.current).toBe(id);

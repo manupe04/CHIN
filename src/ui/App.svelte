@@ -12,10 +12,12 @@
   import { i18n } from '../lib/i18n.svelte';
   import { setVolume } from '../lib/sound';
   import type { RegionId } from '../torneo/regions';
+  import LogroNotice from './LogroNotice.svelte';
   import Rotate from './Rotate.svelte';
   import Sprites from './Sprites.svelte';
   import Custom from './screens/Custom.svelte';
   import Home from './screens/Home.svelte';
+  import Logros from './screens/Logros.svelte';
   import Options from './screens/Options.svelte';
   import Play from './screens/Play.svelte';
   import Powers from './screens/Powers.svelte';
@@ -226,6 +228,8 @@
     />
   {:else if screen === 'powers'}
     <Powers onback={() => go('home')} />
+  {:else if screen === 'logros'}
+    <Logros onback={() => go('home')} />
   {:else if screen === 'options'}
     <Options {go} ontutorial={openTutorial} />
   {:else if screen === 'settings'}
@@ -235,4 +239,5 @@
   {:else if screen === 'rules'}
     <Rules onback={() => go('options')} />
   {/if}
+  {#if screen === 'result'}<LogroNotice />{/if}
 </div>

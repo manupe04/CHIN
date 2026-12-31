@@ -57,9 +57,9 @@ function ring(left, { hi, mid, lo }) {
   return out;
 }
 const status = () => {
-  const frames = [ring(STEPS, KINDS.defensa)];
-  const tags = { defensa: [0, 0] };
-  for (const kind of ['ventaja', 'ataque']) {
+  const frames = [];
+  const tags = {};
+  for (const kind of Object.keys(KINDS)) {
     tags[kind] = [frames.length, frames.length + STEPS];
     for (let left = STEPS; left >= 0; left--) frames.push(ring(left, KINDS[kind]));
   }

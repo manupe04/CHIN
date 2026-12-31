@@ -1,13 +1,14 @@
 import { deckCount } from '../engine/rules';
 import { PARROQUIANO, cleanAvatar, migrateAvatar, type Portrait } from '../avatar/avatar';
 import { ALL_RIVALS, type RivalId } from '../bot/rivals';
-import type { Options } from '../engine/types';
+import { ALL_POWERS, POWERS_DEALT, type Options, type PowerId } from '../engine/types';
+import { LOGRO_IDS, type LogroId } from '../logros/logros';
 import { REGIONS, type RegionId } from '../torneo/regions';
 import { cleanTorneo, type Torneo } from '../torneo/torneo';
 import { cleanLook, defaultLook, type Look } from './look';
 
 /** The Dorsos a person can play with. */
-export const GAME_BACKS = ['rojo', 'verde', 'mostaza', 'turquesa', 'violeta', 'terracota', 'azul'] as const;
+export const GAME_BACKS = ['rojo', 'verde', 'mostaza', 'turquesa', 'violeta', 'terracota', 'azul', 'celeste'] as const;
 export type GameBack = (typeof GAME_BACKS)[number];
 
 export interface Settings {
@@ -17,6 +18,8 @@ export interface Settings {
   ambience: number;
   name: string;
   options: Options;
+  /** The power ups the person chose to play with, up to three. Those missing are dealt at random. */
+  loadout: PowerId[];
   look: Look;
   /** El retrato armado del jugador. Se conserva aunque use una imagen propia. */
   avatar: Portrait;
@@ -72,6 +75,7 @@ export function loadSettings(): Settings {
     ambience: 0.4,
     name: '',
     options: defaultOptions(),
+    loadout: [],
     look: defaultLook(),
     avatar: { ...PARROQUIANO },
     back: 'rojo',
@@ -80,6 +84,7 @@ export function loadSettings(): Settings {
   // Lo guardado puede ser de una versión anterior: se completan las opciones que falten.
   s.options = { ...defaultOptions(), ...s.options };
   s.options.decks = deckCount(s.options.decks);
+  s.loadout = Array.isArray(s.loadout) ? ALL_POWERS.filter((id) => s.loadout.includes(id)).slice(0, POWERS_DEALT) : [];
   s.look = cleanLook(s.look);
   if (!GAME_BACKS.includes(s.back)) s.back = 'rojo';
   // A save from the art deco version names pieces that no longer exist: translate them by meaning first,
@@ -93,6 +98,13 @@ export const saveSettings = (s: Settings) => save('settings', s);
 export const emptyHistory = (): History => ({ rivals: {}, chinOk: 0, chinBad: 0, powers: 0, playMs: 0 });
 export const loadHistory = () => load<History>('history', emptyHistory());
 export const saveHistory = (h: History) => save('history', h);
+
+/** The Logros won, in the order of the list. One that does not exist any more is dropped. */
+export function loadLogros(): LogroId[] {
+  const { got } = load<{ got: unknown }>('logros', { got: [] });
+  return Array.isArray(got) ? LOGRO_IDS.filter((id) => got.includes(id)) : [];
+}
+export const saveLogros = (got: LogroId[]) => save('logros', { got });
 
 /** The progress in La Vuelta. */
 export interface VueltaSave {

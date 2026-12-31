@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { createGame, step } from './game';
 import { cardCount, deckCount } from './rules';
 import { tableFrom, type TableSetup } from './setup';
-import type { Card, Command, GameEvent, GameState } from './types';
+import type { Card, Command, GameEvent, GameState, PowerId } from './types';
 
 const show = (c: Card | null | undefined) => (!c ? null : c.v === 0 ? 'J' : `${c.v}${c.s[0]}`);
 
@@ -39,7 +39,7 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith('.json'))) {
           pileSizes: state.piles.map((p) => p.length),
           phase: state.phase,
           winner: state.winner,
-          shields: state.players.map((p) => p.shield),
+          shields: state.players.map((p) => state.t < p.shieldUntil),
           powersLeft: state.players.map((p) => p.powers.filter((x) => !x.used).map((x) => x.id)),
         };
         for (const key of Object.keys(sc.expect)) {
@@ -56,6 +56,36 @@ describe('partidas completas', () => {
     expect(g.players.map(cardCount)).toEqual([25, 25]);
     for (const p of g.players) expect(new Set(p.powers.map((x) => x.id)).size).toBe(3);
     expect(g.players.flatMap((p) => p.powers).some((x) => x.id === 'servicio')).toBe(false);
+  });
+
+  describe('power ups elegidos', () => {
+    const mine = (chosen: PowerId[], refill: 'auto' | 'manual' = 'auto', seed = 42) =>
+      createGame(seed, { powerUps: true, refill }, chosen).players[0].powers.map((x) => x.id);
+
+    it('sin elegir ninguno reparte lo mismo que siempre', () => {
+      expect(createGame(42, { powerUps: true, refill: 'auto' }, [])).toEqual(createGame(42, { powerUps: true, refill: 'auto' }));
+    });
+    it('da los tres elegidos, y al Rival los suyos al azar', () => {
+      const chosen: PowerId[] = ['barajar', 'escudo', 'ojo'];
+      expect(mine(chosen)).toEqual(chosen);
+      const rivals = [1, 2, 3, 4, 5].map((seed) => createGame(seed, { powerUps: true, refill: 'auto' }, chosen).players[1].powers.map((x) => x.id).join());
+      expect(new Set(rivals).size).toBeGreaterThan(1);
+    });
+    it('completa al azar los que faltan, sin repetir', () => {
+      for (let seed = 1; seed < 30; seed++) {
+        const got = mine(['escudo'], 'auto', seed);
+        expect(got[0]).toBe('escudo');
+        expect(new Set(got).size).toBe(3);
+      }
+    });
+    it('el Servicio solo se da con Reposición manual', () => {
+      expect(mine(['servicio', 'ojo'])).not.toContain('servicio');
+      expect(mine(['servicio', 'ojo'])).toHaveLength(3);
+      expect(mine(['servicio', 'ojo'], 'manual').slice(0, 2)).toEqual(['servicio', 'ojo']);
+    });
+    it('una Partida clásica no los tiene', () => {
+      expect(createGame(1, { powerUps: false, refill: 'auto' }, ['ojo']).players[0].powers).toEqual([]);
+    });
   });
 
   it.each([1, 2, 3])('con %i barajas reparte 50 cartas por baraja, por mitades y sin ids repetidos', (decks) => {

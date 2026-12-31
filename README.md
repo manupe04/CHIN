@@ -2,7 +2,7 @@
 
 Juego de cartas de velocidad, uno contra uno y sin turnos, con baraja española. Se
 juega contra rivales controlados por la máquina, en partidas sueltas o en La Vuelta, un torneo en
-cada una de las seis regiones de Argentina. Corre entera en el navegador, sin servidor, y el
+cada una de las siete regiones de Argentina. Corre entera en el navegador, sin servidor, y el
 progreso se guarda en el dispositivo.
 
 ## Cómo correrlo
@@ -18,6 +18,7 @@ Otros comandos:
 - `npm run check`: verifica los tipos.
 - `npm run build`: genera el sitio estático en `dist/`.
 - `npm run mapa`: exporta el mapa de La Vuelta desde su archivo de Pixelorama.
+- `npm run logros`: exporta las chapitas de los Logros desde sus archivos de Pixelorama.
 
 ## Controles
 
