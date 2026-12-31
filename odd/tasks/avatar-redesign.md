@@ -26,16 +26,17 @@ Vocabulary: `GLOSSARY.md` (Avatar, Rostro, Campera de La Vuelta, Parche).
 - **S10** Prizes. Winning a Región also gives a landscape Fondo: Obelisco, molino, Cataratas, Aconcagua, cerro de colores, faro. The hat, the Dorso and the picture stay.
 - **S11** Campera de La Vuelta. Owner: "como si fuera el guante del infinito de thanos de avengers que tiene 6 gemas". The first Torneo gives the jacket; each Torneo sews its Parche: Obelisco, molino, yacaré, racimo, cardón, ballena. With all six, collar and zips turn gold. The prize screen shows the new Parche and the missing ones as empty silhouettes. Whoever already won Regiones gets theirs without playing again.
 - **S12** Personalización: eight tabs, Rostro, Pelo, Barba, Sombrero, Accesorios, Ropa, Fondo, Dorso. Colours are a row of swatches inside their tab. If the options do not fit, only that panel scrolls; the portrait is always in view.
+- **S14** The Malvinas, seventh Región (merged from `feature/logros-y-malvinas`), follow the same rules: 8 more Rivales (56), the Bombín at 64 x 64, the Fondo of the islands and a seventh Parche, the penguin. Assumption: S10 and S11 now read seven where they said six.
 - **S13** First, three samples in Pixelorama (Rosa Mamani, Oscar Krause and the Parroquiano), shown big and at table size. Stop there until the owner approves.
 
 ## Tasks
 
 - [x] T1  Three samples. S1 S2 S3 S13. inline 126d451, approved in L4
-- [x] T2  Pieces in Pixelorama and their export. S2 S5 S9 S10 (art). inline
-- [ ] T3  Recipe, layers and migration of saved Avatares. S1 S6 S7 S8.
-- [ ] T4  The 48 Rivales, the Mozo and the Parroquiano. S3 S4.
-- [ ] T5  Campera de La Vuelta, Parches and landscape Fondos. S10 S11.
-- [ ] T6  Personalización. S7 S12.
+- [x] T2  Pieces in Pixelorama and their export. S2 S5 S9 S10 (art). inline, extended in 3e39a24
+- [x] T3  Recipe, layers and migration of saved Avatares. S1 S6 S7 S8. inline 1ceedf9
+- [x] T4  The 56 Rivales, the Mozo and the Parroquiano. S3 S4 S14. inline 1ceedf9
+- [x] T5  Campera de La Vuelta, Parches and landscape Fondos. S10 S11 S14. inline 3e39a24 1ceedf9
+- [x] T6  Personalización. S7 S12. inline 1ceedf9
 
 ## Log
 
@@ -44,3 +45,6 @@ Vocabulary: `GLOSSARY.md` (Avatar, Rostro, Campera de La Vuelta, Parche).
 - **L3** 2026-12-30: T1 drawn, waiting for the owner's approval. Sources in `design/pixel/sources/avatars/samples/`, one layer per piece; comparison in `design/pixel/shots/avatar-samples.png`. The saved files were read back and match the drawings. Against today: Rosa and the Parroquiano have lighter skin, Rosa has no neckerchief, Oscar's beret is blue instead of brown and he has no tie. At the table's 32 CSS px the 64 grid is exact on 2x screens, uneven on 3x and loses detail on 1x.
 - **L4** 2026-12-31, owner: "Sí, apruebo el estilo, hacé las 100 piezas".
 - **L5** T2: 99 pieces in eight `.pxo` (12 Rostros, 16 Pelos, 12 + 6 Sombreros, 6 Anteojos, 8 Barbas, 10 Accesorios, 10 Ropas and the jacket of the Mozo, 12 + 6 Fondos) and 10 colours each of skin, hair and cloth. `npm run avatares` reads them back; its 127 layers match the drawings pixel by pixel. Sheet: `design/pixel/shots/avatar-catalogue.png`. The game still loads the old `pieces.svg`: T3 connects `pieces.json`, and then the old `hat-*.pxo` and `npm run premios` for hats go away.
+- **L6** 2026-12-30, owner sent back the list of what was missing: "1. Conectar las piezas al juego y convertir los Avatares ya guardados. 2. Rearmar los 48 Rivales, el Mozo y el Parroquiano según su Región. 3. Dibujar la Campera de La Vuelta con sus seis Parches. 4. Rehacer la pantalla de Personalización."
+- **L7** Decisions. `feature/logros-y-malvinas` was merged here (no conflicts) because it adds a seventh Región with its own Rivales and hat. A saved Avatar carries `v: 2`; without it, it is translated once by meaning (Bob to Carré, the Extra to its own place, the shirt keeps the colour it had). The Parches are never saved in the Avatar: they come from the Regiones won, so whoever already won some has them. The portrait is a canvas: at sizes where an art pixel is a fraction under 3 screen pixels the browser blends it, so the eyes do not go missing on the table. Only a Campeón has the landscape of the Región behind. The old 32 x 32 art (`pieces.svg`, `hat-*.pxo`, the fixed portraits) is gone; `npm run premios` exports only the pictures.
+- **L8** 2026-12-31 checks: 890 of 890 tests, svelte-check with 0 errors and 0 warnings, build without errors, and the export gives the same files from the `.pxo`. One test of `vuelta.test.ts` timed out once while svelte-check ran at the same time; alone it takes 0.5 s and the whole suite passes.

@@ -171,11 +171,11 @@ La pieza del **Avatar** que define la cara completa de una persona adulta: su fo
 _Avoid_: Cara, género
 
 **Campera de La Vuelta**:
-La prenda del **Avatar** que se gana con el primer **Torneo** y guarda un **Parche** por cada **Región** ganada; con los seis, sus detalles pasan a dorado. En inglés es Tour Jacket.
+La prenda del **Avatar** que se gana con el primer **Torneo** y guarda un **Parche** por cada **Región** ganada; con los siete, sus detalles pasan a dorado. En inglés es Tour Jacket.
 _Avoid_: Gorro, chaqueta, uniforme
 
 **Parche**:
-El recuerdo de una **Región** ganada, cosido en la **Campera de La Vuelta**. Hay seis: Obelisco (Buenos Aires), molino (Pampa Centro), yacaré (Litoral), racimo (Cuyo), cardón (Noroeste) y ballena (Patagonia). En inglés es Patch.
+El recuerdo de una **Región** ganada, cosido en la **Campera de La Vuelta**. Hay siete: Obelisco (Buenos Aires), molino (Pampa Centro), yacaré (Litoral), racimo (Cuyo), cardón (Noroeste), ballena (Patagonia) y pingüino (Malvinas). En inglés es Patch.
 _Avoid_: Estampita, pin, medalla, gema
 
 ### Aprendizaje
