@@ -225,24 +225,232 @@
       { "t": 1, "type": "tick" },
       { "t": 3100, "type": "tick" }
     ],
-    "expect": { "events": ["stall", "flip"], "tops": ["4c", "9c"], "deckSizes": [0, 1] }
+    "expect": { "events": ["stall", "flip"], "tops": ["9c", "4c"], "deckSizes": [0, 1] }
   },
   {
-    "name": "bloqueo: si ninguno tiene mazo, cada uno recicla lo de abajo de un montón",
+    "name": "bloqueo: si ninguno tiene mazo, los montones se dan vuelta y sale la primera carta que se tiró",
     "options": { "powerUps": false, "refill": "auto" },
     "setup": {
       "players": [
         { "hand": ["2o", "2c", "2e", "2b"], "deck": [] },
         { "hand": ["3c", "3o", "3e", "3b"], "deck": [] }
       ],
-      "piles": [["1o", "1e", "7c"], ["11o", "11e", "8e"]]
+      "piles": [["9o", "7o", "7c"], ["10c", "8c", "8e"]]
     },
     "commands": [
       { "t": 1, "type": "tick" },
       { "t": 3100, "type": "tick" }
     ],
-    "expect": { "events": ["stall", "flip"], "deckSizes": [1, 1], "pileSizes": [2, 2] }
+    "expect": { "events": ["stall", "flip", "stall"], "tops": ["9o", "10c"], "deckSizes": [0, 0], "pileSizes": [1, 1], "turnedSizes": [2, 2] }
   },
+  {
+    "name": "bloqueo: de los montones dados vuelta sale una carta por bloqueo, en el orden en que se tiraron",
+    "options": { "powerUps": false, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["2o", "2c", "2e", "2b"], "deck": [] },
+        { "hand": ["3c", "3o", "3e", "3b"], "deck": [] }
+      ],
+      "piles": [["9o", "7o", "7c"], ["10c", "8c", "8e"]]
+    },
+    "commands": [
+      { "t": 1, "type": "tick" },
+      { "t": 3100, "type": "tick" },
+      { "t": 6100, "type": "tick" }
+    ],
+    "expect": { "events": ["stall", "flip", "stall", "flip", "stall"], "tops": ["7o", "8c"], "deckSizes": [0, 0], "pileSizes": [2, 2], "turnedSizes": [1, 1] }
+  },
+  {
+    "name": "bloqueo: si una vuelta entera no le sirve a nadie, cada uno tira una carta de la mano",
+    "options": { "powerUps": false, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["2o", "2c", "2e", "2b"], "deck": [] },
+        { "hand": ["3c", "3o", "3e", "3b"], "deck": [] }
+      ],
+      "piles": [["9o", "7c"], ["10c", "8e"]]
+    },
+    "commands": [
+      { "t": 1, "type": "tick" },
+      { "t": 3100, "type": "tick" },
+      { "t": 6100, "type": "tick" },
+      { "t": 9100, "type": "tick" }
+    ],
+    "expect": { "tops": ["2o", "3c"], "deckSizes": [0, 0], "pileSizes": [3, 3], "turnedSizes": [0, 0], "stacks": [[0, 1, 1, 1], [0, 1, 1, 1]] }
+  },
+  {
+    "name": "bloqueo: la última carta de un mazo va al montón de su dueño",
+    "options": { "powerUps": true, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["2o", "2c", "2e", "2b"], "deck": [] },
+        { "hand": ["3c", "3o", "3e", "3b"], "deck": ["6o"] }
+      ],
+      "piles": [["9o", "7o", "7c"], ["10c", "8c", "8e"]]
+    },
+    "commands": [
+      { "t": 1, "type": "tick" },
+      { "t": 3100, "type": "tick" }
+    ],
+    "expect": { "tops": ["9o", "6o"], "deckSizes": [0, 0], "pileSizes": [1, 4], "turnedSizes": [2, 0] }
+  },
+  {
+    "name": "chin: dos cartas iguales sobre montones recién dados vuelta valen, porque lo que espera boca abajo cuenta",
+    "options": { "powerUps": true, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["2o", "2c", "2e", "2b"], "deck": [] },
+        { "hand": ["3c", "3o", "3e", "3b"], "deck": [] }
+      ],
+      "piles": [["9o", "7o", "7c"], ["9c", "8c", "8e"]]
+    },
+    "commands": [
+      { "t": 1, "type": "tick" },
+      { "t": 3100, "type": "tick" },
+      { "t": 3200, "type": "chin", "p": 0 },
+      { "t": 5000, "type": "tick" }
+    ],
+    "expect": { "deckSizes": [0, 4] }
+  },
+  {
+    "name": "fin: con un 5 cada uno y un 6 y un 4 en el centro, gana el que lo tira primero (jugador 0)",
+    "options": { "powerUps": false, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["5o", null, null, null], "deck": [] },
+        { "hand": ["5c", null, null, null], "deck": [] }
+      ],
+      "piles": [["1o", "6o"], ["2o", "4o"]]
+    },
+    "commands": [
+      { "t": 100, "type": "play", "p": 0, "slot": 0, "pile": 0 },
+      { "t": 100, "type": "play", "p": 1, "slot": 0, "pile": 1 }
+    ],
+    "expect": { "events": ["play", "win", "reject:phase"], "phase": "over", "winner": 0 }
+  },
+  {
+    "name": "fin: con un 5 cada uno y un 6 y un 4 en el centro, gana el que lo tira primero (jugador 1)",
+    "options": { "powerUps": false, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["5o", null, null, null], "deck": [] },
+        { "hand": ["5c", null, null, null], "deck": [] }
+      ],
+      "piles": [["1o", "6o"], ["2o", "4o"]]
+    },
+    "commands": [
+      { "t": 100, "type": "play", "p": 1, "slot": 0, "pile": 1 },
+      { "t": 100, "type": "play", "p": 0, "slot": 0, "pile": 0 }
+    ],
+    "expect": { "events": ["play", "win", "reject:phase"], "phase": "over", "winner": 1 }
+  },
+  {
+    "name": "fin: si un Chin con escudo se lleva la última carta de los dos, gana quien llegó antes a la suya (jugador 0)",
+    "options": { "powerUps": false, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["8o", "5o", null, null], "deck": [], "shield": true },
+        { "hand": ["8c", "5c", null, null], "deck": [], "shield": true }
+      ],
+      "piles": [["1o", "7o"], ["2o", "7c"]]
+    },
+    "commands": [
+      { "t": 100, "type": "play", "p": 0, "slot": 0, "pile": 0 },
+      { "t": 200, "type": "play", "p": 1, "slot": 0, "pile": 1 },
+      { "t": 300, "type": "chin", "p": 0 },
+      { "t": 3000, "type": "tick" }
+    ],
+    "expect": { "events": ["play", "play", "chin", "flip", "win"], "phase": "over", "winner": 0 }
+  },
+  {
+    "name": "fin: si un Chin con escudo se lleva la última carta de los dos, gana quien llegó antes a la suya (jugador 1)",
+    "options": { "powerUps": false, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["8o", "5o", null, null], "deck": [], "shield": true },
+        { "hand": ["8c", "5c", null, null], "deck": [], "shield": true }
+      ],
+      "piles": [["1o", "7o"], ["2o", "7c"]]
+    },
+    "commands": [
+      { "t": 100, "type": "play", "p": 1, "slot": 0, "pile": 1 },
+      { "t": 200, "type": "play", "p": 0, "slot": 0, "pile": 0 },
+      { "t": 300, "type": "chin", "p": 0 },
+      { "t": 3000, "type": "tick" }
+    ],
+    "expect": { "events": ["play", "play", "chin", "flip", "win"], "phase": "over", "winner": 1 }
+  },
+  {
+    "name": "bloqueo: con una sola carta cada uno y montones desparejos, nadie recibe cartas",
+    "options": { "powerUps": false, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["5o", null, null, null], "deck": [] },
+        { "hand": ["5c", null, null, null], "deck": [] }
+      ],
+      "piles": [["9o", "1c", "6e", "8b", "10o", "12c", "1e", "2b", "8o", "10c", "12e", "1b", "2o", "8c", "10e", "12b", "1o", "2c", "8e", "10b", "12o", "1c", "2e", "8b", "10o", "12c", "1e", "2b", "8o", "10c", "12e", "1b", "2o"], ["10c", "8c", "2e", "1b", "9e", "12c", "11e"]]
+    },
+    "commands": [
+      { "t": 1, "type": "tick" },
+      { "t": 3100, "type": "tick" }
+    ],
+    "expect": { "events": ["stall", "flip", "stall"], "tops": ["9o", "10c"], "stacks": [[1, 0, 0, 0], [1, 0, 0, 0]], "deckSizes": [0, 0], "pileSizes": [1, 1], "turnedSizes": [32, 6] }
+  },
+  {
+    "name": "bloqueo: con una sola carta cada uno, salen cartas hasta que alguna sirve y ahí se puede ganar",
+    "options": { "powerUps": false, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["5o", null, null, null], "deck": [] },
+        { "hand": ["5c", null, null, null], "deck": [] }
+      ],
+      "piles": [["9o", "1c", "6e", "8b", "10o", "12c", "1e", "2b", "8o", "10c", "12e", "1b", "2o", "8c", "10e", "12b", "1o", "2c", "8e", "10b", "12o", "1c", "2e", "8b", "10o", "12c", "1e", "2b", "8o", "10c", "12e", "1b", "2o"], ["10c", "8c", "2e", "1b", "9e", "12c", "11e"]]
+    },
+    "commands": [
+      { "t": 1, "type": "tick" },
+      { "t": 3100, "type": "tick" },
+      { "t": 6100, "type": "tick" },
+      { "t": 9100, "type": "tick" },
+      { "t": 9500, "type": "play", "p": 0, "slot": 0, "pile": 0 }
+    ],
+    "expect": { "events": ["stall", "flip", "stall", "flip", "stall", "flip", "play", "win"], "tops": ["5o", "2e"], "deckSizes": [0, 0], "phase": "over", "winner": 0 }
+  },
+  {
+    "name": "chin: quien se lleva los montones dados vuelta se lleva también lo que queda boca abajo",
+    "options": { "powerUps": false, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["2o", "2c", "2e", "2b"], "deck": [] },
+        { "hand": ["3c", "3o", "3e", "3b"], "deck": [] }
+      ],
+      "piles": [["9o", "7o", "7c"], ["10c", "8c", "8e"]]
+    },
+    "commands": [
+      { "t": 1, "type": "tick" },
+      { "t": 3100, "type": "tick" },
+      { "t": 3200, "type": "chin", "p": 0 },
+      { "t": 5000, "type": "tick" }
+    ],
+    "expect": { "events": ["stall", "flip", "stall", "chin", "take", "flip", "stall"], "deckSizes": [4, 0], "pileSizes": [1, 1], "turnedSizes": [0, 0] }
+  },
+  {
+    "name": "estocada: se lleva también lo que queda boca abajo del montón",
+    "options": { "powerUps": true, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["2o", "2c", "2e", "2b"], "deck": [], "powers": ["estocada"] },
+        { "hand": ["3c", "3o", "3e", "3b"], "deck": [] }
+      ],
+      "piles": [["9o", "7o", "7c"], ["10c", "8c", "8e"]]
+    },
+    "commands": [
+      { "t": 1, "type": "tick" },
+      { "t": 3100, "type": "tick" },
+      { "t": 3200, "type": "power", "p": 0, "index": 0 }
+    ],
+    "expect": { "tops": ["9o", "10c"], "deckSizes": [0, 2], "pileSizes": [1, 1], "turnedSizes": [0, 2] }
+  },
+
   {
     "name": "reposición manual: jugar deja un hueco y hay que reponer desde el mazo",
     "options": { "powerUps": false, "refill": "manual" },
@@ -494,23 +702,24 @@
     }
   },
   {
-    "name": "bloqueo: en reposición automática, el mazo reciclado también llena los huecos",
+    "name": "bloqueo: en reposición automática, los montones dados vuelta no llenan los huecos",
     "options": { "powerUps": false, "refill": "auto" },
     "setup": {
       "players": [
         { "hand": ["2o", null, null, "2b"], "deck": [] },
         { "hand": ["3c", "3o", "3e", null], "deck": [] }
       ],
-      "piles": [["1o", "1e", "1b", "1c", "7c"], ["11o", "11e", "11c", "8e"]]
+      "piles": [["9o", "1e", "1b", "1c", "7c"], ["8o", "11e", "11c", "8e"]]
     },
     "commands": [
       { "t": 1, "type": "tick" },
       { "t": 3100, "type": "tick" }
     ],
     "expect": {
-      "events": ["stall", "flip", "draw", "draw", "draw"],
-      "stacks": [[1, 1, 1, 1], [1, 1, 1, 1]],
-      "deckSizes": [1, 1]
+      "events": ["stall", "flip", "stall"],
+      "tops": ["9o", "8o"],
+      "stacks": [[1, 0, 0, 1], [1, 1, 1, 0]],
+      "deckSizes": [0, 0]
     }
   }
 ]

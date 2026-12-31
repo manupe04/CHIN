@@ -75,7 +75,7 @@ Modo de **Partida** en el que el **Jugador** debe tocar su **Mazo** para cada **
 _Avoid_: Servicio express (ese nombre es solo del **Power up**)
 
 **Bloqueo**:
-Situación en la que ningún **Jugador** tiene una **Jugada** posible ni huecos por reponer; se resuelve con ambos volteando una carta de su **Mazo** a un **Montón**.
+Situación en la que ningún **Jugador** tiene una **Jugada** posible ni huecos por reponer; se resuelve con ambos volteando una carta de su **Mazo** a un **Montón**. Si ya no quedan **Mazos**, los **Montones** se dan vuelta y sus cartas salen de a una por **Bloqueo**, desde la primera que se tiró; las que esperan boca abajo siguen siendo del **Montón**.
 _Avoid_: Empate, trabado, stall
 
 **Chin**:

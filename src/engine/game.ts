@@ -3,11 +3,14 @@ import {
   canDraw,
   canPlay,
   canStack,
+  canTurn,
   cardCount,
   deckCount,
   hasPlay,
   isChin,
+  mirageTargets,
   other,
+  pileSize,
   random,
   shuffle,
 } from './rules';
@@ -55,9 +58,12 @@ export function createGame(seed: number, options: Options, chosen: readonly Powe
     options: { ...options, decks: deckCount(options.decks) },
     players: [newPlayer([], []), newPlayer([], [])],
     piles: [[], []],
+    turned: [[], []],
+    lapped: [false, false],
     phaseUntil: TIMING.countdown,
     stallUntil: 0,
     pendingChin: null,
+    lastPlayer: null,
     winner: null,
   };
   const cards = shuffle(state, buildDeck(state.options.decks));
@@ -98,6 +104,9 @@ export function step(state: GameState, cmd: Command): GameEvent[] {
       else if (!canPlay(card, state.piles[cmd.pile])) reject('no-fit', cmd.slot);
       else {
         state.piles[cmd.pile].push(card);
+        state.lapped = [false, false];
+        clearMirages(state);
+        state.lastPlayer = cmd.p;
         takeTop(me, cmd.slot);
         events.push({ type: 'play', p: cmd.p, slot: cmd.slot, pile: cmd.pile, card });
         if (state.options.refill === 'auto' && !me.hand[cmd.slot]) drawInto(me, cmd.slot, cmd.p, events);
@@ -136,7 +145,7 @@ export function step(state: GameState, cmd: Command): GameEvent[] {
       state.phaseUntil = state.t + TIMING.chinPause;
       state.stallUntil = 0;
       state.pendingChin = { taker, shielded };
-      state.players[0].mirage = state.players[1].mirage = null;
+      clearMirages(state);
       events.push({ type: 'chin', p: cmd.p, ok, taker, shielded });
       if (ok) recoverPower(state, cmd.p, events);
       return events;
@@ -151,6 +160,11 @@ export function step(state: GameState, cmd: Command): GameEvent[] {
   }
   settle(state, events);
   return events;
+}
+
+/** El Espejismo falsea las cartas que hay en el centro: con una carta nueva arriba, se termina. */
+function clearMirages(state: GameState) {
+  state.players[0].mirage = state.players[1].mirage = null;
 }
 
 /** Saca la carta visible de una posición; si había otra apilada debajo, queda a la vista. */
@@ -194,13 +208,15 @@ function usePower(
   let blocked = false;
   switch (id) {
     case 'estocada': {
-      const pile = state.piles[1].length > state.piles[0].length ? state.piles[1] : state.piles[0];
-      if (pile.length < 2) return false;
+      const i = pileSize(state, 1) > pileSize(state, 0) ? 1 : 0;
+      if (pileSize(state, i) < 2) return false;
       if (t < foe.shieldUntil) {
         foe.shieldUntil = 0;
         blocked = true;
       } else {
-        const taken = pile.splice(0, pile.length - 1);
+        const pile = state.piles[i];
+        const taken = [...state.turned[i].splice(0), ...pile.splice(0, pile.length - 1)];
+        state.lapped = [false, false];
         foe.deck.unshift(...shuffle(state, taken));
         events.push({ type: 'power', p, id, blocked });
         events.push({ type: 'take', p: other(p), count: taken.length, reason: 'estocada' });
@@ -228,10 +244,14 @@ function usePower(
     case 'niebla':
       foe.fogUntil = t + TIMING.fog;
       break;
-    case 'espejismo':
-      foe.mirage = { until: t + TIMING.mirage, pile: random(state) < 0.5 ? 0 : 1 };
+    case 'espejismo': {
+      const targets = mirageTargets(state);
+      if (!targets.length) return false;
+      foe.mirage = { until: t + TIMING.mirage, pile: targets[Math.floor(random(state) * targets.length)] };
       break;
+    }
     case 'barajar': {
+      if (!foe.hand.some(Boolean)) return false;
       const before = foe.hand.map((c) => c?.id);
       let order = [0, 1, 2, 3];
       for (let i = 0; i < 6; i++) {
@@ -269,8 +289,10 @@ function advance(state: GameState, t: number, events: GameEvent[]) {
 
 function resolveChin(state: GameState, events: GameEvent[]) {
   const { taker, shielded } = state.pendingChin!;
-  const cards = [...state.piles[0], ...state.piles[1]];
+  const cards = [...state.piles.flat(), ...state.turned.flat()];
   state.piles = [[], []];
+  state.turned = [[], []];
+  state.lapped = [false, false];
   state.pendingChin = null;
   if (!shielded) {
     state.players[taker].deck.unshift(...shuffle(state, cards));
@@ -282,34 +304,50 @@ function resolveChin(state: GameState, events: GameEvent[]) {
   if (!shielded) fillHand(state.players[taker], taker, events);
 }
 
-/** Cada jugador voltea una carta de su mazo a su montón, con las reglas de mazos vacíos. */
+/**
+ * Una carta nueva arriba de cada montón: del mazo de su jugador, si no del mazo del otro, y sin mazos del
+ * propio montón dado vuelta.
+ */
 function flipCenter(state: GameState, reason: 'start' | 'chin' | 'stall', events: GameEvent[]) {
-  const [a, b] = state.players;
-  if (!a.deck.length && !b.deck.length) {
-    // Sin mazos: cada uno toma lo que hay debajo de un montón como mazo nuevo.
-    state.players.forEach((pl, i) => {
-      const pile = state.piles[i];
-      if (pile.length > 1) pl.deck = shuffle(state, pile.splice(0, pile.length - 1));
-    });
-  }
+  clearMirages(state);
   const flipped: (Card | null)[] = [null, null];
+  const put = (i: PlayerIndex, card: Card | null | undefined) => {
+    if (!card) return;
+    state.piles[i].push(card);
+    flipped[i] = card;
+  };
+  // Primero cada uno del suyo, para que la última carta de un mazo no se vaya al montón del otro.
+  const own = state.players.map((pl) => pl.deck.pop());
   for (const i of [0, 1] as const) {
-    const own = state.players[i];
-    const src = own.deck.length ? own : state.players[other(i)];
-    let card = src.deck.pop();
-    if (!card && !a.deck.length && !b.deck.length) {
-      // Último recurso: sin mazos ni cartas para reciclar, se voltea desde la mano.
-      const slot = own.hand.findIndex(Boolean);
-      if (slot >= 0) card = takeTop(own, slot)!;
-    }
-    if (card) {
-      state.piles[i].push(card);
-      flipped[i] = card;
-    }
+    put(i, own[i] ?? state.players[other(i)].deck.pop() ?? fromTurned(state, i));
+    // Tras un Chin con escudo puede no quedar nada en el centro ni en los mazos.
+    if (!state.piles[i].length) put(i, fromHand(state.players[i]));
+  }
+  if (!flipped[0] && !flipped[1]) {
+    // Los montones ya dieron la vuelta entera y ninguna carta le sirvió a nadie: sale una de cada mano.
+    for (const i of [0, 1] as const) put(i, fromHand(state.players[i]));
+    state.lapped = [false, false];
   }
   events.push({ type: 'flip', reason, cards: flipped });
-  // Un mazo reciclado puede encontrar huecos viejos en la mano.
-  if (state.options.refill === 'auto') for (const i of [0, 1] as const) fillHand(state.players[i], i, events);
+}
+
+/**
+ * La próxima carta de un montón dado vuelta, en el orden en que se tiraron. Lo da vuelta si hace falta, una
+ * sola vez mientras nadie tire: otra vuelta mostraría las mismas cartas a las mismas manos.
+ */
+function fromTurned(state: GameState, i: PlayerIndex): Card | undefined {
+  if (canTurn(state, i)) {
+    state.turned[i] = state.piles[i].reverse();
+    state.piles[i] = [];
+    state.lapped[i] = true;
+  }
+  return state.turned[i].pop();
+}
+
+/** Último recurso: la primera carta de la mano. */
+function fromHand(pl: PlayerState): Card | null {
+  const slot = pl.hand.findIndex(Boolean);
+  return slot < 0 ? null : takeTop(pl, slot);
 }
 
 /** Tras cada cambio: detecta al ganador y arma o desarma el bloqueo. */
@@ -317,7 +355,9 @@ function settle(state: GameState, events: GameEvent[]) {
   if (state.phase !== 'playing') return;
   const left = [cardCount(state.players[0]), cardCount(state.players[1])];
   if (left[0] === 0 || left[1] === 0) {
-    state.winner = left[0] === 0 ? 0 : 1;
+    // Tirando es imposible que terminen juntos; un volteo sí puede llevarse la última carta de cada uno.
+    const both = left[0] === 0 && left[1] === 0;
+    state.winner = both && state.lastPlayer !== null ? other(state.lastPlayer) : left[0] === 0 ? 0 : 1;
     state.phase = 'over';
     state.stallUntil = 0;
     events.push({ type: 'win', p: state.winner });
