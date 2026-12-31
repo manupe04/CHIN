@@ -1,6 +1,6 @@
 # CHIN CHIN
 
-Juego de cartas de velocidad para dos jugadores, sin turnos, con baraja española, ambientado en un **Bodegón**. Este glosario fija el vocabulario del juego.
+Juego de cartas de velocidad para dos jugadores, sin turnos, con baraja española, ambientado en los **Bodegones** de la Argentina. Este glosario fija el vocabulario del juego.
 
 ## Language
 
@@ -15,7 +15,7 @@ Cada uno de los dos participantes de una **Partida**; puede ser una persona o un
 _Avoid_: Usuario, player
 
 **Rival**:
-Un **Jugador** controlado por la máquina, con nombre y nivel de dificultad propios.
+Un **Jugador** controlado por la máquina, con nombre, nivel de dificultad y **Estilo** propios.
 _Avoid_: Bot, CPU, IA, máquina
 
 **Mano**:
@@ -96,6 +96,48 @@ _Avoid_: Absorber, comerse el pozo
 Una **Partida** que se juega sin **Power ups**, solo con las reglas tradicionales.
 _Avoid_: Modo tradicional, modo simple
 
+### La Vuelta
+
+**La Vuelta**:
+El recorrido por las seis **Regiones** de la Argentina, que se juega contra **Rivales** y avanza de **Torneo** en **Torneo**.
+_Avoid_: Gira, campaña, modo historia
+
+**Partida suelta**:
+Una **Partida** contra un **Rival** elegido por la persona, que no pertenece a ningún **Torneo**.
+_Avoid_: Partida rápida, amistoso
+
+**Región**:
+Cada una de las partes de la Argentina que se recorren jugando, con su propio **Bodegón**, sus propios **Rivales** y su **Torneo**.
+_Avoid_: Provincia, zona, mundo, nivel
+
+**Torneo**:
+La competencia de una **Región**: la persona juega una **Partida** contra cada uno de los siete **Rivales** de la **Tabla** y, si termina primera, juega la **Final**. Ganarla abre la **Región** siguiente.
+_Avoid_: Liga, campeonato, copa (esa es el **Palo**)
+
+**Tabla**:
+Las posiciones de un **Torneo**, ordenadas por los puntos que suma cada **Jugador** en sus **Partidas**, incluidas las que juegan los **Rivales** entre sí.
+_Avoid_: Ranking, historial
+
+**Final**:
+La **Partida** contra el **Campeón** que cierra un **Torneo**; si se pierde, se puede volver a jugar sin repetir la **Tabla**.
+_Avoid_: Desempate, revancha
+
+**Campeón**:
+El **Rival** más fuerte de una **Región**; no figura en la **Tabla** y espera en la **Final**.
+_Avoid_: Jefe, boss
+
+**Estilo**:
+La manera de jugar que distingue a un **Rival** de otro de su mismo nivel, como cantar **Chin** apurado o guardar los **Power ups** para el final.
+_Avoid_: Personalidad, estrategia, dificultad
+
+**Perfil**:
+La presentación de un **Rival**: de dónde viene, su historia, cómo juega, su punto débil y el **Historial** de la persona contra él. Se abre tocando al **Rival**.
+_Avoid_: Ficha, biografía, tarjeta
+
+**Desafío del día**:
+Una **Partida** diaria con el mismo reparto para todas las personas, cuyo resultado se puede compartir; no pertenece a ningún **Torneo**.
+_Avoid_: Reto, misión diaria
+
 ### Progreso
 
 **Power up**:
@@ -113,7 +155,7 @@ _Avoid_: Puntaje, score, ranking
 ### Apariencia
 
 **Bodegón**:
-El lugar donde transcurre el juego: una cantina de barrio, de noche, con mesas de madera. Da el tono a todo lo que se ve y se lee.
+El lugar donde se juega, uno por **Región**, de noche y con mesas de madera; cada uno con el ambiente de su zona. El de Buenos Aires, una cantina de barrio, es el punto de partida.
 _Avoid_: Hotel, Grand Hotel, bar, casino
 
 **Avatar**:
@@ -131,7 +173,7 @@ Una **Partida** guiada, con cartas preparadas, en la que la persona aprende cada
 _Avoid_: Cómo se juega, demo, ayuda
 
 **Mozo**:
-El que atiende el **Bodegón**: narra el **Tutorial** explicando cada paso con texto, y aparece en la bienvenida, el inicio y Opciones. Es un nombre propio: en inglés también se escribe Mozo. La única excepción es el nombre inglés del **Power up** Escudo del Mozo, Waiter's Shield.
+El que atiende el **Bodegón** de Buenos Aires y acompaña a la persona por las **Regiones**: narra el **Tutorial** explicando cada paso con texto, y aparece en la bienvenida, el inicio y Opciones. Es un nombre propio: en inglés también se escribe Mozo. La única excepción es el nombre inglés del **Power up** Escudo del Mozo, Waiter's Shield.
 _Avoid_: Conserje, mesero, locutor, guía, asistente
 
 **Parroquiano**:

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { ALL_RIVALS } from '../bot/rivals';
 import { ALL_POWERS } from '../engine/types';
 import tutorial from '../game/tutorial-text.json';
 import { i18n } from './i18n.svelte';
@@ -13,7 +14,7 @@ function texts(value: unknown): string[] {
 
 const all = (lang: 'es' | 'en') => {
   i18n.lang = lang;
-  return [...texts(i18n.t), ...ALL_POWERS.flatMap((id) => texts(i18n.power(id))), ...texts(tutorial[lang])];
+  return [...texts(i18n.t), ...ALL_RIVALS.flatMap((r) => texts(i18n.rival(r.id))), ...ALL_POWERS.flatMap((id) => texts(i18n.power(id))), ...texts(tutorial[lang])];
 };
 
 describe('bodegón vocabulary', () => {
@@ -43,6 +44,17 @@ describe('bodegón vocabulary', () => {
     expect(tutorial.es.intro).toContain('Soy el Mozo');
   });
 
+  it('the tag of a Comodín joins its two values with a word', () => {
+    i18n.lang = 'es';
+    expect(i18n.t.needs(6, 10)).toBe('pide 6 o 10');
+    expect(i18n.t.needs(6, 8)).toBe('pide 6 u 8');
+    expect(i18n.t.needs(7, 11)).toBe('pide 7 u 11');
+    expect(i18n.t.needs(6)).toBe('pide 6');
+    i18n.lang = 'en';
+    expect(i18n.t.needs(6, 8)).toBe('needs 6 or 8');
+    expect(i18n.t.needs(6)).toBe('needs 6');
+  });
+
   it('the power ups carry their bodegón names and keep their ids', () => {
     i18n.lang = 'es';
     expect(ALL_POWERS.map((id) => i18n.power(id).name)).toEqual([
@@ -67,7 +79,7 @@ describe('bodegón vocabulary', () => {
   it('both languages name every avatar piece and no theme or felt is left', () => {
     for (const lang of ['es', 'en'] as const) {
       i18n.lang = lang;
-      expect(Object.keys(i18n.t.hats)).toEqual(['ninguno', 'boina', 'gorra', 'gorro', 'vincha', 'paja']);
+      expect(Object.keys(i18n.t.hats)).toEqual(['ninguno', 'boina', 'gorra', 'gorro', 'vincha', 'paja', 'funyi', 'chambergo', 'comparsa', 'vendimia', 'norteno', 'corderito']);
       expect(Object.keys(i18n.t.extras)).toEqual(['ninguno', 'anteojos', 'bigote', 'panuelo', 'aros', 'escarbadientes']);
       for (const gone of ['theme', 'themes', 'felt', 'felts']) expect(i18n.t).not.toHaveProperty(gone);
     }

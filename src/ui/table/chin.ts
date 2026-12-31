@@ -27,10 +27,17 @@ export interface ChinScene {
   caller: Side;
   /** Where the Montones go; nowhere when the Escudo del Mozo stopped them. */
   to: Side | null;
+  /** What it means for the person: the light on the edges of the table. */
+  light: 'bad' | 'good' | 'saved';
 }
 
 export function chinScene(chin: { p: PlayerIndex; ok: boolean; taker: PlayerIndex; shielded: boolean }): ChinScene {
-  return { ok: chin.ok, caller: sideOf(chin.p), to: chin.shielded ? null : sideOf(chin.taker) };
+  return {
+    ok: chin.ok,
+    caller: sideOf(chin.p),
+    to: chin.shielded ? null : sideOf(chin.taker),
+    light: chin.shielded ? 'saved' : chin.taker === 0 ? 'bad' : 'good',
+  };
 }
 
 /** Milliseconds from the call. */
@@ -44,7 +51,7 @@ export const CHIN_BEATS = {
   /** The whole spill, from the glass that tips over to the puddle at rest. */
   spill: 750,
   spillFrames: 10,
-  /** Who called it and who takes the Montones. */
+  /** Who called it. */
   words: 420,
   /** The Montones leave for whoever takes them. */
   sweep: 900,

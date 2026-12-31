@@ -521,7 +521,7 @@
     }
   }
   /* The bigger phones: icons at twice their size and the line at body size, spread above Empezar. */
-  @media (min-width: 800px) and (min-height: 380px) and (max-height: 560px) {
+  @media (min-width: 800px) and (min-height: 350px) and (max-height: 560px) {
     .pp__head {
       --vs-type: 1.75rem;
     }

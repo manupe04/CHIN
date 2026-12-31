@@ -21,7 +21,6 @@
   import BarScene from '../scene/BarScene.svelte';
   import MenuBoard from '../scene/MenuBoard.svelte';
   import Shell from '../scene/Shell.svelte';
-  import { lessonCounts } from './learning/lessons';
 
   let {
     ended,
@@ -44,7 +43,6 @@
   const t = $derived(i18n.t);
   const tx = $derived(tutorialText(i18n.lang));
   const x = $derived(t.tutorialScreen);
-  const count = lessonCounts();
 
   /* Opened again from Options, leaving the offer is just going back. */
   const onback = $derived(ended ? onhome : app.settings.tutorialSeen ? onskip : undefined);
@@ -76,7 +74,6 @@
       <Say who={x.mozo} tail class="tut__say">
         <div class="tut__text">
           <p>{tx.intro}</p>
-          <p class="tut__note">{x.lessons(count.total, count.basics, count.optional)}</p>
         </div>
       </Say>
 
@@ -116,20 +113,11 @@
     margin: 0;
     text-wrap: pretty;
   }
-  .tut__note {
-    margin-top: var(--s-8) !important;
-    font-size: var(--fs-small);
-    line-height: var(--lh-small);
-    color: var(--chalk-dim) !important;
-  }
   /* The offer has little to say and room to say it. */
-  @media (min-height: 380px) {
+  @media (min-height: 340px) {
     :global(.tut__say) .tut__text > p {
       font-size: var(--fs-lead);
       line-height: 1.3;
-    }
-    :global(.tut__say) .tut__text > .tut__note {
-      font-size: var(--fs-body);
     }
   }
   @media (min-width: 1000px) and (min-height: 640px) {
@@ -138,9 +126,6 @@
     }
     :global(.tut__say) .tut__text > p {
       font-size: 1.75rem;
-    }
-    :global(.tut__say) .tut__text > .tut__note {
-      font-size: 1.375rem;
     }
   }
   .tut__acts {
@@ -192,7 +177,7 @@
     }
   }
   /* The smallest phones: the Mozo's lines go down a step. */
-  @media (max-height: 360px) {
+  @media (max-height: 339px) {
     .tut__sign span {
       display: inline;
     }

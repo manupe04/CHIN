@@ -63,7 +63,7 @@
     }
   },
   {
-    "name": "escudo: no protege del Chin mal cantado propio",
+    "name": "escudo: no protege del Chin mal cantado propio, y se termina con la mano",
     "options": { "powerUps": true, "refill": "auto" },
     "setup": {
       "players": [
@@ -76,7 +76,39 @@
       { "t": 500, "type": "chin", "p": 0 },
       { "t": 3000, "type": "tick" }
     ],
-    "expect": { "events": ["chin", "take", "flip"], "deckSizes": [5, 1], "shields": [true, false] }
+    "expect": { "events": ["chin", "take", "flip"], "deckSizes": [5, 1], "shields": [false, false] }
+  },
+  {
+    "name": "escudo: se termina con la mano cuando quien lo tiene canta bien un Chin",
+    "options": { "powerUps": true, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["2o", "2c", "2e", "2b"], "deck": ["3o", "3c"], "shield": true },
+        { "hand": ["4c", "4o", "4e", "4b"], "deck": ["5o", "5c"] }
+      ],
+      "piles": [["9c", "7c"], ["6e", "7e"]]
+    },
+    "commands": [
+      { "t": 500, "type": "chin", "p": 0 },
+      { "t": 3000, "type": "tick" }
+    ],
+    "expect": { "events": ["chin", "take", "flip"], "deckSizes": [1, 5], "shields": [false, false] }
+  },
+  {
+    "name": "escudo: se termina con la mano cuando el rival canta mal un Chin",
+    "options": { "powerUps": true, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["2o", "2c", "2e", "2b"], "deck": ["3o", "3c"], "shield": true },
+        { "hand": ["4c", "4o", "4e", "4b"], "deck": ["5o", "5c"] }
+      ],
+      "piles": [["9c", "8c"], ["6e", "7e"]]
+    },
+    "commands": [
+      { "t": 500, "type": "chin", "p": 1 },
+      { "t": 3000, "type": "tick" }
+    ],
+    "expect": { "events": ["chin", "take", "flip"], "deckSizes": [1, 5], "shields": [false, false] }
   },
   {
     "name": "cerrojo: el rival no puede tirar durante 3 segundos, pero sí cantar Chin",

@@ -5,14 +5,26 @@
 
   It is kept in order: on the top shelf, at one side, the picture of the cup, the pennant of Argentina over a glass, whisky
   and fernet; rum over his head; at the other one soda, one cola and one juice, then gin and sparkling wine; clean glasses in the middle;
-  vermouth and bitter at the bottom. What is alike stands together. Nothing here is served: the full glasses are on the counter.
+  vermouth and bitter at the bottom. The pictures won in La Vuelta hang there too: the
+  newest beside the Mozo, the others further out, where the screen is wide enough. What is alike stands together. Nothing here is served: the full glasses are on the counter.
+
+  In the Bodegón of another Región (`region`) the things are the ones of that place, out of its kit (bodegones.ts), and
+  the only picture is the one won there. The glasses are the same everywhere.
 
   It fills its parent. The shelves share the height, and the bottles stay out where three do not fit. A shelf is filled
   from its middle outwards, so what comes first is behind the Mozo, and a piece that does not fit whole stays out. A
   parent wider than the screen hides the post of that side.
 -->
 <script lang="ts">
+  import { vuelta } from '../../game/vuelta.svelte';
+  import { PRIZES } from '../../torneo/prizes';
+  import type { RegionId } from '../../torneo/regions';
   import Glint from '../motion/Glint.svelte';
+  import { KIT, isAway, type KitPiece } from './bodegones';
+  import { kitArt } from './kit';
+
+  let { region }: { region?: RegionId } = $props();
+  const away = $derived(isAway(region) ? region : null);
 
   const FOLDER = '../../assets/pixel/scenery/';
   const found = import.meta.glob('../../assets/pixel/scenery/{bottles,glasses,wall}/*.png', {
@@ -21,8 +33,33 @@
     import: 'default',
   }) as Record<string, string>;
 
+  const won = $derived(
+    away ? (vuelta.isWon(away) ? [PRIZES[away].wall] : []) : vuelta.prizes.map((p) => p.wall).reverse(),
+  );
+
+  interface Piece {
+    /** Its file in `scenery/`, or in the kit of the Región. */
+    art: string;
+    w: number;
+    h: number;
+    hung?: boolean;
+  }
+  /** What each Región has of its own, by letter. */
+  const KIT_PIECES: Record<string, Piece & { art: KitPiece }> = {
+    M: { art: 'centre', ...KIT.centre },
+    B: { art: 'banner', ...KIT.banner, hung: true },
+    X: { art: 'shelf-a', ...KIT['shelf-a'] },
+    Y: { art: 'shelf-b', ...KIT['shelf-b'] },
+    Z: { art: 'shelf-c', ...KIT['shelf-c'] },
+  };
+  const srcOf = (key: string) =>
+    away && key in KIT_PIECES ? kitArt(away, KIT_PIECES[key].art) : found[`${FOLDER}${PIECES[key].art}.png`];
+
   /** What a letter of SHELVES stands for, with its native size. */
-  const PIECES: Record<string, { art: string; w: number; h: number; hung?: boolean }> = {
+  const PIECES: Record<string, Piece> = $derived({
+    ...KIT_PIECES,
+    // the pictures won in La Vuelta, 1 the newest
+    ...Object.fromEntries(won.map((art, i) => [i + 1, { art: `wall/${art}`, w: 56, h: 72 }])),
     s: { art: 'bottles/soda', w: 26, h: 58 },
     c: { art: 'bottles/cola', w: 20, h: 52 },
     j: { art: 'bottles/orange-juice', w: 28, h: 54 },
@@ -39,20 +76,27 @@
     t: { art: 'glasses/tall-empty', w: 20, h: 36 },
     C: { art: 'wall/frame-copa', w: 56, h: 72 },
     A: { art: 'wall/pennant-argentina', w: 32, h: 48, hung: true },
-  };
+  });
   /** From the top down: what is at the left and at the right of the middle, from it outwards, and what
       stands in the `middle`, over the head of the Mozo: 80 wide at most. */
-  const SHELVES = [
-    { kind: 'mixers', sides: ['CAkyyfffff', 'scjggeeeeee'], middle: 'rrr' },
+  const hung = (...at: number[]) => at.filter((n) => n <= won.length).join('');
+  const HOME = $derived([
+    { kind: 'mixers', sides: [`CAkyy${hung(4, 5, 6)}fffff`, `${hung(1)}scj${hung(2, 3)}ggeeeeee`], middle: 'rrr' },
     { kind: 'glasses', sides: ['wwwwwwuuuuuutttttt', 'wwwwwwuuuuuutttttt'] },
     { kind: 'bottles', sides: ['vvvvvvbbbbbbbb', 'vvvvvvbbbbbbbb'] },
-  ];
+  ]);
+  const AWAY = $derived([
+    { kind: 'mixers', sides: ['MBkXZYXZYXZY', `${hung(1)}YXZYXZYXZY`], middle: 'ZX' },
+    { kind: 'glasses', sides: ['wwwwwwuuuuuutttttt', 'wwwwwwuuuuuutttttt'] },
+    { kind: 'bottles', sides: ['ZZZYYYXXXZZZ', 'XXXZZZYYYXXX'] },
+  ]);
+  const SHELVES = $derived(away ? AWAY : HOME);
 </script>
 
 <!-- `wait`: this one catches the light, that many seconds from now. -->
 {#snippet piece(key: string, wait?: number)}
-  {@const { art, w, h, hung } = PIECES[key]}
-  {@const src = found[`${FOLDER}${art}.png`]}
+  {@const { w, h, hung } = PIECES[key]}
+  {@const src = srcOf(key)}
   <div class={['piece', { hung }]} style:--w={w} style:--h={h}>
     {#if hung}
       <!-- the rod, the cloth and its tip: the same picture cut in three, each part swinging wider than the one over it -->

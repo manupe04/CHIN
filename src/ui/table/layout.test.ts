@@ -204,11 +204,23 @@ describe.each(VIEWPORTS)('table layout at $name', ({ w, h, art }) => {
     // Where mine has no room there, it is a strip like the Rival's, left of the pause button.
     const near = l.notice.top
       ? { x: w - 64 - l.notice.w, y: l.notice.near - 30, w: l.notice.w, h: 60 }
-      : { x: w - l.notice.w, y: l.notice.near - 45, w: l.notice.w, h: 90 };
+      : { x: w - l.notice.w, y: l.notice.near - 54, w: l.notice.w, h: 108 };
     expect(l.notice.farW).toBeGreaterThanOrEqual(200);
     expect(l.notice.w).toBeGreaterThanOrEqual(92);
     for (const box of [far, near]) expect(inside(box, w, h)).toBe(true);
     [...all, l.rail!].filter((p) => !l.notice.top || ![...l.foeHand, l.foeDeck].includes(p as Lying)).forEach((p) => expect(apart(near, p)).toBe(true));
+    // What is acting: one icon each, with its word, clear of everything else and of the pause button.
+    const icon = { w: 44 * art, h: 44 * art + (art > 1 ? 32 : 22) };
+    const { mine, foe } = l.status;
+    const myIcon = { x: w - mine.right - icon.w, y: h - mine.bottom - icon.h, ...icon };
+    const foeIcon = { ...foe, ...icon };
+    const pause = { x: w - 56, y: 4, w: 48, h: 48 };
+    for (const box of [myIcon, foeIcon]) {
+      expect(inside(box, w, h)).toBe(true);
+      [...all, l.rail!, pause].forEach((p) => expect(apart(box, p)).toBe(true));
+    }
+    expect(apart(myIcon, foeIcon)).toBe(true);
+    if (!l.notice.top) expect(apart(myIcon, near)).toBe(true);
     // On the narrowest phones the Rival's may reach over their own first card for its moment, never past it.
     [...all, l.rail!].filter((p) => p !== l.foeHand[0]).forEach((p) => expect(apart(far, p)).toBe(true));
   });
