@@ -117,7 +117,7 @@ export const session = new (class {
     this.#region = region;
     this.tutor = null;
     this.rival = rival;
-    this.#state = createGame((Math.random() * 2 ** 31) | 0, options);
+    this.#state = createGame((Math.random() * 2 ** 31) | 0, options, app.settings.loadout);
     this.#bot = new Bot(rival, 1);
     this.#clock = 0;
     this.#stats = { cards: 0, chinOk: 0, chinBad: 0, powers: 0 };
@@ -126,6 +126,11 @@ export const session = new (class {
     this.paused = false;
     this.now = 0;
     this.#publish();
+  }
+
+  /** Deals the prepared Partida again, with the power ups the person chose since. */
+  redeal() {
+    if (this.#state && !this.running) this.prepare(this.rival, this.#state.options, this.#region);
   }
 
   /**

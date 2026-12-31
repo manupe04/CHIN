@@ -156,7 +156,7 @@ names what it refuses (canvas, missing tag, half transparent pixels, blend modes
 | `<id>.pxo` | 32 x 32 | `ready` still; `pick` when chosen or used, 250 to 400 ms; `spent` still; `back` when it returns, 400 to 700 ms, ending on `ready` |
 | `<id>-fx.pxo` | 64 x 64 over a card, 160 x 64 over the whole Mano (96 x 64 also works) | `use`, 450 to 700 ms, centred on what it hits. `escudo-fx` also has `block`; `estocada-fx` also has `hit`, the frame inside `use` where the sword lands and the cards jump |
 | `frame.pxo` | 44 x 44, icon at (6, 6) | `ataque`, `defensa`, `ventaja`, `spent`. Cut as a nine-slice of 6 px edges that repeat every 8 px |
-| `status.pxo` | 44 x 44, icon at (6, 6) | The ring of a power up that is acting (`src/ui/table/StatusIcon.svelte`): `defensa`, whole; `ventaja` and `ataque`, from whole to empty, any number of frames |
+| `status.pxo` | 44 x 44, icon at (6, 6) | The ring of a power up that is acting (`src/ui/table/StatusIcon.svelte`): `defensa`, `ventaja` and `ataque`, each from whole to empty, any number of frames |
 
 An effect has 900 ms at most: 200 for the icon to cross the table and 700 of drawing. The game draws all of it at
 whole multiples and shows only `ready` and `spent` under "reduce motion".

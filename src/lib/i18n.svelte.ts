@@ -60,9 +60,9 @@ const es = {
       },
       escudo: {
         what: 'Anula el próximo Montón que te iba a llevar una Estocada o un Chin bien cantado por el Rival. No te cubre de tu propio Chin mal cantado.',
-        when: 'Activalo antes de que el Rival ataque: queda esperando hasta que lo necesites.',
+        when: 'Cuando los Montones están cargados y ves venir un Chin o una Estocada. Con pocas cartas en la mesa se desperdicia.',
         blocks: 'El Rival no lo puede desarmar, pero cualquier Chin que no anule lo termina.',
-        lasts: 'Hasta que anula un Montón o hasta el próximo Chin, bien o mal cantado, de cualquiera de los dos. No se puede activar mientras ya hay uno.',
+        lasts: '15 segundos. Se termina antes si anula un Montón o si alguien canta Chin, bien o mal. No se puede activar mientras ya hay uno.',
         notCovers: 'El Cerrojo, el Humo del Salón, el Espejismo ni Barajar.',
       },
       ojo: {
@@ -343,6 +343,17 @@ const es = {
     plusWin: '+1 victoria',
     plusLoss: '+1 derrota',
     changeRival: 'Cambiar de Rival',
+    /** Choosing the power ups (ui/screens/match/Loadout). */
+    loadout: {
+      change: 'Cambiar',
+      changeWhat: 'Cambiar power ups',
+      title: 'Elegí tus power ups',
+      state: (chosen: number) =>
+        ['Los tres salen al azar.', 'Los otros dos salen al azar.', 'El que falta sale al azar.', 'Ya tenés los tres. Sacá uno para cambiarlo.'][chosen],
+      random: 'Todos al azar',
+      done: 'Listo',
+      manualOnly: 'Solo sirve con Reposición manual.',
+    },
   },
   /** The profile of a Rival (ui/screens/Profile). */
   profileOf: {
@@ -459,7 +470,6 @@ const es = {
     emptySlot: 'Lugar vacío',
     ready: 'Listo',
     spent: 'Usado',
-    active: 'Activo',
     startsIn: 'La Partida empieza en',
     noPlay: (s: number) => `Sin tirar: ${s} s`,
     secondsLeft: (s: number) => `Quedan ${s} segundos`,
@@ -526,9 +536,9 @@ const en: Dict = {
       },
       escudo: {
         what: 'Cancels the next pile that a Lunge or a correct Chin call by the rival would make you take. It does not cover your own wrong call.',
-        when: 'Turn it on before the rival attacks: it waits until you need it.',
+        when: 'When the piles are loaded and you see a Chin or a Lunge coming. With few cards on the table it goes to waste.',
         blocks: 'The rival cannot disarm it, but any Chin it does not cancel ends it.',
-        lasts: 'Until it cancels a pile or until the next Chin, right or wrong, by either player. It cannot be turned on while one is already up.',
+        lasts: '15 seconds. It ends sooner if it cancels a pile or if anyone calls Chin, right or wrong. It cannot be turned on while one is already up.',
         notCovers: 'The Deadbolt, the Dining Room Smoke, the Mirage or the Shuffle.',
       },
       ojo: {
@@ -802,6 +812,16 @@ const en: Dict = {
     plusWin: '+1 win',
     plusLoss: '+1 loss',
     changeRival: 'Change Rival',
+    loadout: {
+      change: 'Change',
+      changeWhat: 'Change power ups',
+      title: 'Choose your power ups',
+      state: (chosen) =>
+        ['All three are dealt at random.', 'The other two are dealt at random.', 'The missing one is dealt at random.', 'You have all three. Remove one to swap it.'][chosen],
+      random: 'All at random',
+      done: 'Done',
+      manualOnly: 'Only useful with manual refill.',
+    },
   },
   profileOf: {
     seeWho: (name) => `See the profile of ${name}`,
@@ -914,7 +934,6 @@ const en: Dict = {
     emptySlot: 'Empty spot',
     ready: 'Ready',
     spent: 'Used',
-    active: 'Active',
     startsIn: 'The match starts in',
     noPlay: (s) => `No plays: ${s} s`,
     secondsLeft: (s) => `${s} seconds left`,
@@ -937,8 +956,8 @@ const powersEs: Record<PowerId, PowerText> = {
   },
   escudo: {
     name: 'Escudo del Mozo',
-    short: 'Anula el próximo Montón que el Rival te hace llevar. Dura hasta el próximo Chin.',
-    long: 'El Mozo siempre cuida a sus parroquianos. Si te toca recibir cartas por una Estocada o por un Chin que te ganaron, las anula. Se termina con el próximo Chin, lo cante quien lo cante, y no te cubre de tu propio Chin mal cantado.',
+    short: 'Durante 15 segundos, anula el próximo Montón que el Rival te hace llevar.',
+    long: 'El Mozo siempre cuida a sus parroquianos. Si te toca recibir cartas por una Estocada o por un Chin que te ganaron, las anula. Dura 15 segundos o hasta el próximo Chin, lo cante quien lo cante, y no te cubre de tu propio Chin mal cantado.',
   },
   ojo: {
     name: 'Ojo del Timbero',
@@ -980,8 +999,8 @@ const powersEn: Record<PowerId, PowerText> = {
   },
   escudo: {
     name: "Waiter's Shield",
-    short: 'Cancels the next pile the rival would make you take. Lasts until the next Chin.',
-    long: 'The Waiter always looks after the regulars. If you would receive cards from a Lunge or from a Chin you lost, it cancels them. It ends with the next Chin, whoever calls it, and it does not cover your own wrong call.',
+    short: 'For 15 seconds, cancels the next pile the rival would make you take.',
+    long: 'The Waiter always looks after the regulars. If you would receive cards from a Lunge or from a Chin you lost, it cancels them. It lasts 15 seconds or until the next Chin, whoever calls it, and it does not cover your own wrong call.',
   },
   ojo: {
     name: "Gambler's Eye",

@@ -287,18 +287,18 @@
   const powerName = (id: PowerId) => i18n.power(id).name;
 
   /** What is acting on a side: off the cards, as an icon with the time it has left (table/StatusIcon.svelte). */
-  type Acting = { id: PowerId; until: number | null; span: number };
+  type Acting = { id: PowerId; until: number; span: number };
   const acting = (list: (Acting | false)[]) => list.filter((a) => !!a);
   const myActing = $derived(
     acting([
-      me.shield && { id: 'escudo', until: null, span: 0 },
+      now < me.shieldUntil && { id: 'escudo', until: me.shieldUntil, span: TIMING.shield },
       eyeOn && { id: 'ojo', until: me.eyeUntil, span: TIMING.eye },
       haze && { id: 'espejismo', until: foe.mirage!.until, span: TIMING.mirage },
     ]),
   );
   const foeActing = $derived(
     acting([
-      foe.shield && { id: 'escudo', until: null, span: 0 },
+      now < foe.shieldUntil && { id: 'escudo', until: foe.shieldUntil, span: TIMING.shield },
       foeLocked && { id: 'cerrojo', until: foe.lockedUntil, span: TIMING.lock },
       foeFogged && { id: 'niebla', until: foe.fogUntil, span: TIMING.fog },
     ]),
@@ -481,9 +481,9 @@
       {#each list as { id, until, span } (id)}
         <StatusIcon
           {id}
-          left={until === null ? null : (until - now) / span}
-          label={until === null ? extra.active : `${count(until)} s`}
-          name={until === null ? `${powerName(id)}: ${extra.active}` : extra.timed(powerName(id), count(until))}
+          left={(until - now) / span}
+          label={`${count(until)} s`}
+          name={extra.timed(powerName(id), count(until))}
         />
       {/each}
     </div>

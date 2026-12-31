@@ -169,7 +169,10 @@ describe('the ring of a power up that is acting', () => {
     expect([1.2, -0.1].map((left) => ringFrame(ring, left))).toEqual([1, 21]);
   });
 
-  it('stays whole without a clock', () => {
-    expect(ringFrame({ first: 0, last: 0 }, null)).toBe(0);
+  it('is drawn emptying for the three kinds', () => {
+    for (const kind of ['ataque', 'defensa', 'ventaja'] as const) {
+      const { first, last } = clip('status', kind);
+      expect(last - first, kind).toBeGreaterThan(9);
+    }
   });
 });

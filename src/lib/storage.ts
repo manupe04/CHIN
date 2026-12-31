@@ -1,7 +1,7 @@
 import { deckCount } from '../engine/rules';
 import { PARROQUIANO, cleanAvatar, migrateAvatar, type Portrait } from '../avatar/avatar';
 import { ALL_RIVALS, type RivalId } from '../bot/rivals';
-import type { Options } from '../engine/types';
+import { ALL_POWERS, POWERS_DEALT, type Options, type PowerId } from '../engine/types';
 import { REGIONS, type RegionId } from '../torneo/regions';
 import { cleanTorneo, type Torneo } from '../torneo/torneo';
 import { cleanLook, defaultLook, type Look } from './look';
@@ -17,6 +17,8 @@ export interface Settings {
   ambience: number;
   name: string;
   options: Options;
+  /** The power ups the person chose to play with, up to three. Those missing are dealt at random. */
+  loadout: PowerId[];
   look: Look;
   /** El retrato armado del jugador. Se conserva aunque use una imagen propia. */
   avatar: Portrait;
@@ -72,6 +74,7 @@ export function loadSettings(): Settings {
     ambience: 0.4,
     name: '',
     options: defaultOptions(),
+    loadout: [],
     look: defaultLook(),
     avatar: { ...PARROQUIANO },
     back: 'rojo',
@@ -80,6 +83,7 @@ export function loadSettings(): Settings {
   // Lo guardado puede ser de una versión anterior: se completan las opciones que falten.
   s.options = { ...defaultOptions(), ...s.options };
   s.options.decks = deckCount(s.options.decks);
+  s.loadout = Array.isArray(s.loadout) ? ALL_POWERS.filter((id) => s.loadout.includes(id)).slice(0, POWERS_DEALT) : [];
   s.look = cleanLook(s.look);
   if (!GAME_BACKS.includes(s.back)) s.back = 'rojo';
   // A save from the art deco version names pieces that no longer exist: translate them by meaning first,

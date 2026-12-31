@@ -141,7 +141,7 @@ _Avoid_: Reto, misión diaria
 ### Progreso
 
 **Power up**:
-Habilidad que un **Jugador** activa durante la **Partida** y que se gasta al usarla; cada jugador recibe tres al azar al comenzar. Un **Chin** bien cantado le devuelve a quien lo cantó, al azar, uno de los que ya gastó.
+Habilidad que un **Jugador** activa durante la **Partida** y que se gasta al usarla; cada jugador empieza con tres. La persona elige los suyos o los deja al azar; los del **Rival** son siempre al azar. Un **Chin** bien cantado le devuelve a quien lo cantó, al azar, uno de los que ya gastó.
 _Avoid_: Abalorio, ítem, habilidad
 
 **Tipo de power up**:
