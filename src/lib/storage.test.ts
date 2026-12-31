@@ -225,7 +225,7 @@ describe('the Dorso of the cards', () => {
   });
 
   it('keeps every colour of La Vuelta and drops one that does not exist', () => {
-    for (const back of ['verde', 'mostaza', 'turquesa', 'violeta', 'terracota', 'azul']) {
+    for (const back of ['verde', 'mostaza', 'turquesa', 'violeta', 'terracota', 'azul', 'celeste']) {
       stored({ ...OLD_SAVE, back });
       expect(loadSettings().back).toBe(back);
     }

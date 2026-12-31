@@ -16,7 +16,7 @@ import { encodePng, image, paste, readPxo } from './pxo.mjs';
 
 const SOURCE = new URL('../sources/map/la-vuelta-map.pxo', import.meta.url);
 const EXPORTS = fileURLToPath(new URL('../../../src/assets/pixel/map/', import.meta.url));
-const REGIONS = ['buenos-aires', 'pampa-centro', 'litoral', 'cuyo', 'noroeste', 'patagonia'];
+const REGIONS = ['buenos-aires', 'pampa-centro', 'litoral', 'cuyo', 'noroeste', 'patagonia', 'malvinas'];
 const STATES = { '': 'open', ' locked': 'closed', ' selected': 'chosen' };
 
 const { w, h, layers } = readPxo(SOURCE);

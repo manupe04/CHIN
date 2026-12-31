@@ -7,7 +7,7 @@ import { cleanTorneo, type Torneo } from '../torneo/torneo';
 import { cleanLook, defaultLook, type Look } from './look';
 
 /** The Dorsos a person can play with. */
-export const GAME_BACKS = ['rojo', 'verde', 'mostaza', 'turquesa', 'violeta', 'terracota', 'azul'] as const;
+export const GAME_BACKS = ['rojo', 'verde', 'mostaza', 'turquesa', 'violeta', 'terracota', 'azul', 'celeste'] as const;
 export type GameBack = (typeof GAME_BACKS)[number];
 
 export interface Settings {

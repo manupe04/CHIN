@@ -34,6 +34,7 @@ export const BODEGONES: Record<AwayId, { wall: [string, string, string, string] 
   cuyo: { wall: ['#1a1030', '#2e1d4e', '#3f2a68', '#573c8a'] },
   noroeste: { wall: ['#2a1008', '#4c2010', '#653019', '#864426'] },
   patagonia: { wall: ['#0a1628', '#152a47', '#1f3c62', '#2e5382'] },
+  malvinas: { wall: ['#240814', '#42122a', '#581b39', '#77294e'] },
 };
 
 export const isAway = (region: RegionId | null | undefined): region is AwayId => !!region && region in BODEGONES;

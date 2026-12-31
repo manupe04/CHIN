@@ -21,7 +21,9 @@ export type RivalId =
   // Noroeste
   | 'facundo' | 'rosa' | 'julio' | 'amalia' | 'sergio' | 'lidia' | 'ernesto'
   // Patagonia
-  | 'bruno' | 'olga' | 'martin' | 'susana' | 'hector' | 'paula' | 'victor';
+  | 'bruno' | 'olga' | 'martin' | 'susana' | 'hector' | 'paula' | 'victor'
+  // Malvinas
+  | 'kevin' | 'dorothy' | 'wilson' | 'marisol' | 'nigel' | 'peggy' | 'archibaldo' | 'reginaldo';
 
 /**
  * What tells two Rivales of the same level apart. They combine.
@@ -237,6 +239,32 @@ const victor = rival('victor', 'Víctor Antonelli', 'El Cartero', 4, ['cazador']
   skin: 1, hair: 'engominado', hairColor: 1, hat: 'ninguno', extra: 'panuelo', bg: 0, body: 'chaleco', cloth: 1,
 });
 
+// Malvinas: some are half English, or say they are.
+const kevin = rival('kevin', 'Kevin González', 'Mai Frend', 2, ['apurado'], {
+  skin: 2, hair: 'ondas', hairColor: 2, hat: 'gorra', extra: 'panuelo', bg: 1, body: 'buzo', cloth: 5,
+});
+const dorothy = rival('dorothy', 'Dorothy Pérez', 'La Institutriz', 2.5, ['guardador'], {
+  skin: 0, hair: 'rodete', hairColor: 3, hat: 'ninguno', extra: 'anteojos', bg: 2, face: 'femenino', body: 'camisa', cloth: 1,
+});
+const wilson = rival('wilson', 'Wilson Cardozo', 'El Termo', 3, ['apilador'], {
+  skin: 3, hair: 'bob', hairColor: 0, hat: 'gorro', extra: 'bigote', bg: 3, body: 'cardigan', cloth: 3,
+});
+const marisol = rival('marisol', 'Marisol Huerta', 'Al Tiro', 3, ['apurado', 'gastador'], {
+  skin: 2, hair: 'ondas', hairColor: 0, hat: 'vincha', extra: 'aros', bg: 4, face: 'femenino', body: 'delantal', cloth: 4,
+});
+const nigel = rival('nigel', 'Nigel Fernández', 'Paraguas', 3.5, ['cazador', 'nervioso'], {
+  skin: 0, hair: 'engominado', hairColor: 3, hat: 'ninguno', extra: 'anteojos', bg: 5, body: 'chaleco', cloth: 3,
+});
+const peggy = rival('peggy', 'Peggy Sánchez', 'La Madeja', 3.5, ['apilador', 'guardador'], {
+  skin: 1, hair: 'largo', hairColor: 3, hat: 'gorro', extra: 'aros', bg: 0, face: 'femenino', body: 'cardigan', cloth: 1,
+});
+const archibaldo = rival('archibaldo', 'Archibaldo Smith', 'El Mayordomo', 4, ['guardador', 'cazador'], {
+  skin: 1, hair: 'engominado', hairColor: 4, hat: 'ninguno', extra: 'bigote', bg: 2, body: 'mozo', cloth: 1,
+});
+const reginaldo = rival('reginaldo', 'Sir Reginaldo López', 'Milord', 5, ['cazador', 'apilador'], {
+  skin: 0, hair: 'bob', hairColor: 4, hat: 'bombin', extra: 'bigote', bg: 1, body: 'chaleco', cloth: 1,
+});
+
 /** The five Rivales of the Partida suelta, one per level, from easiest to hardest. */
 export const RIVALS: RivalProfile[] = [cami, beba, rufino, nelida, aurelio];
 
@@ -251,8 +279,9 @@ export const LITORAL: Cast = { table: [lucas, teresa, ramon, norma, hugo, gracie
 export const CUYO: Cast = { table: [sofia, raul, carmen, gustavo, ines, dario, elvira], champion: americo };
 export const NOROESTE: Cast = { table: [facundo, rosa, julio, amalia, sergio, lidia, ernesto], champion: nelida };
 export const PATAGONIA: Cast = { table: [bruno, olga, martin, susana, hector, paula, victor], champion: aurelio };
+export const MALVINAS: Cast = { table: [kevin, dorothy, wilson, marisol, nigel, peggy, archibaldo], champion: reginaldo };
 
 export const ALL_RIVALS: RivalProfile[] = [
-  ...new Set([...RIVALS, ...[BUENOS_AIRES, PAMPA_CENTRO, LITORAL, CUYO, NOROESTE, PATAGONIA].flatMap((c) => [...c.table, c.champion])]),
+  ...new Set([...RIVALS, ...[BUENOS_AIRES, PAMPA_CENTRO, LITORAL, CUYO, NOROESTE, PATAGONIA, MALVINAS].flatMap((c) => [...c.table, c.champion])]),
 ];
 export const rivalOf = (id: RivalId): RivalProfile => ALL_RIVALS.find((r) => r.id === id)!;

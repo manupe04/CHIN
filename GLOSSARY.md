@@ -99,7 +99,7 @@ _Avoid_: Modo tradicional, modo simple
 ### La Vuelta
 
 **La Vuelta**:
-El recorrido por las seis **Regiones** de la Argentina, que se juega contra **Rivales** y avanza de **Torneo** en **Torneo**.
+El recorrido por las siete **Regiones** de la Argentina, que se juega contra **Rivales** y avanza de **Torneo** en **Torneo**.
 _Avoid_: Gira, campaña, modo historia
 
 **Partida suelta**:

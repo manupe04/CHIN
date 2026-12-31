@@ -79,7 +79,7 @@ describe('bodegón vocabulary', () => {
   it('both languages name every avatar piece and no theme or felt is left', () => {
     for (const lang of ['es', 'en'] as const) {
       i18n.lang = lang;
-      expect(Object.keys(i18n.t.hats)).toEqual(['ninguno', 'boina', 'gorra', 'gorro', 'vincha', 'paja', 'funyi', 'chambergo', 'comparsa', 'vendimia', 'norteno', 'corderito']);
+      expect(Object.keys(i18n.t.hats)).toEqual(['ninguno', 'boina', 'gorra', 'gorro', 'vincha', 'paja', 'funyi', 'chambergo', 'comparsa', 'vendimia', 'norteno', 'corderito', 'bombin']);
       expect(Object.keys(i18n.t.extras)).toEqual(['ninguno', 'anteojos', 'bigote', 'panuelo', 'aros', 'escarbadientes']);
       for (const gone of ['theme', 'themes', 'felt', 'felts']) expect(i18n.t).not.toHaveProperty(gone);
     }
