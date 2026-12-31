@@ -2,7 +2,7 @@
  * What the Chin looks like, apart from the drawing: when the button is lit, which side of the table called and which
  * side takes the Montones, and when each beat of the cinematic happens.
  */
-import { chinOpen, isChin, isJoker, visibleTops } from '../../engine/rules';
+import { isChin } from '../../engine/rules';
 import { TIMING, type GameState, type PlayerIndex } from '../../engine/types';
 import { CHIN_CLINK_MS } from '../../lib/sound';
 
@@ -11,16 +11,10 @@ export type Side = 'near' | 'far';
 const sideOf = (who: PlayerIndex): Side => (who === 0 ? 'near' : 'far');
 
 /**
- * Whether the button is lit for the person: the Montones they see show the same value and a Chin can be called. An
- * Espejismo fools the button as it fools the eye; under the Ojo del Timbero it only answers to a real match, so the
- * Ojo is what tells a lie from the truth.
+ * Whether the button is lit for the person: only when a Chin can really be called. An Espejismo fools the eye but
+ * not the button, so two equal Montones with the button at rest are the sign of one.
  */
-export function chinLit(view: GameState, now: number): boolean {
-  if (view.phase !== 'playing' || !chinOpen(view)) return false;
-  if (now < view.players[0].eyeUntil) return isChin(view);
-  const [a, b] = visibleTops(view, 0);
-  return !!a && !!b && !isJoker(a) && !isJoker(b) && a.v === b.v;
-}
+export const chinLit = (view: GameState): boolean => view.phase === 'playing' && isChin(view);
 
 export interface ChinScene {
   ok: boolean;

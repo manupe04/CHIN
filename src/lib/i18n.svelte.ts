@@ -49,9 +49,9 @@ const es = {
       },
       espejismo: {
         what: 'Durante 2 segundos un Montón le muestra al Rival el valor del otro, y los dos parecen iguales. Si canta Chin, lo canta mal y se lleva los Montones.',
-        when: 'Cuando el Rival está atento a la mesa y listo para cantar. No se le avisa: solo un destello rápido sobre la carta falsa lo delata.',
+        when: 'Cuando el Rival está atento a la mesa y listo para cantar. No sale ningún aviso, pero lo puede pescar: se escucha un sonido, la carta falsa destella y su botón de Chin sigue rojo.',
         blocks: 'El Ojo del Timbero: ilumina los Montones solo cuando coinciden de verdad. El Escudo del Mozo no sirve, porque no cubre un Chin mal cantado.',
-        lasts: '2 segundos, o hasta que alguien cante Chin.',
+        lasts: '2 segundos, o hasta que caiga una carta en un Montón o alguien cante Chin.',
       },
       barajar: {
         what: 'Cambia de lugar las 4 cartas de la Mano del Rival, para que tenga que buscar de nuevo.',
@@ -142,7 +142,7 @@ const es = {
   beards: { ninguno: 'Ninguna', bigote_fino: 'Bigote fino', bigoton: 'Bigotón', manubrio: 'Manubrio', barba_de_dias: 'Barba de días', candado: 'Candado', barba_corta: 'Barba corta', barba_larga: 'Barba larga', patillas: 'Patillas' },
   hats: { ninguno: 'Ninguno', boina: 'Boina', gorra: 'Gorra', gorro: 'Gorro de lana', vincha: 'Vincha', paja: 'Sombrero de paja', visera: 'Visera', panuelo_cabeza: 'Pañuelo en la cabeza', piluso: 'Piluso', colectivero: 'Gorra de colectivero', casco_moto: 'Casco de moto', ala_ancha: 'Sombrero de ala ancha', flor: 'Flor en el pelo', funyi: 'Funyi', chambergo: 'Chambergo', comparsa: 'Tocado de comparsa', vendimia: 'Corona de la Vendimia', norteno: 'Gorro norteño', corderito: 'Gorro de corderito', bombin: 'Bombín' },
   glasses: { ninguno: 'Ninguno', redondos: 'Redondos', cuadrados: 'Cuadrados', ojo_de_gato: 'Ojo de gato', de_sol: 'De sol', aviador: 'Aviador', de_leer: 'De leer' },
-  extras: { ninguno: 'Ninguno', aros: 'Aros', argollas: 'Argollas', panuelo: 'Pañuelo al cuello', escarbadientes: 'Escarbadientes', bufanda: 'Bufanda', collar: 'Collar', cadenita: 'Cadenita', auriculares: 'Auriculares', lapiz: 'Lápiz en la oreja', curita: 'Curita' },
+  extras: { ninguno: 'Ninguno', aros: 'Aros', argollas: 'Argollas', panuelo: 'Pañuelo al cuello', cigarrillo: 'Cigarrillo', bufanda: 'Bufanda', collar: 'Collar', cadenita: 'Cadenita', auriculares: 'Auriculares', lapiz: 'Lápiz en la oreja', curita: 'Curita' },
   bodies: { camisa: 'Camisa', buzo: 'Buzo', cardigan: 'Cardigan', chaleco: 'Chaleco', delantal: 'Delantal', remera: 'Remera', rayas: 'Camiseta a rayas', pulover: 'Pulóver', campera_jean: 'Campera de jean', poncho: 'Poncho', campera: 'Campera de La Vuelta', mozo: 'Saco del Mozo' },
   backdrops: { pared: 'Pared', vino: 'Vino', verde: 'Verde botella', azul: 'Azul sifón', mostaza: 'Mostaza', pizarra: 'Pizarra', azulejos: 'Azulejos', estanteria: 'Estantería', ventana: 'Ventana de noche', pizarron: 'Pizarrón', empapelado: 'Empapelado', fileteado: 'Fileteado', obelisco: 'Obelisco', molino: 'Molino', cataratas: 'Cataratas', aconcagua: 'Aconcagua', cerro: 'Cerro de colores', faro: 'Faro', islas: 'Islas' },
   custom: {
@@ -261,6 +261,7 @@ const es = {
         'Al tirar una carta, la reponés desde tu mazo (sola o tocando el mazo, según el modo).',
         'Si tenés dos cartas del mismo valor en la mano podés apilarlas: arrastrá una sobre la otra (o elegí una y después la otra) y el lugar libre se repone con otra carta del mazo. Los comodines no se apilan.',
         'Si nadie puede jugar hay bloqueo: tras una cuenta de 3, ambos voltean una carta nueva al centro.',
+        'Si en un bloqueo ya no quedan mazos, los montones se dan vuelta y sus cartas salen de a una, desde la primera que se tiró.',
       ],
     ],
     [
@@ -285,7 +286,7 @@ const es = {
       [
         'Si están activados, cada jugador recibe 3 al azar por partida y cada uno se gasta al usarlo.',
         'Cantar bien un Chin te devuelve, al azar, uno de los que ya gastaste.',
-        'Los que engañan, como el Espejismo, no se anuncian cuando los usa el rival: hay que pescarlos mirando la mesa.',
+        'Los que engañan, como el Espejismo, no se anuncian cuando los usa el rival: hay que pescarlos. El botón de Chin solo se pone dorado con un Chin de verdad: si ves dos cartas iguales y sigue rojo, es un Espejismo.',
       ],
     ],
   ] as [string, string[]][],
@@ -512,6 +513,7 @@ const es = {
     noPlay: (s: number) => `Sin tirar: ${s} s`,
     secondsLeft: (s: number) => `Quedan ${s} segundos`,
     newCardIn: (s: number) => `Carta nueva en ${s}`,
+    turnIn: (s: number, piles: number) => (piles > 1 ? `Se dan vuelta los montones en ${s}` : `Se da vuelta un montón en ${s}`),
     timed: (name: string, s: number) => `${name}: ${s} s`,
   },
 };
@@ -562,9 +564,9 @@ const en: Dict = {
       },
       espejismo: {
         what: 'For 2 seconds one pile shows the rival the value of the other, and the two look the same. If they call Chin, it is a wrong call and they take the piles.',
-        when: 'When the rival is watching the table and ready to call. They are not told: only a quick glint on the fake card gives it away.',
+        when: 'When the rival is watching the table and ready to call. No notice is shown, but they can catch it: there is a sound, the fake card glints and their Chin button stays red.',
         blocks: "The Gambler's Eye: it lights the piles up only when they truly match. The Waiter's Shield is no use, because it does not cover a wrong Chin call.",
-        lasts: '2 seconds, or until someone calls Chin.',
+        lasts: '2 seconds, or until a card lands on a pile or someone calls Chin.',
       },
       barajar: {
         what: "Rearranges the 4 cards in the rival's hand, so they have to look again.",
@@ -654,7 +656,7 @@ const en: Dict = {
   beards: { ninguno: 'None', bigote_fino: 'Thin moustache', bigoton: 'Big moustache', manubrio: 'Handlebar', barba_de_dias: 'Stubble', candado: 'Goatee', barba_corta: 'Short beard', barba_larga: 'Long beard', patillas: 'Sideburns' },
   hats: { ninguno: 'None', boina: 'Beret', gorra: 'Cap', gorro: 'Wool hat', vincha: 'Headband', paja: 'Straw hat', visera: 'Visor', panuelo_cabeza: 'Headscarf', piluso: 'Bucket hat', colectivero: 'Bus driver cap', casco_moto: 'Motorbike helmet', ala_ancha: 'Wide-brimmed hat', flor: 'Flower', funyi: 'Funyi', chambergo: 'Gaucho hat', comparsa: 'Carnival headdress', vendimia: 'Harvest crown', norteno: 'Andean hat', corderito: 'Sheepskin hat', bombin: 'Bowler' },
   glasses: { ninguno: 'None', redondos: 'Round', cuadrados: 'Square', ojo_de_gato: 'Cat eye', de_sol: 'Sunglasses', aviador: 'Aviator', de_leer: 'Reading' },
-  extras: { ninguno: 'None', aros: 'Earrings', argollas: 'Hoop earrings', panuelo: 'Neckerchief', escarbadientes: 'Toothpick', bufanda: 'Scarf', collar: 'Necklace', cadenita: 'Chain', auriculares: 'Headphones', lapiz: 'Pencil behind the ear', curita: 'Plaster' },
+  extras: { ninguno: 'None', aros: 'Earrings', argollas: 'Hoop earrings', panuelo: 'Neckerchief', cigarrillo: 'Cigarette', bufanda: 'Scarf', collar: 'Necklace', cadenita: 'Chain', auriculares: 'Headphones', lapiz: 'Pencil behind the ear', curita: 'Plaster' },
   bodies: { camisa: 'Shirt', buzo: 'Hoodie', cardigan: 'Cardigan', chaleco: 'Waistcoat', delantal: 'Apron', remera: 'T-shirt', rayas: 'Striped shirt', pulover: 'Jumper', campera_jean: 'Denim jacket', poncho: 'Poncho', campera: 'Tour Jacket', mozo: 'Waiter jacket' },
   backdrops: { pared: 'Wall', vino: 'Wine', verde: 'Bottle green', azul: 'Siphon blue', mostaza: 'Mustard', pizarra: 'Slate', azulejos: 'Tiles', estanteria: 'Shelves', ventana: 'Window at night', pizarron: 'Chalkboard', empapelado: 'Wallpaper', fileteado: 'Sign painting', obelisco: 'Obelisk', molino: 'Windmill', cataratas: 'Waterfalls', aconcagua: 'Aconcagua', cerro: 'Painted hill', faro: 'Lighthouse', islas: 'Islands' },
   custom: {
@@ -772,6 +774,7 @@ const en: Dict = {
         'After playing a card you refill from your deck (by itself or by tapping the deck, depending on the mode).',
         'If you hold two cards of the same value you can stack them: drag one onto the other (or pick one and then the other) and the free spot refills with another card from your deck. Jokers do not stack.',
         'If nobody can play it is a deadlock: after a count of 3, both players flip a new card to the centre.',
+        'If there is a deadlock and no decks are left, the piles are turned over and their cards come out one by one, starting with the first one played.',
       ],
     ],
     [
@@ -794,7 +797,7 @@ const en: Dict = {
     ['Power ups', [
         'When enabled, each player gets 3 at random per match and each one is spent when used.',
         'A correct Chin call gives you back, at random, one of those you already spent.',
-        'Deceptive ones, like the Mirage, are not announced when the rival uses them: you have to catch them by watching the table.',
+        'Deceptive ones, like the Mirage, are not announced when the rival uses them: you have to catch them. The Chin button only turns gold on a real Chin: if you see two equal cards and it stays red, it is a Mirage.',
       ]],
   ],
   // Welcome / end of the tutorial (S9) and Rules (S13).
@@ -1012,6 +1015,7 @@ const en: Dict = {
     noPlay: (s) => `No plays: ${s} s`,
     secondsLeft: (s) => `${s} seconds left`,
     newCardIn: (s) => `New card in ${s}`,
+    turnIn: (s, piles) => (piles > 1 ? `The piles turn over in ${s}` : `One pile turns over in ${s}`),
     timed: (name, s) => `${name}: ${s} s`,
   },
 };
@@ -1056,7 +1060,7 @@ const powersEs: Record<PowerId, PowerText> = {
   espejismo: {
     name: 'Espejismo',
     short: 'Por 2 segundos el Rival ve dos Montones iguales que no lo son.',
-    long: 'Durante 2 segundos el rival ve en un montón el valor del otro. Si canta, es Chin mal cantado y se lleva los montones. Nadie le avisa que lo usaste: solo un destello rápido sobre la carta falsa la delata.',
+    long: 'Durante 2 segundos el rival ve en un montón el valor del otro. Si canta, es Chin mal cantado y se lleva los montones. No le sale ningún aviso, pero lo puede pescar: se escucha un sonido, la carta falsa destella y su botón de Chin sigue rojo.',
   },
   barajar: {
     name: 'Barajar',
@@ -1099,7 +1103,7 @@ const powersEn: Record<PowerId, PowerText> = {
   espejismo: {
     name: 'Mirage',
     short: 'For 2 seconds the rival sees two matching piles that do not match.',
-    long: 'For 2 seconds the rival sees one pile showing the value of the other. If they call, it is a wrong call and they take the piles. Nobody tells them you used it: only a quick glint on the fake card gives it away.',
+    long: 'For 2 seconds the rival sees one pile showing the value of the other. If they call, it is a wrong call and they take the piles. They get no notice, but they can catch it: there is a sound, the fake card glints and their Chin button stays red.',
   },
   barajar: {
     name: 'Shuffle',

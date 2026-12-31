@@ -307,7 +307,7 @@
           <div class="group">
             <p class="group__name"><span>{name}:</span> <strong>{group.options[group.at].name}</strong></p>
             <!-- svelte-ignore a11y_interactive_supports_focus -->
-            <div class={[group.swatches ? 'swatches' : 'tiles', group.part === 'body' && 'tiles--low']} role="radiogroup" aria-label={name} onkeydown={(e) => onOptionKey(e, group)}>
+            <div class={[group.swatches ? 'swatches' : 'tiles', group.part === 'body' && 'tiles--body']} role="radiogroup" aria-label={name} onkeydown={(e) => onOptionKey(e, group)}>
               {#each group.options as option, i (option.value)}
                 <button
                   type="button"
@@ -349,14 +349,14 @@
 </div>
 
 <style>
-  /* The portrait on the left, its pieces on the right. --tile is the width of an option, that shows 56 x 60 of the
-     64 x 64 art pixels: a multiple of 56, so they stay whole. The columns are as high as the screen leaves under the
+  /* The portrait on the left, its pieces on the right. --tile is the side of an option, that shows the whole
+     64 x 64 Avatar: a multiple of 64, so its pixels stay whole. The columns are as high as the screen leaves under the
      title (--room), and only the panel of options scrolls. */
   .cz {
-    --tile: 112px;
+    --tile: 128px;
     --room: calc(100dvh - 132px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
     display: grid;
-    grid-template-columns: minmax(0, 20rem) minmax(0, 32rem);
+    grid-template-columns: minmax(0, 20rem) minmax(0, 36rem);
     justify-content: center;
     align-items: start;
     gap: var(--s-12) var(--s-32);
@@ -497,7 +497,7 @@
     -webkit-tap-highlight-color: transparent;
   }
   .tile {
-    height: calc(var(--tile) * 60 / 56);
+    height: var(--tile);
     background: var(--teal-900);
   }
   .swatch {
@@ -512,26 +512,10 @@
   .tile__art {
     display: block;
     width: 100%;
-    height: 100%;
-    overflow: hidden;
-  }
-  .tile__art :global(.avatar) {
-    width: calc(var(--tile) * 64 / 56);
-    margin-inline-start: calc(var(--tile) * -4 / 56);
-  }
-  /* Clothes are seen from the chin down, always at two. */
-  .tiles--low {
-    --tile: 112px;
-  }
-  .tiles--low .tile {
-    height: 68px;
-  }
-  .tiles--low .tile__art :global(.avatar) {
-    margin-top: -60px;
   }
   .tile__back {
     display: block;
-    height: calc(var(--tile) * 60 / 56 - var(--s-8));
+    height: calc(var(--tile) - var(--s-8));
     aspect-ratio: 72 / 100;
   }
   .tile__back :global(svg) {
@@ -585,7 +569,7 @@
 
   @media (min-height: 880px) {
     .cz {
-      grid-template-columns: minmax(0, 22rem) minmax(0, 32rem);
+      grid-template-columns: minmax(0, 22rem) minmax(0, 36rem);
       column-gap: var(--s-48);
       margin-top: var(--s-24);
     }
@@ -607,7 +591,7 @@
   /* A phone lying down: the actions beside a smaller portrait, and no line for the autosave note. */
   @media (max-height: 560px) {
     .cz {
-      --tile: 56px;
+      --tile: 64px;
       --room: calc(100dvh - 82px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
       grid-template-columns: minmax(0, 17rem) minmax(0, 24rem);
       column-gap: var(--s-16);
@@ -636,6 +620,10 @@
     .group {
       gap: var(--s-4);
     }
+    /* A row of colours says by itself what it is, and its place lets a whole row of options show. */
+    .group:has(.swatches) .group__name {
+      display: none;
+    }
     .group__name {
       line-height: 1.2;
     }
@@ -662,6 +650,18 @@
     }
     .cz__you:has(.err) .look__acts {
       grid-template-columns: 1.4fr 1fr;
+    }
+  }
+  /* Clothes only take the lower part of the Avatar, so they are shown bigger where a whole row still fits. */
+  @media (min-height: 350px) and (max-height: 560px) {
+    .tiles--body {
+      --tile: 96px;
+    }
+  }
+  /* The shortest phones: under the colours, the options go without their name so the next row shows there is more. */
+  @media (max-height: 349px) {
+    .options:has(.swatches) .group__name {
+      display: none;
     }
   }
   /* The bigger phones: wider columns, and the biggest portrait and options that fit the height. */

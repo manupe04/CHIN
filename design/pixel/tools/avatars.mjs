@@ -3,7 +3,7 @@
  *
  *   design/pixel/sources/avatars/<category>.pxo   one frame per piece, named by its tag
  *   design/pixel/sources/avatars/catalogue.json   colour ramps, order of the pieces and how they overlap
- *   design/pixel/sources/avatars/parches.pxo      the seven Parches of the Campera de La Vuelta, one frame each
+ *   design/pixel/sources/avatars/parches.pxo      the seven Parches, one frame each: `pano` is the cloth and `motivo` its drawing
  *   src/assets/pixel/avatars/pieces.json          what comes out of the pieces
  *   src/assets/pixel/avatars/parches.png          the Parches in a row, and under them their empty silhouettes
  *
@@ -95,44 +95,31 @@ if (problems.length) {
   process.exit(1);
 }
 
-/* Parches: those won on top, and under each one the place it leaves empty. */
+/* Parches: those won on top, and under each one the place it leaves empty: its motif, flat, inside a loose seam. */
 {
   const { w, h, tags, layers } = readPxo(at(`${SOURCES}parches.pxo`));
   const [SHADOW, STITCH, MOTIF] = ['1a100c', '8a5f45', '4a332a'].map((hex) => [...Buffer.from(hex, 'hex'), 255]);
+  if (w !== SIDE || h !== SIDE) throw new Error(`parches: the canvas is ${w} x ${h}, not ${SIDE} x ${SIDE}`);
   const strip = image(w * catalogue.parches.length, h * 2);
   catalogue.parches.forEach((name, i) => {
-    const cel = layers[0].cels[tags[name][0]];
-    const full = image(w, h);
-    paste(full, cel);
-    const set = (x, y, rgba) => strip.data.set(rgba, (y * strip.w + i * w + x) * 4);
-    const get = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? [0, 0, 0, 0] : [...full.data.subarray((y * w + x) * 4, (y * w + x) * 4 + 4)]);
+    if (!tags[name]) throw new Error(`parches: no frame is tagged "${name}"`);
+    const [cloth, motif] = ['pano', 'motivo'].map((layer) => {
+      const found = layers.find((l) => l.name === layer);
+      if (!found) throw new Error(`parches: there is no layer "${layer}"`);
+      return paste(image(w, h), found.cels[tags[name][0]]);
+    });
+    const has = (img, x, y) => x >= 0 && y >= 0 && x < w && y < h && img.data[(y * w + x) * 4 + 3] > 0;
+    const inside = (x, y, by) => [[by, 0], [-by, 0], [0, by], [0, -by]].every(([dx, dy]) => has(cloth, x + dx, y + dy));
+    paste(strip, cloth, i * w);
+    paste(strip, motif, i * w);
     for (let y = 0; y < h; y++)
       for (let x = 0; x < w; x++) {
-        const c = get(x, y);
-        if (!c[3]) continue;
-        set(x, y, c);
-        const rim = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => !get(x + dx, y + dy)[3]);
-        set(x, y + h, rim ? ((x + y) % 4 < 2 ? STITCH : SHADOW) : Math.hypot(x - 13.5, y - 13.5) < 10.4 && !felt(name, c) ? MOTIF : SHADOW);
+        if (!has(cloth, x, y)) continue;
+        const seam = !inside(x, y, 2) && (x + y) % 8 < 5;
+        strip.data.set(has(motif, x, y) ? MOTIF : seam ? STITCH : SHADOW, ((y + h) * strip.w + i * w + x) * 4);
       }
   });
   writeFileSync(at('src/assets/pixel/avatars/parches.png'), encodePng(strip));
-  /** The felt of a Parche is the three most used colours of the ring just inside its rim: the rest is the motif. */
-  function felt(name, c) {
-    const cel = layers[0].cels[tags[name][0]];
-    felt.of ??= {};
-    felt.of[name] ??= (() => {
-      const n = new Map();
-      for (let y = 0; y < cel.h; y++)
-        for (let x = 0; x < cel.w; x++) {
-          const d = Math.hypot(cel.x + x - 13.5, cel.y + y - 13.5);
-          if (d <= 11.8 || d > 12.5) continue;
-          const key = cel.data.subarray((y * cel.w + x) * 4, (y * cel.w + x) * 4 + 3).join();
-          n.set(key, (n.get(key) ?? 0) + 1);
-        }
-      return new Set([...n].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([key]) => key));
-    })();
-    return felt.of[name].has(c.slice(0, 3).join());
-  }
 }
 
 const { skin, hair, cloth, hatsOverHair, neckAccessories } = catalogue;

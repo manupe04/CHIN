@@ -33,38 +33,36 @@ const NO_MATCH = [
 
 describe('the lit Chin button', () => {
   it('lights up whenever the two Montones show the same value', () => {
-    expect(chinLit(table(MATCH), 0)).toBe(true);
+    expect(chinLit(table(MATCH))).toBe(true);
   });
 
   it('stays at rest while they do not match', () => {
-    expect(chinLit(table(NO_MATCH), 0)).toBe(false);
+    expect(chinLit(table(NO_MATCH))).toBe(false);
   });
 
   it('stays at rest while there are too few cards on the Montones to call', () => {
-    expect(chinLit(table([['7e'], ['10c', '7b']]), 0)).toBe(false);
+    expect(chinLit(table([['7e'], ['10c', '7b']]))).toBe(false);
+  });
+
+  it('counts the cards still face down of a Montón that was turned over', () => {
+    const state = table([['7e'], ['7b']]);
+    state.turned = [state.players[0].deck.splice(0, 1), state.players[0].deck.splice(0, 1)];
+    expect(chinLit(state)).toBe(true);
   });
 
   it('stays at rest with two jokers on top', () => {
-    expect(chinLit(table([['2o', 'J'], ['10c', 'J']]), 0)).toBe(false);
+    expect(chinLit(table([['2o', 'J'], ['10c', 'J']]))).toBe(false);
   });
 
-  it('falls for an Espejismo, like the person looking at the Montones', () => {
-    expect(chinLit(fooled(NO_MATCH), 0)).toBe(true);
-  });
-
-  it('is not fooled under the Ojo del Timbero, which only answers to a real match', () => {
-    const lie = fooled(NO_MATCH);
-    lie.players[0].eyeUntil = 5000;
-    expect(chinLit(lie, 10)).toBe(false);
-    const real = table(MATCH);
-    real.players[0].eyeUntil = 5000;
-    expect(chinLit(real, 10)).toBe(true);
+  it('stays red under an Espejismo: gold always means a real Chin', () => {
+    expect(chinLit(fooled(NO_MATCH))).toBe(false);
+    expect(chinLit(fooled(MATCH))).toBe(true);
   });
 
   it('stays at rest once the Chin has been called', () => {
     const state = table(MATCH);
     step(state, { t: 10, type: 'chin', p: 0 });
-    expect(chinLit(state, 10)).toBe(false);
+    expect(chinLit(state)).toBe(false);
   });
 });
 

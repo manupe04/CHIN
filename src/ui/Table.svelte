@@ -25,7 +25,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import type { TransitionConfig } from 'svelte/transition';
-  import { canStack, isJoker, neededValues, visibleTops } from '../engine/rules';
+  import { canStack, isJoker, neededValues, pileSize, turningPiles, visibleTops } from '../engine/rules';
   import { POWER_KIND, TIMING, type Card as CardT, type PowerId } from '../engine/types';
   import { app, session } from '../game/session.svelte';
   import { i18n } from '../lib/i18n.svelte';
@@ -82,6 +82,8 @@
     // The fake card of the Espejismo does not travel: it turns up in place (see `.fake` in the styles).
     if (!intro || still() || node.classList.contains('fake')) return NONE;
     const pile = (node.closest('.pile') as HTMLElement | null)?.dataset.pile;
+    // A card of a Montón that was turned over was already there.
+    if (pile && (view.turned[Number(pile)].length || view.lapped[Number(pile)])) return NONE;
     const deck = deckOf(pile ? (Number(pile) as 0 | 1) : node.closest('.myhand') ? 0 : 1);
     if (!deck) return NONE;
     const { dx, dy, scale } = offset(deck, node);
@@ -136,7 +138,12 @@
     };
   }
 
-  let selected = $state<number | null>(null);
+  /** The chosen card. It is the card, not its position: a Barajar of the Rival moves it. */
+  let picked = $state<number | null>(null);
+  const selected = $derived.by(() => {
+    const slot = picked === null ? -1 : me.hand.findIndex((c) => c?.id === picked);
+    return slot < 0 ? null : slot;
+  });
   /** The card being dragged: where the pointer went down and how far the card has moved since. */
   let drag = $state<{ id: number; slot: number; sx: number; sy: number; x: number; y: number; moved: boolean; done: boolean } | null>(null);
   let over = $state<number | null>(null);
@@ -213,7 +220,7 @@
   });
   /* Declared after the effect above, so that one still reads the sizes of before. */
   $effect(() => {
-    sizes = [view.piles[0].length, view.piles[1].length];
+    sizes = [pileSize(view, 0), pileSize(view, 1)];
   });
   $effect(() => {
     const c = session.chin;
@@ -236,25 +243,45 @@
     return () => clearTimeout(id);
   });
   $effect(() => {
-    if (selected !== null && !me.hand[selected]) selected = null;
+    if (picked !== null && selected === null) picked = null;
+  });
+  /* The card under the finger was moved or taken: it is let go, or another one would be played in its place. */
+  $effect(() => {
+    if (drag && !drag.done && me.hand[drag.slot]?.id !== drag.id) cancel();
   });
 
-  /** What is drawn on each Montón: the last cards and, under an Espejismo, the fake one on top. */
+  /** Goes by the clock, not by `view`, which only changes when something happens at the table. */
+  const fooled = $derived(!!me.mirage && now < me.mirage.until);
+  /**
+   * What is drawn on each Montón: the last cards and, under an Espejismo, the fake one on top. One that was
+   * turned over shows the backs of the cards still to come under them.
+   */
   const stacks = $derived.by(() => {
-    const tops = visibleTops(view, 0);
+    const tops = fooled ? visibleTops(view, 0) : [];
     return view.piles.map((pile, i) => {
-      const cards: CardT[] = pile.slice(-4);
+      const coming = view.turned[i];
+      const faces = pile.slice(coming.length ? -3 : -4);
+      const cards: { card: CardT; back?: boolean }[] = [
+        ...coming.slice(-(4 - faces.length)).map((card) => ({ card, back: true })),
+        ...faces.map((card) => ({ card })),
+      ];
       const top = tops[i];
-      if (top && top.id < 0) cards.push(top);
+      if (top && top.id < 0) cards.push({ card: top });
       return cards;
     });
   });
   const needs = $derived(
-    view.piles.map((pile) => (pile.length && isJoker(pile[pile.length - 1]) ? neededValues(pile) : undefined)),
+    // Nothing under a fake card: only a Comodín asks for values, so it would give the Espejismo away.
+    view.piles.map((pile, i) => {
+      const fake = (stacks[i].at(-1)?.card.id ?? 0) < 0;
+      return !fake && pile.length && isJoker(pile[pile.length - 1]) ? neededValues(pile) : undefined;
+    }),
   );
+  /** The Montones this Bloqueo turns over, for lack of a card from a Mazo. */
+  const turning = $derived(turningPiles(view));
   const eyeOn = $derived(now < me.eyeUntil);
-  /** The button turns gold on a match; the Montones themselves only light up under the Ojo del Timbero. */
-  const lit = $derived(chinLit(view, now));
+  /** The button turns gold on a real match, never on an Espejismo; the Montones themselves only light up under the Ojo del Timbero. */
+  const lit = $derived(chinLit(view));
   const glow = $derived(eyeOn && lit);
 
   /* --- the Chin in course: what the cinematic says and where the Montones go --- */
@@ -308,15 +335,15 @@
 
   function play(slot: number, pile: 0 | 1) {
     session.send({ type: 'play', slot, pile });
-    selected = null;
+    picked = null;
   }
 
   /** Choose a card; if another one of the same value is already chosen, they stack. */
   function pick(slot: number) {
     if (selected !== null && canStack(me, selected, slot)) {
       session.send({ type: 'stack', from: selected, to: slot });
-      selected = null;
-    } else selected = selected === slot || !me.hand[slot] ? null : slot;
+      picked = null;
+    } else picked = selected === slot ? null : (me.hand[slot]?.id ?? null);
   }
 
   function boxAt(x: number, y: number, attr: 'slot' | 'pile', except?: number): number | null {
@@ -356,7 +383,7 @@
     else if (other !== null) {
       // Dropped on another card of the hand: they stack if they are worth the same.
       session.send({ type: 'stack', from: d.slot, to: other });
-      selected = null;
+      picked = null;
     }
     if (other !== null || me.hand[d.slot]?.id === d.id) {
       drag = null;
@@ -584,7 +611,7 @@
             onclick={() => tapPile(i)}
             aria-label={extra.pile(i + 1)}
           >
-            {#each stacks[i] as card, k (card.id)}
+            {#each stacks[i] as { card, back }, k (back ? `back${card.id}` : card.id)}
               {@const depth = stacks[i].length - 1 - k}
               {@const fan = pileFan(i ? 1 : -1, depth, p.w)}
               <div
@@ -596,7 +623,7 @@
                 in:receive={{ key: card.id }}
                 out:leave
               >
-                <div class="face" style={face(p)}><Card {card} /></div>
+                <div class="face" style={face(p)}><Card {card} {back} /></div>
               </div>
             {/each}
             {#if needs[i]}
@@ -722,7 +749,7 @@
 
     {#if view.phase === 'playing' && view.stallUntil}
       <div class="panel panel--chalk tb-plaque tb-over" role="status" style="top:{centre.y}px;left:{axis}px">
-        <b>{t.stall}</b><span>{extra.newCardIn(count(view.stallUntil))}</span>
+        <b>{t.stall}</b><span>{turning ? extra.turnIn(count(view.stallUntil), turning) : extra.newCardIn(count(view.stallUntil))}</span>
       </div>
     {/if}
 

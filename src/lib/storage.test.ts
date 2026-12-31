@@ -93,7 +93,7 @@ describe('saved settings', () => {
   it('a saved avatar from the art deco version is migrated by meaning, not replaced by a random one', () => {
     stored(OLD_SAVE);
     expect(loadSettings().avatar).toEqual({
-      face: 'clasico', skin: 7, hair: 'rodete', hairColor: 8, beard: 'ninguno', hat: 'boina', glasses: 'ninguno', extra: 'escarbadientes', body: 'camisa', cloth: 1, bg: 'vino',
+      face: 'clasico', skin: 7, hair: 'rodete', hairColor: 8, beard: 'ninguno', hat: 'boina', glasses: 'ninguno', extra: 'cigarrillo', body: 'camisa', cloth: 1, bg: 'vino',
     });
   });
 

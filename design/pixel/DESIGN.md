@@ -112,7 +112,7 @@ Component classes (`.sign`, `.panel`, `.panel--chalk`, `.seg`, `.input`, `.tag`,
 | Bodegón of each Región but Buenos Aires, eleven pieces: sizes in `src/ui/scene/bodegones.ts` | `design/pixel/sources/bodegones/<región>/` | `src/assets/pixel/bodegones/<región>/`, written by `npm run bodegones` |
 | Map of La Vuelta | `design/pixel/sources/map/la-vuelta-map.pxo` | `src/assets/pixel/map/`, written by `npm run mapa` |
 | Pieces of the Avatares (64 x 64), one frame each | `design/pixel/sources/avatars/<category>.pxo` | `src/assets/pixel/avatars/pieces.json`, written by `npm run avatares` |
-| Parches of the Campera de La Vuelta (28 x 28), one frame each | `design/pixel/sources/avatars/parches.pxo` | `src/assets/pixel/avatars/parches.png`, with their empty silhouettes, written by `npm run avatares` |
+| Parches of La Vuelta (64 x 64), one frame each, with the cloth in `pano` and the drawing in `motivo` | `design/pixel/sources/avatars/parches.pxo` | `src/assets/pixel/avatars/parches.png`, with their empty silhouettes, written by `npm run avatares` |
 | Pictures won in La Vuelta (56 x 72): `frame-obelisco`, `frame-molino`, `frame-cataratas`, `frame-aconcagua`, `frame-cerro`, `frame-faro`, `frame-islas` | `design/pixel/sources/wall/` | `src/assets/pixel/scenery/wall/`, written by `npm run premios` |
 | Logros (48 x 48), one cap each and `oculto` for the hidden ones; the layer `tapita` is the cap, gold and green, or silver and blue for the hidden ones once won | `design/pixel/sources/logros/` | `src/assets/pixel/logros/`, written by `npm run logros` |
 | Dorsos, one frame per colour | `design/cartas-pixel/pixelorama/dorsos.pxo` | `src/ui/pixel/deck.ts`, written by `npm run cartas:importar` |
@@ -148,7 +148,7 @@ Open a file of `design/pixel/sources/avatars/`, change it, save it and run `npm 
 also goes in the `order` of `catalogue.json`, except those of `parches`, which go in its `parches` list. The locked layer `guia` is a head to draw over and is never exported.
 `npm run avatares -- --preview out.png` draws all the pieces and mixed Avatares on a sheet. A new piece also needs its id in
 `src/avatar/avatar.ts` and its name in `src/lib/i18n.svelte.ts`; the tests say which one is missing. `campera` is the jacket
-and its gold version, then what is sewn on it: a small Parche per Región and the star that comes with all of them.
+and its gold version, then a band per Región in the colour of its Parche: at that size a drawing cannot be read, and a colour can.
 
 - Light comes from the top left. The head stays where it is, so every piece fits every other.
 - Skin, hair and cloth are drawn only in the reference ramp of `catalogue.json` (skin 3, hair 2, cloth 4, from 0): those
