@@ -12,6 +12,7 @@
     "cartas": "node design/cartas-pixel/generar.mjs",
     "powerups": "node design/pixel/tools/powerups.mjs",
     "mapa": "node design/pixel/tools/map.mjs",
+    "avatares": "node design/pixel/tools/avatars.mjs",
     "premios": "node design/pixel/tools/prizes.mjs",
     "logros": "node design/pixel/tools/logros.mjs",
     "bodegones": "node design/pixel/tools/bodegones.mjs",

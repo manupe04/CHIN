@@ -167,8 +167,16 @@ El retrato en pixel art que identifica a un **Jugador**. El de un **Rival** es f
 _Avoid_: Personaje, foto de perfil, ícono
 
 **Rostro**:
-La pieza del **Avatar** que define la cara, con dos opciones: Clásico y Femenino. En inglés es Face.
+La pieza del **Avatar** que define la cara completa de una persona adulta: su forma, ojos, nariz, boca y edad. Hay rostros femeninos y masculinos, y ninguno lleva en el nombre un origen. En inglés es Face.
 _Avoid_: Cara, género
+
+**Campera de La Vuelta**:
+La prenda del **Avatar** que se gana con el primer **Torneo** y guarda un **Parche** por cada **Región** ganada; con los siete, sus detalles pasan a dorado. En inglés es Tour Jacket.
+_Avoid_: Gorro, chaqueta, uniforme
+
+**Parche**:
+El recuerdo de una **Región** ganada, cosido en la **Campera de La Vuelta**. Hay siete: Obelisco (Buenos Aires), molino (Pampa Centro), yacaré (Litoral), racimo (Cuyo), cardón (Noroeste), ballena (Patagonia) y pingüino (Malvinas). En inglés es Patch.
+_Avoid_: Estampita, pin, medalla, gema
 
 ### Aprendizaje
 

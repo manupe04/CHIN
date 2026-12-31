@@ -4,7 +4,7 @@
   an own picture and a Rival all go through the same props as before.
 
   Props
-    recipe  the Avatar to draw (AvatarRecipe).
+    recipe  the Avatar to draw (Portrait of src/avatar/avatar.ts).
     photo   own picture; when set it replaces the drawing (same as Avatar).
     title   accessible name of the portrait; leave it empty when the name is written next to it.
     size    art pixels of the picture inside the frame: 'sm' 32 | 'md' 48 (default) | 'lg' 64 | 'xl' 96 | 'hero' 128.
@@ -13,7 +13,7 @@
     class   extra classes for the frame (placement, margins).
 -->
 <script lang="ts">
-  import type { AvatarRecipe } from '../../avatar/avatar';
+  import type { Portrait as Recipe } from '../../avatar/avatar';
   import Avatar from '../Avatar.svelte';
 
   let {
@@ -23,7 +23,7 @@
     size = 'md',
     class: cls = '',
   }: {
-    recipe: AvatarRecipe;
+    recipe: Recipe;
     photo?: string | null;
     title?: string;
     size?: 'sm' | 'md' | 'lg' | 'xl' | 'hero';

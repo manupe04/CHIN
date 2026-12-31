@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { ALL_RIVALS } from '../bot/rivals';
 import { ALL_POWERS } from '../engine/types';
 import tutorial from '../game/tutorial-text.json';
+import { BACKDROPS, BEARDS, BODIES, CLOTHS, EXTRAS, FACES, GLASSES, HAIRS, HAIR_COLORS, HATS, PRIZE_BACKDROPS, PRIZE_HATS, SPECIAL_BODIES } from '../avatar/avatar';
 import { i18n } from './i18n.svelte';
 
 /** Every piece of text under a value: strings, lists and nested groups. Functions are called with sample arguments. */
@@ -79,8 +80,16 @@ describe('bodegón vocabulary', () => {
   it('both languages name every avatar piece and no theme or felt is left', () => {
     for (const lang of ['es', 'en'] as const) {
       i18n.lang = lang;
-      expect(Object.keys(i18n.t.hats)).toEqual(['ninguno', 'boina', 'gorra', 'gorro', 'vincha', 'paja', 'funyi', 'chambergo', 'comparsa', 'vendimia', 'norteno', 'corderito', 'bombin']);
-      expect(Object.keys(i18n.t.extras)).toEqual(['ninguno', 'anteojos', 'bigote', 'panuelo', 'aros', 'escarbadientes']);
+      const t = i18n.t;
+      expect(Object.keys(t.faces)).toEqual([...FACES]);
+      expect(Object.keys(t.hairs)).toEqual([...HAIRS]);
+      expect(Object.keys(t.beards)).toEqual([...BEARDS]);
+      expect(Object.keys(t.hats)).toEqual([...HATS, ...PRIZE_HATS]);
+      expect(Object.keys(t.glasses)).toEqual([...GLASSES]);
+      expect(Object.keys(t.extras)).toEqual([...EXTRAS]);
+      expect(Object.keys(t.bodies)).toEqual([...BODIES, ...SPECIAL_BODIES]);
+      expect(Object.keys(t.backdrops)).toEqual([...BACKDROPS, ...PRIZE_BACKDROPS]);
+      expect([t.custom.hairColors.length, t.custom.cloths.length]).toEqual([HAIR_COLORS.length, CLOTHS.length]);
       for (const gone of ['theme', 'themes', 'felt', 'felts']) expect(i18n.t).not.toHaveProperty(gone);
     }
   });

@@ -1,5 +1,5 @@
 import { deckCount } from '../engine/rules';
-import { PARROQUIANO, cleanAvatar, migrateAvatar, type Portrait } from '../avatar/avatar';
+import { PARROQUIANO, cleanAvatar, migrateAvatar, type AvatarRecipe } from '../avatar/avatar';
 import { ALL_RIVALS, type RivalId } from '../bot/rivals';
 import { ALL_POWERS, POWERS_DEALT, type Options, type PowerId } from '../engine/types';
 import { LOGRO_IDS, type LogroId } from '../logros/logros';
@@ -22,7 +22,7 @@ export interface Settings {
   loadout: PowerId[];
   look: Look;
   /** El retrato armado del jugador. Se conserva aunque use una imagen propia. */
-  avatar: Portrait;
+  avatar: AvatarRecipe;
   /** The colour of the Dorso. All but red are won in La Vuelta. */
   back: GameBack;
   /** Si ya se le ofreció el tutorial a esta persona. */
@@ -42,6 +42,13 @@ export interface History {
  * would leave every returning player without settings, history and picture.
  */
 const KEY = 'chin-grand-hotel';
+
+/**
+ * How the settings are kept. `avatar` is the one the 32 x 32 version left: it stays as it was, because that version may
+ * be open in the same browser (production and tests share it) and would swap the pieces it does not know for random
+ * ones. The Avatar of now goes in `avatar64`, which that version writes back without looking at it.
+ */
+type SavedSettings = Omit<Settings, 'avatar'> & { avatar?: unknown; avatar64?: unknown };
 
 /** Seed for the pieces a damaged saved avatar is missing. */
 const AVATAR_SEED = 'parroquiano';
@@ -69,7 +76,7 @@ const browserLang = (): 'es' | 'en' =>
 const defaultOptions = (): Options => ({ powerUps: true, refill: 'auto', decks: 1 });
 
 export function loadSettings(): Settings {
-  const s = load<Settings>('settings', {
+  const { avatar64, ...s } = load<SavedSettings>('settings', {
     lang: browserLang(),
     volume: 0.7,
     ambience: 0.4,
@@ -77,7 +84,6 @@ export function loadSettings(): Settings {
     options: defaultOptions(),
     loadout: [],
     look: defaultLook(),
-    avatar: { ...PARROQUIANO },
     back: 'rojo',
     tutorialSeen: false,
   });
@@ -87,13 +93,16 @@ export function loadSettings(): Settings {
   s.loadout = Array.isArray(s.loadout) ? ALL_POWERS.filter((id) => s.loadout.includes(id)).slice(0, POWERS_DEALT) : [];
   s.look = cleanLook(s.look);
   if (!GAME_BACKS.includes(s.back)) s.back = 'rojo';
-  // A save from the art deco version names pieces that no longer exist: translate them by meaning first,
+  // An older save names pieces that no longer exist: translate them by meaning first,
   // or cleaning would swap each one for a random piece.
-  s.avatar = cleanAvatar(migrateAvatar(s.avatar), AVATAR_SEED);
+  const avatar = cleanAvatar(avatar64 ?? (s.avatar === undefined ? PARROQUIANO : migrateAvatar(s.avatar)), AVATAR_SEED);
   s.tutorialSeen = s.tutorialSeen === true;
-  return s;
+  return { ...s, avatar };
 }
-export const saveSettings = (s: Settings) => save('settings', s);
+export function saveSettings(s: Settings) {
+  const { avatar } = load<Pick<SavedSettings, 'avatar'>>('settings', {});
+  save('settings', { ...s, avatar, avatar64: s.avatar } satisfies SavedSettings);
+}
 
 export const emptyHistory = (): History => ({ rivals: {}, chinOk: 0, chinBad: 0, powers: 0, playMs: 0 });
 export const loadHistory = () => load<History>('history', emptyHistory());

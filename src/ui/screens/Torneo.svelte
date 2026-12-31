@@ -68,7 +68,7 @@
               <td class="to__place">{i + 1}</td>
               <th scope="row">
                 <span class="to__who">
-                  <Avatar recipe={rival?.avatar ?? app.settings.avatar} photo={rival ? null : app.photo} scale={1} />
+                  <Avatar recipe={rival?.avatar ?? app.avatar} photo={rival ? null : app.photo} scale={1} />
                   {#if rival}
                     <button type="button" aria-label={i18n.t.profileOf.seeWho(rival.name)} onclick={() => see(rival)}>{rival.name}</button>
                   {:else}

@@ -630,7 +630,7 @@
         <span class="tag tb-tag tb-count-tag">{deckTag(me.deck.length, lay.myDeck)}</span>
       </button>
       <div class="tb-chip plate mine tb-me" style:max-width="{myArea.x - 16}px">
-        <Portrait recipe={app.settings.avatar} photo={app.photo} size="sm" />
+        <Portrait recipe={app.avatar} photo={app.photo} size="sm" />
         <span class="tb-name">{app.name}</span>
       </div>
       {#if lay.rail}
@@ -779,7 +779,7 @@
         farY={foeArea.y + foeArea.h / 2}
         nearY={myArea.y + myArea.h / 2}
         title={extra.chinBad}
-        who={{ near: { recipe: app.settings.avatar, photo: app.photo }, far: { recipe: session.rival.avatar } }}
+        who={{ near: { recipe: app.avatar, photo: app.photo }, far: { recipe: session.rival.avatar } }}
       />
     {/if}
   </div>

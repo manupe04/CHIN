@@ -65,13 +65,13 @@
           tabindex={id === picked ? 0 : -1}
           onclick={() => pick(id)}
         >
-          <LogroCap {id} won={logros.has(id)} scale={big.current ? 3 : phone.current ? 1 : 2} />
+          <LogroCap {id} won={logros.has(id)} scale={phone.current ? 1 : 2} />
         </button>
       {/each}
     </div>
 
     <section class="panel panel--chalk lg__board" aria-live="polite">
-      <LogroCap id={picked} {won} scale={big.current ? 5 : phone.current ? 2 : 4} />
+      <LogroCap id={picked} {won} scale={big.current ? 4 : phone.current ? 2 : 3} />
       <h2>{chosen.name}</h2>
       <p>{chosen.text}</p>
       {#if won}
@@ -97,7 +97,7 @@
     gap: var(--s-48);
   }
   .lg__caps {
-    --cell: 92px;
+    --cell: 104px;
     display: grid;
     grid-template-columns: repeat(var(--columns), var(--cell));
     grid-auto-rows: var(--cell);
