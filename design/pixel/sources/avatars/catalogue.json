@@ -1,0 +1,55 @@
+{
+ "reference": {
+  "skin": 3,
+  "hair": 2,
+  "cloth": 4
+ },
+ "skin": [
+  { "s0": "#623a2c", "s1": "#9c5c46", "s2": "#c07e62", "s3": "#dca082", "s4": "#f0c0a2", "s5": "#f9d8c0", "s6": "#ffeede", "b1": "#d68369", "b2": "#f5b79e", "l0": "#77382e", "l1": "#ba6052", "l2": "#e69384" },
+  { "s0": "#583022", "s1": "#8a4a34", "s2": "#b06a4a", "s3": "#cf8c68", "s4": "#e6ae88", "s5": "#f3cba8", "s6": "#fde6cf", "b1": "#cd7557", "b2": "#f0ad8c", "l0": "#6d2e24", "l1": "#b05443", "l2": "#e08875" },
+  { "s0": "#54331e", "s1": "#84502c", "s2": "#a96f40", "s3": "#cb9058", "s4": "#e2b07a", "s5": "#f0cb9c", "s6": "#fae4c2", "b1": "#ca784b", "b2": "#eead84", "l0": "#6a311f", "l1": "#ac573d", "l2": "#de896d" },
+  { "s0": "#482a18", "s1": "#6e3f22", "s2": "#96592f", "s3": "#ba7a48", "s4": "#d39a66", "s5": "#e6b98a", "s6": "#f5d6b0", "b1": "#be6940", "b2": "#e7a076", "l0": "#5e281a", "l1": "#a04932", "l2": "#d57d61" },
+  { "s0": "#422516", "s1": "#63371f", "s2": "#874e2a", "s3": "#aa6c3c", "s4": "#c58a54", "s5": "#d9a674", "s6": "#ebc69c", "b1": "#b35f38", "b2": "#dd9266", "l0": "#582418", "l1": "#97432f", "l2": "#cd7357" },
+  { "s0": "#3c2214", "s1": "#57301a", "s2": "#7a4527", "s3": "#9c5f36", "s4": "#b97a48", "s5": "#cf955f", "s6": "#e3b482", "b1": "#a95634", "b2": "#d68556", "l0": "#512016", "l1": "#8f3d2d", "l2": "#c66a50" },
+  { "s0": "#341d12", "s1": "#4a2816", "s2": "#693a20", "s3": "#88502c", "s4": "#a5673a", "s5": "#bd8250", "s6": "#d6a274", "b1": "#9b4b2d", "b2": "#c8774b", "l0": "#4a1b13", "l1": "#843629", "l2": "#ba5f47" },
+  { "s0": "#2e190f", "s1": "#3f2112", "s2": "#59301a", "s3": "#744326", "s4": "#8e5733", "s5": "#a87048", "s6": "#c49068", "b1": "#8d4228", "b2": "#b96a45", "l0": "#441811", "l1": "#7a3025", "l2": "#ad5643" },
+  { "s0": "#27160e", "s1": "#321a10", "s2": "#482818", "s3": "#5f3822", "s4": "#78492e", "s5": "#926042", "s6": "#b08060", "b1": "#7e3a26", "b2": "#a85e41", "l0": "#3d1410", "l1": "#702b24", "l2": "#a04e40" },
+  { "s0": "#21120d", "s1": "#26140e", "s2": "#381f16", "s3": "#4c2c20", "s4": "#623c2c", "s5": "#7c5240", "s6": "#9c7260", "b1": "#713224", "b2": "#98543f", "l0": "#36100f", "l1": "#662523", "l2": "#94463f" }
+ ],
+ "hair": [
+  { "h0": "#0e0908", "h1": "#1a1210", "h2": "#2a1f1c", "h3": "#3c2e2a", "h4": "#54433c", "h5": "#7a675c" },
+  { "h0": "#1a0d08", "h1": "#2c170d", "h2": "#40220f", "h3": "#57301a", "h4": "#744526", "h5": "#966238" },
+  { "h0": "#24120c", "h1": "#40220f", "h2": "#5c351c", "h3": "#7c4c28", "h4": "#a06a3c", "h5": "#c48e58" },
+  { "h0": "#4a1c0c", "h1": "#742c10", "h2": "#9c4016", "h3": "#c4551f", "h4": "#dc7a34", "h5": "#f0a458" },
+  { "h0": "#5a3a14", "h1": "#8a5c20", "h2": "#b8822e", "h3": "#dca844", "h4": "#f2cc6c", "h5": "#fdeaa4" },
+  { "h0": "#5c4a34", "h1": "#8a7454", "h2": "#b49c74", "h3": "#d4c098", "h4": "#ead9b8", "h5": "#faf0da" },
+  { "h0": "#241f1e", "h1": "#3c3634", "h2": "#5a5350", "h3": "#7d7570", "h4": "#a29a92", "h5": "#c8c0b6" },
+  { "h0": "#5a5650", "h1": "#86827a", "h2": "#b0aca2", "h3": "#d2cec4", "h4": "#ebe8e0", "h5": "#fffdf6" },
+  { "h0": "#2c0810", "h1": "#4e0f1c", "h2": "#74182a", "h3": "#9c2438", "h4": "#c43c4a", "h5": "#e4686a" },
+  { "h0": "#0c1a30", "h1": "#163052", "h2": "#1f4c80", "h3": "#2f6cae", "h4": "#5098d4", "h5": "#88c4ee" }
+ ],
+ "cloth": [
+  { "c0": "#102844", "c1": "#1a3e68", "c2": "#245a92", "c3": "#3a86c8", "c4": "#5aa6e0", "c5": "#8accf6" },
+  { "c0": "#5a5040", "c1": "#93876c", "c2": "#bdb193", "c3": "#dcd1b2", "c4": "#f3e9d0", "c5": "#fffaf0" },
+  { "c0": "#360811", "c1": "#5a0f1c", "c2": "#84182a", "c3": "#a81f2e", "c4": "#cc3a3e", "c5": "#ea6a5e" },
+  { "c0": "#54300c", "c1": "#855014", "c2": "#b0701a", "c3": "#d8901c", "c4": "#eeb236", "c5": "#fcd874" },
+  { "c0": "#0b2411", "c1": "#123a1b", "c2": "#1d5828", "c3": "#2e8038", "c4": "#48a044", "c5": "#74c45e" },
+  { "c0": "#0e1714", "c1": "#182620", "c2": "#22362e", "c3": "#30493f", "c4": "#486458", "c5": "#6c887a" },
+  { "c0": "#141a2a", "c1": "#1e2840", "c2": "#2c3a58", "c3": "#3e5074", "c4": "#586e94", "c5": "#8098b8" },
+  { "c0": "#2e1838", "c1": "#48265a", "c2": "#643a7c", "c3": "#825299", "c4": "#a274b6", "c5": "#c4a0d2" },
+  { "c0": "#3a1c10", "c1": "#5a301c", "c2": "#7c4628", "c3": "#a05e38", "c4": "#c07e50", "c5": "#dca67a" },
+  { "c0": "#161312", "c1": "#26211f", "c2": "#393230", "c3": "#4e4542", "c4": "#6a5f5a", "c5": "#8e827a" }
+ ],
+ "hatsOverHair": ["comparsa", "flor", "vendimia", "vincha", "visera"],
+ "neckAccessories": ["bufanda", "cadenita", "collar", "panuelo"],
+ "order": {
+  "rostros": ["fresca", "picara", "serena", "decidida", "dulce", "sabia", "risueno", "sonador", "clasico", "recio", "curtido", "bonachon"],
+  "pelo": ["calvo", "rapado", "engominado", "raya", "jopo", "rulos_cortos", "afro", "entradas", "carre", "ondas", "rodete", "largo_lacio", "largo_rulos", "trenza", "dos_trenzas", "cola"],
+  "sombreros": ["boina", "gorra", "gorro", "vincha", "paja", "visera", "panuelo_cabeza", "piluso", "colectivero", "casco_moto", "ala_ancha", "flor", "funyi", "chambergo", "comparsa", "vendimia", "norteno", "corderito"],
+  "anteojos": ["redondos", "cuadrados", "ojo_de_gato", "de_sol", "aviador", "de_leer"],
+  "barba": ["bigote_fino", "bigoton", "manubrio", "barba_de_dias", "candado", "barba_corta", "barba_larga", "patillas"],
+  "accesorios": ["aros", "argollas", "panuelo", "escarbadientes", "bufanda", "collar", "cadenita", "auriculares", "lapiz", "curita"],
+  "ropa": ["camisa", "buzo", "cardigan", "chaleco", "delantal", "remera", "rayas", "pulover", "campera_jean", "poncho", "mozo"],
+  "fondos": ["pared", "vino", "verde", "azul", "mostaza", "pizarra", "azulejos", "estanteria", "ventana", "pizarron", "empapelado", "fileteado", "obelisco", "molino", "cataratas", "aconcagua", "cerro", "faro"]
+ }
+}

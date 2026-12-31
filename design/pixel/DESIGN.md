@@ -111,6 +111,7 @@ Component classes (`.sign`, `.panel`, `.panel--chalk`, `.seg`, `.input`, `.tag`,
 | Power ups: icons, frame, effects | `design/pixel/sources/powerups/` | `src/assets/pixel/powerups/`, written by `npm run powerups` |
 | Bodegón of each Región but Buenos Aires, eleven pieces: sizes in `src/ui/scene/bodegones.ts` | `design/pixel/sources/bodegones/<región>/` | `src/assets/pixel/bodegones/<región>/`, written by `npm run bodegones` |
 | Map of La Vuelta | `design/pixel/sources/map/la-vuelta-map.pxo` | `src/assets/pixel/map/`, written by `npm run mapa` |
+| Pieces of the Avatares (64 x 64), one frame each | `design/pixel/sources/avatars/<category>.pxo` | `src/assets/pixel/avatars/pieces.json`, written by `npm run avatares`; not used by the game yet |
 | Hats won in La Vuelta, `hat-*` (32 x 32) | `design/pixel/sources/avatars/` | the symbols of the same name in `pieces.svg`, written by `npm run premios` |
 | Pictures won in La Vuelta (56 x 72): `frame-obelisco`, `frame-molino`, `frame-cataratas`, `frame-aconcagua`, `frame-cerro`, `frame-faro` | `design/pixel/sources/wall/` | `src/assets/pixel/scenery/wall/`, written by `npm run premios` |
 | Dorsos, one frame per colour | `design/cartas-pixel/pixelorama/dorsos.pxo` | `src/ui/pixel/deck.ts`, written by `npm run cartas:importar` |
@@ -138,6 +139,18 @@ Open a file of `design/pixel/sources/bodegones/<región>/`, change it, save it a
 `npm run bodegones -- cuyo` for one). `--preview out.png` shows the pieces and a sketch of the scene without exporting.
 The canvas stays the size it is; `wall` and `counter` are tiles, with no empty pixels. The colours of the walls are in
 `BODEGONES`, and they also reach the Tabla, the duel, the Partida and the result of that Torneo.
+
+### Avatares
+
+Open a file of `design/pixel/sources/avatars/`, change it, save it and run `npm run avatares`. Files: `rostros`, `pelo`,
+`sombreros`, `anteojos`, `barba`, `accesorios`, `ropa`, `fondos`. Each frame is a piece and its tag is its name; a new one
+also goes in the `order` of `catalogue.json`. The locked layer `guia` is a head to draw over and is never exported.
+`npm run avatares -- --preview out.png` draws all the pieces and mixed Avatares on a sheet.
+
+- Light comes from the top left. The head stays where it is, so every piece fits every other.
+- Skin, hair and cloth are drawn only in the reference ramp of `catalogue.json` (skin 3, hair 2, cloth 4, from 0): those
+  pixels change colour with the person's choice. Any other colour stays as drawn.
+- A hat hides the hair above it, unless `hatsOverHair` names it. Accessories in `neckAccessories` go under the face.
 
 ### Map of La Vuelta
 

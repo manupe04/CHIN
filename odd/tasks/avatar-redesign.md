@@ -30,8 +30,8 @@ Vocabulary: `GLOSSARY.md` (Avatar, Rostro, Campera de La Vuelta, Parche).
 
 ## Tasks
 
-- [ ] T1  Three samples. S1 S2 S3 S13. inline
-- [ ] T2  Pieces in Pixelorama and their export. S2 S5 S9. After approval of T1.
+- [x] T1  Three samples. S1 S2 S3 S13. inline 126d451, approved in L4
+- [x] T2  Pieces in Pixelorama and their export. S2 S5 S9 S10 (art). inline
 - [ ] T3  Recipe, layers and migration of saved Avatares. S1 S6 S7 S8.
 - [ ] T4  The 48 Rivales, the Mozo and the Parroquiano. S3 S4.
 - [ ] T5  Campera de La Vuelta, Parches and landscape Fondos. S10 S11.
@@ -42,3 +42,5 @@ Vocabulary: `GLOSSARY.md` (Avatar, Rostro, Campera de La Vuelta, Parche).
 - **L1** 2026-12-30, owner: "Crea un nuevo workspace con base en main, para poder rediseñar a los avatares en pixel art. La idea es que los dibujes un poco mejor de lo que estan, mejorando la forma, realizmo, trasos, etc. Para eso usa Pixelorama. Lo que quiero además, es que agregas más accesorios, tipos de rostro, de piel, de pelo, fondos, etc."
 - **L2** 2026-12-30: three rounds of questions settled the specs above. Owner closed them with "Sí a todo, arrancá con los tres retratos de muestra".
 - **L3** 2026-12-30: T1 drawn, waiting for the owner's approval. Sources in `design/pixel/sources/avatars/samples/`, one layer per piece; comparison in `design/pixel/shots/avatar-samples.png`. The saved files were read back and match the drawings. Against today: Rosa and the Parroquiano have lighter skin, Rosa has no neckerchief, Oscar's beret is blue instead of brown and he has no tie. At the table's 32 CSS px the 64 grid is exact on 2x screens, uneven on 3x and loses detail on 1x.
+- **L4** 2026-12-31, owner: "Sí, apruebo el estilo, hacé las 100 piezas".
+- **L5** T2: 99 pieces in eight `.pxo` (12 Rostros, 16 Pelos, 12 + 6 Sombreros, 6 Anteojos, 8 Barbas, 10 Accesorios, 10 Ropas and the jacket of the Mozo, 12 + 6 Fondos) and 10 colours each of skin, hair and cloth. `npm run avatares` reads them back; its 127 layers match the drawings pixel by pixel. Sheet: `design/pixel/shots/avatar-catalogue.png`. The game still loads the old `pieces.svg`: T3 connects `pieces.json`, and then the old `hat-*.pxo` and `npm run premios` for hats go away.
