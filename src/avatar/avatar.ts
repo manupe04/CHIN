@@ -1,108 +1,91 @@
 /**
- * Pixel art avatars built from pieces. A recipe says which piece goes where and `avatarSvg` draws it as an
- * SVG on a 32 x 32 grid, stacking six layers in a fixed order: backdrop, body, head, hair, hat, extra. The head is the Rostro piece.
- * The art comes from `pieces.svg` (one symbol per piece, colours as CSS variables) and is resolved to plain
- * colours here, so the result does not depend on the browser or on any style sheet: it works the same on
- * screen and in the tests.
+ * Pixel art Avatares built from pieces. A recipe says which piece goes where and `avatarPixels` paints them, one over
+ * the other, on a 64 x 64 grid. The art comes from `pieces.json`, written by `npm run avatares` out of the Pixelorama
+ * files, with the skin, hair and cloth of every piece left open for the colours of the recipe.
  */
-import PIECES_SHEET from '../assets/pixel/avatars/pieces.svg?raw';
+import ART from '../assets/pixel/avatars/pieces.json';
 
-export const HAIRS = ['calvo', 'engominado', 'bob', 'ondas', 'rodete', 'largo'] as const;
-/** Rostro. A recipe without one wears the first: that is the face every avatar had before the piece existed. */
-export const FACES = ['clasico', 'femenino'] as const;
-export const HATS = ['ninguno', 'boina', 'gorra', 'gorro', 'vincha', 'paja'] as const;
+/** The side of an Avatar, in art pixels. */
+export const SIDE = 64;
+
+/** Rostro: six feminine and six masculine, two young, two adult and two older in each group. */
+export const FACES = ['fresca', 'picara', 'serena', 'decidida', 'dulce', 'sabia', 'risueno', 'sonador', 'clasico', 'recio', 'curtido', 'bonachon'] as const;
+export const HAIRS = [
+  'calvo', 'rapado', 'engominado', 'raya', 'jopo', 'rulos_cortos', 'afro', 'entradas',
+  'carre', 'ondas', 'rodete', 'largo_lacio', 'largo_rulos', 'trenza', 'dos_trenzas', 'cola',
+] as const;
+export const BEARDS = ['ninguno', 'bigote_fino', 'bigoton', 'manubrio', 'barba_de_dias', 'candado', 'barba_corta', 'barba_larga', 'patillas'] as const;
+export const HATS = [
+  'ninguno', 'boina', 'gorra', 'gorro', 'vincha', 'paja', 'visera', 'panuelo_cabeza', 'piluso', 'colectivero', 'casco_moto', 'ala_ancha', 'flor',
+] as const;
 /** Hats won in La Vuelta. They are never given at random; the builder offers them once they are won. */
-export const PRIZE_HATS = ['funyi', 'chambergo', 'comparsa', 'vendimia', 'norteno', 'corderito'] as const;
-export const EXTRAS = ['ninguno', 'anteojos', 'bigote', 'panuelo', 'aros', 'escarbadientes'] as const;
-/** Clothes are not offered in the builder: they belong to the Rivals and the Mozo. */
-export const BODIES = ['camisa', 'buzo', 'cardigan', 'chaleco', 'delantal', 'mozo'] as const;
+export const PRIZE_HATS = ['funyi', 'chambergo', 'comparsa', 'vendimia', 'norteno', 'corderito', 'bombin'] as const;
+export const GLASSES = ['ninguno', 'redondos', 'cuadrados', 'ojo_de_gato', 'de_sol', 'aviador', 'de_leer'] as const;
+export const EXTRAS = [
+  'ninguno', 'aros', 'argollas', 'panuelo', 'escarbadientes', 'bufanda', 'collar', 'cadenita', 'auriculares', 'lapiz', 'curita',
+] as const;
+export const BODIES = ['camisa', 'buzo', 'cardigan', 'chaleco', 'delantal', 'remera', 'rayas', 'pulover', 'campera_jean', 'poncho'] as const;
+/** Clothes that are not for everyone: the Campera de La Vuelta is won and the jacket is the Mozo's. */
+export const SPECIAL_BODIES = ['campera', 'mozo'] as const;
+export const BACKDROPS = [
+  'pared', 'vino', 'verde', 'azul', 'mostaza', 'pizarra', 'azulejos', 'estanteria', 'ventana', 'pizarron', 'empapelado', 'fileteado',
+] as const;
+/** Landscapes won in La Vuelta, offered like its hats. */
+export const PRIZE_BACKDROPS = ['obelisco', 'molino', 'cataratas', 'aconcagua', 'cerro', 'faro', 'islas'] as const;
+/** The Parches of the Campera, in the order La Vuelta goes. */
+export const PATCHES = ['obelisco', 'molino', 'yacare', 'racimo', 'cardon', 'ballena', 'pinguino'] as const;
 
-export type Hair = (typeof HAIRS)[number];
 export type Face = (typeof FACES)[number];
+export type Hair = (typeof HAIRS)[number];
+export type Beard = (typeof BEARDS)[number];
 export type PrizeHat = (typeof PRIZE_HATS)[number];
 export type Hat = (typeof HATS)[number] | PrizeHat;
+export type Glasses = (typeof GLASSES)[number];
 export type Extra = (typeof EXTRAS)[number];
-export type Body = (typeof BODIES)[number];
+export type Body = (typeof BODIES)[number] | (typeof SPECIAL_BODIES)[number];
+export type PrizeBackdrop = (typeof PRIZE_BACKDROPS)[number];
+export type Backdrop = (typeof BACKDROPS)[number] | PrizeBackdrop;
+export type Patch = (typeof PATCHES)[number];
 
-/** Three tones of one material: base, light and shade. */
-interface Ramp {
-  base: string;
-  hi: string;
-  lo: string;
-}
-const ramp = (base: string, hi: string, lo: string): Ramp => ({ base, hi, lo });
+/** One colour that stands for each ramp, for the swatches of the builder. */
+export const SKINS: string[] = ART.skin.map((r) => r.s4);
+export const HAIR_COLORS: string[] = ART.hair.map((r) => r.h3);
+export const CLOTHS: string[] = ART.cloth.map((r) => r.c3);
 
-// Colours are the bodegón palette of `design/pixel/tokens.css` (sections 2 and 18), written out as values.
-const SKIN_RAMPS = [
-  ramp('#f0c8a4', '#fbe3cc', '#c8906c'),
-  ramp('#d9a066', '#f0c8a4', '#a5673a'),
-  ramp('#a5673a', '#d9a066', '#6e3f22'),
-  ramp('#85502c', '#a5673a', '#57301a'),
-  ramp('#6e3f22', '#85502c', '#40220f'),
-  ramp('#5a301a', '#85502c', '#3a1d0e'),
-];
-/** Negro, Castaño, Colorado, Rubio, Canoso, Bordó. */
-const HAIR_RAMPS = [
-  ramp('#2a1c16', '#57301a', '#1a100c'),
-  ramp('#6e3f22', '#a5673a', '#40220f'),
-  ramp('#c4551f', '#d8901c', '#8f5514'),
-  ramp('#f6c83a', '#fff1a8', '#d8901c'),
-  ramp('#f3e9d0', '#fffaf0', '#c9b690'),
-  ramp('#a81f2e', '#e23b34', '#63121f'),
-];
-const CLOTH_RAMPS = [
-  ramp('#3a86c8', '#7cc6f2', '#1f4c80'),
-  ramp('#f3e9d0', '#fffaf0', '#d6c193'),
-  ramp('#a81f2e', '#e23b34', '#63121f'),
-  ramp('#d8901c', '#f6c83a', '#8f5514'),
-  ramp('#2e8038', '#5fbb4b', '#164a24'),
-  ramp('#284036', '#b7c2b0', '#15221c'),
-];
-
-/** Skin tones: [base, shade]. */
-export const SKINS: [string, string][] = SKIN_RAMPS.map((r) => [r.base, r.lo]);
-/** Hair colours: [base, shade]. */
-export const HAIR_COLORS: [string, string][] = HAIR_RAMPS.map((r) => [r.base, r.lo]);
-/** Cloth colours: [base, shade]. */
-export const CLOTHS: [string, string][] = CLOTH_RAMPS.map((r) => [r.base, r.lo]);
-/** Backdrops: [wall, pattern]. Pared, Vino, Verde botella, Azul sifón, Mostaza, Pizarra. */
-export const BACKDROPS: [string, string][] = [
-  ['#572b1f', '#442219'],
-  ['#63121f', '#a81f2e'],
-  ['#164a24', '#2e8038'],
-  ['#1f4c80', '#3a86c8'],
-  ['#8f5514', '#d8901c'],
-  ['#1d2e26', '#284036'],
-];
-
-/** What the builder lets the player choose. */
 export interface AvatarRecipe {
-  /** Absent in recipes saved before the piece existed and in the fixed portraits: it means the classic face. */
-  face?: Face;
+  face: Face;
+  /** Index in `SKINS`. */
   skin: number;
   hair: Hair;
+  /** Index in `HAIR_COLORS`: the hair, the beard and the moustache. */
   hairColor: number;
+  beard: Beard;
   hat: Hat;
+  glasses: Glasses;
   extra: Extra;
-  bg: number;
+  body: Body;
+  /** Index in `CLOTHS`. */
+  cloth: number;
+  bg: Backdrop;
 }
 
-/**
- * A recipe that may also say what the character wears. Without `body` it is a shirt; without `cloth`
- * the shirt takes the colour that goes with the backdrop.
- */
+/** A recipe ready to draw. The Parches come from La Vuelta, never from what is saved. */
 export interface Portrait extends AvatarRecipe {
-  body?: Body;
-  cloth?: number;
+  patches?: readonly Patch[];
 }
 
-/** The avatar of whoever has not built one yet: green shirt, brown hair, no hat, no extra. */
-export const PARROQUIANO: Portrait = { skin: 2, hair: 'bob', hairColor: 1, hat: 'ninguno', extra: 'ninguno', bg: 0, cloth: 4 };
+/** A portrait picked by hand: only what it wears has to be said. */
+export const portrait = (
+  recipe: Pick<AvatarRecipe, 'face' | 'skin' | 'hair' | 'hairColor' | 'body' | 'cloth' | 'bg'> & Partial<AvatarRecipe>,
+): AvatarRecipe => ({ beard: 'ninguno', hat: 'ninguno', glasses: 'ninguno', extra: 'ninguno', ...recipe });
 
-/** The Mozo, who narrates the tutorial: white jacket, black bow tie. */
-export const MOZO: Portrait = { skin: 1, hair: 'engominado', hairColor: 0, hat: 'ninguno', extra: 'bigote', bg: 0, body: 'mozo', cloth: 1 };
+/** The Avatar of whoever has not built one yet. */
+export const PARROQUIANO = portrait({ face: 'clasico', skin: 3, hair: 'raya', hairColor: 2, body: 'camisa', cloth: 4, bg: 'pared' });
 
-/** Seeded random number generator, so the same seed always gives the same avatar. */
+/** The Mozo, who narrates the tutorial, looking like the one behind the counter: white jacket, black bow tie. */
+export const MOZO = portrait({ face: 'clasico', skin: 3, hair: 'raya', hairColor: 1, beard: 'manubrio', body: 'mozo', cloth: 1, bg: 'pared' });
+
+/** Seeded random number generator, so the same seed always gives the same Avatar. */
 function seeded(seed: string): () => number {
   let h = 2166136261;
   for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
@@ -116,138 +99,158 @@ function seeded(seed: string): () => number {
 
 export function randomAvatar(seed: string): AvatarRecipe {
   const rnd = seeded(seed);
-  const pick = <T>(list: readonly T[]) => list[Math.floor(rnd() * list.length)];
   const index = (list: readonly unknown[]) => Math.floor(rnd() * list.length);
+  const pick = <T>(list: readonly T[]) => list[index(list)];
+  /** Half of the time nothing, so the pieces that can be left out do not pile up on every face. */
+  const maybe = <T extends string>(list: readonly ['ninguno', ...T[]]): T | 'ninguno' => {
+    const piece = list[1 + Math.floor(rnd() * (list.length - 1))] as T;
+    return rnd() < 0.5 ? 'ninguno' : piece;
+  };
+  const face = pick(FACES);
+  const beard = maybe(BEARDS);
   return {
+    face,
     skin: index(SKINS),
     hair: pick(HAIRS),
     hairColor: index(HAIR_COLORS),
-    hat: pick(HATS),
-    extra: pick(EXTRAS),
-    bg: index(BACKDROPS),
-    // Last on purpose: a seed keeps giving the pieces it gave before there were faces.
-    face: pick(FACES),
+    // Whoever wants one on another Rostro can choose it.
+    beard: FACES.indexOf(face) < 6 ? 'ninguno' : beard,
+    hat: maybe(HATS),
+    glasses: maybe(GLASSES),
+    extra: maybe(EXTRAS),
+    body: pick(BODIES),
+    cloth: index(CLOTHS),
+    bg: pick(BACKDROPS),
   };
 }
 
 /** Pieces of the art deco version and the bodegón piece that means the same. Pieces not listed kept their id. */
-const OLD_HATS: Record<string, Hat> = { galera: 'boina', fedora: 'gorra', cloche: 'gorro', botones: 'paja' };
-const OLD_EXTRAS: Record<string, Extra> = { monoculo: 'anteojos', collar: 'panuelo', boquilla: 'escarbadientes' };
+const DECO_HATS: Record<string, string> = { galera: 'boina', fedora: 'gorra', cloche: 'gorro', botones: 'paja' };
+const DECO_EXTRAS: Record<string, string> = { monoculo: 'anteojos', collar: 'panuelo', boquilla: 'escarbadientes' };
+/** Pieces of the 32 x 32 version, and the ones drawn again at 64 that took their place. */
+const OLD_FACES: Record<string, Face> = { clasico: 'clasico', femenino: 'serena' };
+const OLD_HAIRS: Record<string, Hair> = { bob: 'carre', largo: 'largo_lacio' };
+const OLD_SKINS = [0, 2, 6, 7, 8, 9];
+const OLD_HAIR_COLORS = [0, 2, 3, 4, 7, 8];
+const OLD_BACKDROPS = BACKDROPS.slice(0, 6);
+
+const swap = (value: unknown, table: Record<string, string>) =>
+  typeof value === 'string' && Object.hasOwn(table, value) ? table[value] : value;
+const at = (list: readonly unknown[], n: unknown) => (typeof n === 'number' ? list[n] : undefined);
 
 /**
- * Translates a saved recipe from the art deco version to the bodegón pieces, by meaning: a Galera becomes a
- * Boina, a Collar becomes a Pañuelo. Run it on what was saved BEFORE `cleanAvatar`, which would otherwise
- * replace every unknown piece with a random one. Hair ids did not change; skin, hair colour and backdrop keep
- * their position in the new palette. No old id is reused with another meaning, so running it again on an
- * already translated recipe changes nothing. Returns a new object; anything that is not a recipe is returned as is.
+ * Translates a saved recipe of an older version to these pieces, by meaning. Run it on what was saved BEFORE
+ * `cleanAvatar`, which replaces every unknown piece with a random one. The single Extra of before could be glasses, a
+ * moustache or an accessory, and each goes to its own place now. The shirt used to follow the backdrop unless the
+ * recipe said otherwise, so it keeps that colour. Returns a new object; anything that is not a recipe is
+ * returned as is.
  */
-export function migrateAvatar<T>(saved: T): T {
+export function migrateAvatar(saved: unknown): unknown {
   if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return saved;
-  const out = { ...saved } as Record<string, unknown>;
-  const renamed = (value: unknown, table: Record<string, string>) =>
-    typeof value === 'string' && Object.hasOwn(table, value) ? table[value] : value;
-  if ('hat' in out) out.hat = renamed(out.hat, OLD_HATS);
-  if ('extra' in out) out.extra = renamed(out.extra, OLD_EXTRAS);
-  return out as T;
+  const old = saved as Record<string, unknown>;
+  const extra = swap(old.extra, DECO_EXTRAS);
+  const moved = extra === 'anteojos' || extra === 'bigote';
+  return {
+    face: swap(old.face ?? 'clasico', OLD_FACES),
+    skin: at(OLD_SKINS, old.skin),
+    hair: swap(old.hair, OLD_HAIRS),
+    hairColor: at(OLD_HAIR_COLORS, old.hairColor),
+    beard: extra === 'bigote' ? 'bigoton' : 'ninguno',
+    hat: swap(old.hat, DECO_HATS),
+    glasses: extra === 'anteojos' ? 'redondos' : 'ninguno',
+    extra: moved ? 'ninguno' : extra,
+    body: old.body ?? 'camisa',
+    cloth: at([0, 1, 2, 3, 4, 5], old.cloth ?? old.bg),
+    bg: at(OLD_BACKDROPS, old.bg),
+  };
 }
 
-/**
- * Completes and fixes a recipe that may be incomplete or from another version. Missing or invalid builder
- * pieces are taken from the random avatar of `seed`; invalid clothes are dropped, never invented.
- */
-export function cleanAvatar(r: Partial<Portrait> | null | undefined, seed = 'chin'): Portrait {
+/** Completes and fixes a recipe: whatever is missing or invalid is taken from the random Avatar of `seed`. */
+export function cleanAvatar(recipe: unknown, seed = 'chin'): AvatarRecipe {
+  const r = (recipe && typeof recipe === 'object' ? recipe : {}) as Record<string, unknown>;
   const base = randomAvatar(seed);
-  const valid = (n: unknown, list: readonly unknown[]): n is number =>
-    typeof n === 'number' && Number.isInteger(n) && n >= 0 && n < list.length;
-  const inRange = (n: unknown, list: readonly unknown[], fallback: number) => (valid(n, list) ? n : fallback);
-  const oneOf = <T extends string>(v: unknown, list: readonly T[], fallback: T) =>
-    list.includes(v as T) ? (v as T) : fallback;
-  const out: Portrait = {
-    skin: inRange(r?.skin, SKINS, base.skin),
-    hair: oneOf(r?.hair, HAIRS, base.hair),
-    hairColor: inRange(r?.hairColor, HAIR_COLORS, base.hairColor),
-    hat: oneOf<Hat>(r?.hat, [...HATS, ...PRIZE_HATS], base.hat),
-    extra: oneOf(r?.extra, EXTRAS, base.extra),
-    bg: inRange(r?.bg, BACKDROPS, base.bg),
+  const index = (n: unknown, list: readonly unknown[], fallback: number) =>
+    typeof n === 'number' && Number.isInteger(n) && n >= 0 && n < list.length ? n : fallback;
+  const oneOf = <T extends string>(v: unknown, list: readonly T[], fallback: T) => (list.includes(v as T) ? (v as T) : fallback);
+  return {
+    face: oneOf(r.face, FACES, base.face),
+    skin: index(r.skin, SKINS, base.skin),
+    hair: oneOf(r.hair, HAIRS, base.hair),
+    hairColor: index(r.hairColor, HAIR_COLORS, base.hairColor),
+    beard: oneOf(r.beard, BEARDS, base.beard),
+    hat: oneOf<Hat>(r.hat, [...HATS, ...PRIZE_HATS], base.hat),
+    glasses: oneOf(r.glasses, GLASSES, base.glasses),
+    extra: oneOf(r.extra, EXTRAS, base.extra),
+    body: oneOf<Body>(r.body, [...BODIES, ...SPECIAL_BODIES], base.body),
+    cloth: index(r.cloth, CLOTHS, base.cloth),
+    bg: oneOf<Backdrop>(r.bg, [...BACKDROPS, ...PRIZE_BACKDROPS], base.bg),
   };
-  // A missing face stays missing (the classic one); only an unknown value is replaced, like any other piece.
-  const face = r ? r.face && oneOf(r.face, FACES, base.face!) : base.face;
-  if (face !== undefined) out.face = face;
-  const body = r?.body;
-  const cloth = r?.cloth;
-  if (body !== undefined && BODIES.includes(body)) out.body = body;
-  if (valid(cloth, CLOTHS)) out.cloth = cloth;
-  return out;
 }
 
-/** The symbol of `pieces.svg` that draws each piece. */
-const HAIR_ART: Record<Hair, string> = { calvo: 'bald', engominado: 'slicked', bob: 'bob', ondas: 'waves', rodete: 'bun', largo: 'long' };
-const FACE_ART: Record<Face, string> = { clasico: 'head', femenino: 'soft' };
-const HAT_ART: Record<Hat, string> = {
-  ninguno: 'none',
-  boina: 'beret',
-  gorra: 'cap',
-  gorro: 'beanie',
-  vincha: 'headband',
-  paja: 'straw',
-  // A prize is drawn under its own name.
-  ...(Object.fromEntries(PRIZE_HATS.map((h) => [h, h])) as Record<PrizeHat, string>),
-};
-const EXTRA_ART: Record<Extra, string> = {
-  ninguno: 'none',
-  anteojos: 'glasses',
-  bigote: 'mustache',
-  panuelo: 'neckerchief',
-  aros: 'hoops',
-  escarbadientes: 'toothpick',
-};
-const BODY_ART: Record<Body, string> = { camisa: 'shirt', buzo: 'hoodie', cardigan: 'cardigan', chaleco: 'vest', delantal: 'apron', mozo: 'waiter' };
-
-/** The drawing of every piece, by symbol id, exactly as it is in the art file. */
-const ART = new Map<string, string>();
-for (const [, id, paths] of PIECES_SHEET.matchAll(/<symbol id="([^"]+)"[^>]*>(.*?)<\/symbol>/gs)) ART.set(id, paths);
-
-function layer(id: string): string {
-  const paths = ART.get(id);
-  if (paths === undefined) throw new Error(`avatar piece without art: ${id}`);
-  return paths;
+/** A layer as `npm run avatares` writes it: its corner and width, its colours, and its pixels as letters and repeats. */
+interface PackedLayer {
+  x: number;
+  y: number;
+  w: number;
+  p: string[];
+  d: string;
 }
+const PIECES = ART.pieces as unknown as Record<string, Record<string, Record<string, PackedLayer | undefined>>>;
+const LETTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
-const escapeAttr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+/** A closed hat hides the hair that would stick out above it. */
+const underHat = (x: number, y: number) => y < 15 + 2.4 * ((x - 31.5) / 17) ** 2 || (y < 17 && Math.abs(x - 31.5) > 17.5);
 
-/** The whole drawing, as SVG text: a 32 x 32 grid of whole pixels, to be shown at integer scales. */
-export function avatarSvg(recipe: Portrait, title = ''): string {
+const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+
+/** The whole drawing: 64 x 64 opaque pixels, four bytes each. */
+export function avatarPixels(recipe: Portrait): Uint8ClampedArray<ArrayBuffer> {
   const r = cleanAvatar(recipe);
-  const skin = SKIN_RAMPS[r.skin];
-  const hair = HAIR_RAMPS[r.hairColor];
-  const cloth = CLOTH_RAMPS[r.cloth ?? r.bg];
-  const [bg, bg2] = BACKDROPS[r.bg];
-  /** The colours the recipe decides. Every other colour in the art is fixed and comes with the piece. */
-  const chosen: Record<string, string> = {
-    skin: skin.base,
-    'skin-hi': skin.hi,
-    'skin-lo': skin.lo,
-    hair: hair.base,
-    'hair-hi': hair.hi,
-    'hair-lo': hair.lo,
-    cloth: cloth.base,
-    'cloth-hi': cloth.hi,
-    'cloth-lo': cloth.lo,
-    bg,
-    'bg-2': bg2,
-  };
-  const layers =
-    layer(`bg-${r.bg}`) +
-    layer(`body-${BODY_ART[r.body ?? 'camisa']}`) +
-    layer(`head-${FACE_ART[r.face ?? 'clasico']}`) +
-    layer(`hair-${HAIR_ART[r.hair]}`) +
-    layer(`hat-${HAT_ART[r.hat]}`) +
-    layer(`extra-${EXTRA_ART[r.extra]}`);
+  const out = new Uint8ClampedArray(SIDE * SIDE * 4);
+  const chosen: Record<string, string> = { ...ART.skin[r.skin], ...ART.hair[r.hairColor], ...ART.cloth[r.cloth] };
 
-  return (
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shape-rendering="crispEdges"` +
-    `${title ? ` role="img" aria-label="${escapeAttr(title)}"` : ' aria-hidden="true"'}>` +
-    layers.replace(/var\(--([a-z0-9-]+),(#[0-9a-f]{6})\)/g, (_m, name: string, fixed: string) => chosen[name] ?? fixed) +
-    `</svg>`
-  );
+  function paint(category: string, piece: string, layer: string, cut = false) {
+    if (piece === 'ninguno') return;
+    const layers = PIECES[category][piece];
+    if (!layers) throw new Error(`avatar piece without art: ${category}/${piece}`);
+    const art = layers[layer];
+    // A piece may leave a layer empty: a short hair has nothing behind the head.
+    if (!art) return;
+    const colours = art.p.map((c) => rgb(chosen[c] ?? c));
+    let k = 0;
+    for (const [, letter, times] of art.d.matchAll(/([a-zA-Z.])(\d*)/g)) {
+      const end = k + Number(times || 1);
+      const colour = letter === '.' ? null : colours[LETTERS.indexOf(letter)];
+      for (; k < end; k++) {
+        if (!colour) continue;
+        const x = art.x + (k % art.w);
+        const y = art.y + Math.floor(k / art.w);
+        if (cut && underHat(x, y)) continue;
+        const o = (y * SIDE + x) * 4;
+        out[o] = colour[0];
+        out[o + 1] = colour[1];
+        out[o + 2] = colour[2];
+        out[o + 3] = 255;
+      }
+    }
+  }
+
+  const covered = r.hat !== 'ninguno' && !ART.hatsOverHair.includes(r.hat);
+  const atNeck = ART.neckAccessories.includes(r.extra);
+  paint('fondos', r.bg, 'fondo');
+  paint('pelo', r.hair, 'atras', covered);
+  paint('rostros', r.face, 'cuello');
+  if (r.body === 'campera') {
+    const won = PATCHES.filter((p) => recipe.patches?.includes(p));
+    const whole = won.length === PATCHES.length;
+    for (const part of [whole ? 'oro' : 'campera', ...won, ...(whole ? ['estrella'] : [])]) paint('campera', part, 'ropa');
+  } else paint('ropa', r.body, 'ropa');
+  if (atNeck) paint('accesorios', r.extra, 'accesorio');
+  paint('rostros', r.face, 'rostro');
+  paint('barba', r.beard, 'barba');
+  paint('pelo', r.hair, 'pelo', covered);
+  paint('anteojos', r.glasses, 'anteojos');
+  paint('sombreros', r.hat, 'sombrero');
+  if (!atNeck) paint('accesorios', r.extra, 'accesorio');
+  return out;
 }

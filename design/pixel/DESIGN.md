@@ -111,10 +111,12 @@ Component classes (`.sign`, `.panel`, `.panel--chalk`, `.seg`, `.input`, `.tag`,
 | Power ups: icons, frame, effects | `design/pixel/sources/powerups/` | `src/assets/pixel/powerups/`, written by `npm run powerups` |
 | Bodegón of each Región but Buenos Aires, eleven pieces: sizes in `src/ui/scene/bodegones.ts` | `design/pixel/sources/bodegones/<región>/` | `src/assets/pixel/bodegones/<región>/`, written by `npm run bodegones` |
 | Map of La Vuelta | `design/pixel/sources/map/la-vuelta-map.pxo` | `src/assets/pixel/map/`, written by `npm run mapa` |
-| Hats won in La Vuelta, `hat-*` (32 x 32) | `design/pixel/sources/avatars/` | the symbols of the same name in `pieces.svg`, written by `npm run premios` |
-| Pictures won in La Vuelta (56 x 72): `frame-obelisco`, `frame-molino`, `frame-cataratas`, `frame-aconcagua`, `frame-cerro`, `frame-faro` | `design/pixel/sources/wall/` | `src/assets/pixel/scenery/wall/`, written by `npm run premios` |
+| Pieces of the Avatares (64 x 64), one frame each | `design/pixel/sources/avatars/<category>.pxo` | `src/assets/pixel/avatars/pieces.json`, written by `npm run avatares` |
+| Parches of the Campera de La Vuelta (28 x 28), one frame each | `design/pixel/sources/avatars/parches.pxo` | `src/assets/pixel/avatars/parches.png`, with their empty silhouettes, written by `npm run avatares` |
+| Pictures won in La Vuelta (56 x 72): `frame-obelisco`, `frame-molino`, `frame-cataratas`, `frame-aconcagua`, `frame-cerro`, `frame-faro`, `frame-islas` | `design/pixel/sources/wall/` | `src/assets/pixel/scenery/wall/`, written by `npm run premios` |
+| Logros (48 x 48), one cap each and `oculto` for the hidden ones; the layer `tapita` is the cap, gold and green, or silver and blue for the hidden ones once won | `design/pixel/sources/logros/` | `src/assets/pixel/logros/`, written by `npm run logros` |
 | Dorsos, one frame per colour | `design/cartas-pixel/pixelorama/dorsos.pxo` | `src/ui/pixel/deck.ts`, written by `npm run cartas:importar` |
-| Avatars, power up badges (`marks.svg`), props, lamp | the SVG itself, edited by hand | `src/assets/pixel/` |
+| Power up badges (`marks.svg`), props, lamp | the SVG itself, edited by hand | `src/assets/pixel/` |
 | Light on the edges during a Chin (72 x 72, slices of 24) | `design/pixel/sources/table/chin-edge.pxo`, one frame each | `scenery/table/chin-edge-bad.png` (red, the person takes the Montones), `-good.png` (gold, the Rival does), `-saved.png` (blue, an Escudo stopped it) |
 
 Wall pieces, native size: `frame-diez` and `frame-copa` 56 x 72; `pennant-1` to `pennant-4` and `pennant-argentina`
@@ -139,6 +141,20 @@ Open a file of `design/pixel/sources/bodegones/<región>/`, change it, save it a
 The canvas stays the size it is; `wall` and `counter` are tiles, with no empty pixels. The colours of the walls are in
 `BODEGONES`, and they also reach the Tabla, the duel, the Partida and the result of that Torneo.
 
+### Avatares
+
+Open a file of `design/pixel/sources/avatars/`, change it, save it and run `npm run avatares`. Files: `rostros`, `pelo`,
+`sombreros`, `anteojos`, `barba`, `accesorios`, `ropa`, `fondos`, `campera`, `parches`. Each frame is a piece and its tag is its name; a new one
+also goes in the `order` of `catalogue.json`, except those of `parches`, which go in its `parches` list. The locked layer `guia` is a head to draw over and is never exported.
+`npm run avatares -- --preview out.png` draws all the pieces and mixed Avatares on a sheet. A new piece also needs its id in
+`src/avatar/avatar.ts` and its name in `src/lib/i18n.svelte.ts`; the tests say which one is missing. `campera` is the jacket
+and its gold version, then what is sewn on it: a small Parche per Región and the star that comes with all of them.
+
+- Light comes from the top left. The head stays where it is, so every piece fits every other.
+- Skin, hair and cloth are drawn only in the reference ramp of `catalogue.json` (skin 3, hair 2, cloth 4, from 0): those
+  pixels change colour with the person's choice. Any other colour stays as drawn.
+- A hat hides the hair above it, unless `hatsOverHair` names it. Accessories in `neckAccessories` go under the face.
+
 ### Map of La Vuelta
 
 Open `la-vuelta-map.pxo`, change it, save it and run `npm run mapa`. Every Región is written open, closed and chosen.
@@ -156,7 +172,7 @@ names what it refuses (canvas, missing tag, half transparent pixels, blend modes
 | `<id>.pxo` | 32 x 32 | `ready` still; `pick` when chosen or used, 250 to 400 ms; `spent` still; `back` when it returns, 400 to 700 ms, ending on `ready` |
 | `<id>-fx.pxo` | 64 x 64 over a card, 160 x 64 over the whole Mano (96 x 64 also works) | `use`, 450 to 700 ms, centred on what it hits. `escudo-fx` also has `block`; `estocada-fx` also has `hit`, the frame inside `use` where the sword lands and the cards jump |
 | `frame.pxo` | 44 x 44, icon at (6, 6) | `ataque`, `defensa`, `ventaja`, `spent`. Cut as a nine-slice of 6 px edges that repeat every 8 px |
-| `status.pxo` | 44 x 44, icon at (6, 6) | The ring of a power up that is acting (`src/ui/table/StatusIcon.svelte`): `defensa`, whole; `ventaja` and `ataque`, from whole to empty, any number of frames |
+| `status.pxo` | 44 x 44, icon at (6, 6) | The ring of a power up that is acting (`src/ui/table/StatusIcon.svelte`): `defensa`, `ventaja` and `ataque`, each from whole to empty, any number of frames |
 
 An effect has 900 ms at most: 200 for the icon to cross the table and 700 of drawing. The game draws all of it at
 whole multiples and shows only `ready` and `spent` under "reduce motion".

@@ -1,7 +1,7 @@
-import { BUENOS_AIRES, CUYO, LITORAL, NOROESTE, PAMPA_CENTRO, PATAGONIA, type Cast, type RivalId, type RivalProfile } from '../bot/rivals';
+import { BUENOS_AIRES, CUYO, LITORAL, MALVINAS, NOROESTE, PAMPA_CENTRO, PATAGONIA, type Cast, type RivalId, type RivalProfile } from '../bot/rivals';
 import type { Options } from '../engine/types';
 
-export type RegionId = 'buenos-aires' | 'pampa-centro' | 'litoral' | 'cuyo' | 'noroeste' | 'patagonia';
+export type RegionId = 'buenos-aires' | 'pampa-centro' | 'litoral' | 'cuyo' | 'noroeste' | 'patagonia' | 'malvinas';
 
 /** What a Región needs to be played. */
 export interface RegionPlay extends Cast {
@@ -26,6 +26,7 @@ export const REGIONS: Region[] = [
   region('cuyo', CUYO),
   region('noroeste', NOROESTE),
   region('patagonia', PATAGONIA),
+  region('malvinas', MALVINAS),
 ];
 
 export const regionOf = (id: RegionId): Region => REGIONS.find((r) => r.id === id)!;

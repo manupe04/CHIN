@@ -3,14 +3,15 @@
   Mozo asks for the turn and a phone lies down over and over, in two held frames.
 -->
 <script lang="ts">
-  import mozo from '../assets/pixel/avatars/mozo-large.svg';
+  import Avatar from './Avatar.svelte';
+  import { MOZO } from './mozo';
   import { i18n } from '../lib/i18n.svelte';
 
   const r = $derived(i18n.t.rotate);
 </script>
 
 <section class="px shell rotate" aria-labelledby="rotate-title">
-  <img class="rotate__mozo" src={mozo} alt="" />
+  <div class="rotate__mozo"><Avatar recipe={MOZO} /></div>
   <svg class="rotate__phone" viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true">
     <path fill="var(--ink-0)" d="M8 1h16v30H8z" />
     <path fill="var(--brass-500)" d="M9 2h14v28H9z" />
@@ -40,7 +41,6 @@
   .rotate__mozo {
     width: 192px;
     height: 192px;
-    image-rendering: pixelated;
   }
   .rotate__phone {
     width: 96px;

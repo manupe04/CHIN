@@ -42,6 +42,71 @@
     }
   },
   {
+    "name": "escudo: a los 14,9 segundos todavía anula la estocada",
+    "options": { "powerUps": true, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["2o", "2c", "2e", "2b"], "deck": ["3o"], "powers": ["estocada"] },
+        { "hand": ["4c", "4o", "4e", "4b"], "deck": ["5o"], "powers": ["escudo"] }
+      ],
+      "piles": [["9c", "8c"], ["6e", "7e", "8e", "9e", "3e"]]
+    },
+    "commands": [
+      { "t": 10, "type": "power", "p": 1, "index": 0 },
+      { "t": 14910, "type": "power", "p": 0, "index": 0 }
+    ],
+    "expect": { "events": ["power", "power"], "pileSizes": [2, 5], "deckSizes": [1, 1], "shields": [false, false] }
+  },
+  {
+    "name": "escudo: a los 15 segundos se termina y la estocada entra",
+    "options": { "powerUps": true, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["2o", "2c", "2e", "2b"], "deck": ["3o"], "powers": ["estocada"] },
+        { "hand": ["4c", "4o", "4e", "4b"], "deck": ["5o"], "powers": ["escudo"] }
+      ],
+      "piles": [["9c", "8c"], ["6e", "7e", "8e", "9e", "3e"]]
+    },
+    "commands": [
+      { "t": 10, "type": "power", "p": 1, "index": 0 },
+      { "t": 15010, "type": "power", "p": 0, "index": 0 }
+    ],
+    "expect": { "events": ["power", "power", "take"], "pileSizes": [2, 1], "deckSizes": [1, 5], "shields": [false, false] }
+  },
+  {
+    "name": "escudo: no se puede activar otro mientras dura, y después sí",
+    "options": { "powerUps": true, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["2o", "2c", "2e", "2b"], "deck": ["3o"], "powers": ["escudo", "escudo"] },
+        { "hand": ["4c", "4o", "4e", "4b"], "deck": ["5o"] }
+      ],
+      "piles": [["9c", "8c"], ["3e"]]
+    },
+    "commands": [
+      { "t": 10, "type": "power", "p": 0, "index": 0 },
+      { "t": 15000, "type": "power", "p": 0, "index": 1 },
+      { "t": 15010, "type": "power", "p": 0, "index": 1 }
+    ],
+    "expect": { "events": ["power", "reject:no-effect", "power"], "shields": [true, false] }
+  },
+  {
+    "name": "escudo: a los 15 segundos ya no salva de un Chin",
+    "options": { "powerUps": true, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["2o", "2c", "2e", "2b"], "deck": ["3o", "3c"] },
+        { "hand": ["4c", "4o", "4e", "4b"], "deck": ["5o", "5c"], "shield": true }
+      ],
+      "piles": [["9c", "8c", "7c"], ["6e", "7e"]]
+    },
+    "commands": [
+      { "t": 15000, "type": "chin", "p": 0 },
+      { "t": 17500, "type": "tick" }
+    ],
+    "expect": { "events": ["chin", "take", "flip"], "deckSizes": [1, 6] }
+  },
+  {
     "name": "escudo: anula un Chin perdido y los montones salen del juego",
     "options": { "powerUps": true, "refill": "auto" },
     "setup": {

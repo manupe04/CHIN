@@ -1,5 +1,5 @@
 <!--
-  La Vuelta: choose the Región. The map hangs at one side and the six Regiones are written at the other, each with how
+  La Vuelta: choose the Región. The map hangs at one side and the seven Regiones are written at the other, each with how
   it is going; both open the same Tabla (Torneo.svelte). A closed Región says what opens it and does nothing.
 
   Props
@@ -74,8 +74,12 @@
     display: flex;
     min-width: 0;
   }
+  /* The seventh closes the list, as wide as the two columns. */
+  .vt__list li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
   .vt__list :global(.btn) {
-    min-height: 7rem;
+    min-height: clamp(4rem, 14dvh, 7rem);
     padding-inline: var(--s-12);
     font-size: var(--fs-h1);
   }
@@ -115,6 +119,15 @@
     }
     .vt__region {
       gap: 0;
+    }
+  }
+  /* The shortest phones: four rows with their two lines. */
+  @media (max-height: 319px) {
+    .vt__list {
+      row-gap: var(--s-4);
+    }
+    .vt__list :global(.btn) {
+      font-size: var(--fs-h2);
     }
   }
 </style>

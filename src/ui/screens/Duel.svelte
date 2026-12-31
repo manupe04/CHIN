@@ -1,6 +1,6 @@
 <!--
   Duel: before a Partida of La Vuelta. Who it is against and what they say, the rules of the Región (they are not
-  chosen here) and the power ups that were dealt. The Partida is already prepared in the session.
+  chosen here) and the power ups that were dealt, which can be changed. The Partida is already prepared in the session.
 
   Props
     rival     the Rival of the Partida.
@@ -20,6 +20,7 @@
   import Portrait from '../atoms/Portrait.svelte';
   import Say from '../atoms/Say.svelte';
   import Stars from '../atoms/Stars.svelte';
+  import Loadout from './match/Loadout.svelte';
   import Shell from '../scene/Shell.svelte';
 
   let {
@@ -60,7 +61,10 @@
           </ul>
         </div>
       {/if}
-      <Btn variant="primary" size="lg" block onclick={onstart}>{i18n.t.start}</Btn>
+      <div class="du__go">
+        {#if dealt.length}<Loadout size="lg" />{/if}
+        <Btn variant="primary" size="lg" block onclick={onstart}>{i18n.t.start}</Btn>
+      </div>
     </div>
   </div>
 </Shell>
@@ -112,6 +116,15 @@
   .du__side :global(.du__say p) {
     font-size: var(--fs-lead);
     line-height: 1.3;
+  }
+  .du__go {
+    display: flex;
+    gap: var(--s-12);
+  }
+  .du__go > :global(.btn--block) {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
   }
   .du__rules {
     font-size: var(--fs-small);

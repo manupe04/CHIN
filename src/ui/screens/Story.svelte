@@ -1,6 +1,6 @@
 <!--
   Story: the Mozo tells something when a Región opens and when it is won, from behind his counter. When it is
-  won, its prizes are listed under what he says. It is told once, and one button goes on.
+  won, the Parches of the Campera and the prizes of the Región are under what he says. It is told once, and one button goes on.
 
   Props
     region   the Región.
@@ -8,9 +8,13 @@
     ondone   go on.
 -->
 <script lang="ts">
+  import { PATCHES } from '../../avatar/avatar';
+  import { vuelta } from '../../game/vuelta.svelte';
   import { i18n } from '../../lib/i18n.svelte';
+  import { PRIZES } from '../../torneo/prizes';
   import type { RegionId } from '../../torneo/regions';
   import Btn from '../Btn.svelte';
+  import Patches from '../atoms/Patches.svelte';
   import Say from '../atoms/Say.svelte';
   import BarScene from '../scene/BarScene.svelte';
   import Shell from '../scene/Shell.svelte';
@@ -20,7 +24,9 @@
   const t = $derived(i18n.t.vuelta);
   const lines = $derived(t.story[region][part]);
   const heading = $derived(part === 'close' ? t.won : t.regions[region]);
-  const KINDS = ['hat', 'back', 'wall'] as const;
+  const KINDS = ['hat', 'bg', 'back', 'wall'] as const;
+  const won = $derived(vuelta.prizes.map((p) => p.patch));
+  const patches = $derived(t.patches(won.length, PATCHES.length));
 </script>
 
 <Shell label={heading} background="bar">
@@ -30,6 +36,8 @@
       {#each lines as line, i (i)}<p>{line}</p>{/each}
       {#if part === 'close'}
         <h2>{t.prizes}</h2>
+        <Patches {won} fresh={PRIZES[region].patch} label="{patches}. {t.prize[region].patch}" />
+        <p class="st__patches" aria-hidden="true">{patches}</p>
         <ul>
           {#each KINDS as p (p)}<li><strong>{t.prize[region][p]}</strong> <span>{t.prizeWhere[p]}</span></li>{/each}
         </ul>
@@ -63,6 +71,11 @@
     font: 400 var(--fs-h2) / var(--lh-h2) var(--font-display);
     color: var(--gold-500);
   }
+  :global(.st__say) p.st__patches {
+    margin: var(--s-4) 0;
+    text-align: center;
+    color: var(--gold-100);
+  }
   :global(.st__say) ul {
     margin: 0;
     padding: 0;
@@ -83,6 +96,14 @@
     width: 100%;
     max-width: 34rem;
   }
+  @media (min-height: 561px) {
+    :global(.st__say .patches) {
+      --patch: 2;
+    }
+    :global(.st__say) p.st__patches {
+      margin-top: var(--s-8);
+    }
+  }
   @media (max-height: 560px) {
     :global(.say.st__say) {
       max-width: 30rem;
@@ -102,8 +123,15 @@
     :global(.st__say) h2 {
       margin-block: var(--s-4) 0;
     }
+    /* The prizes two by two, without saying where each one waits. */
     :global(.st__say) ul {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: var(--s-12);
       line-height: 1.2;
+    }
+    :global(.st__say) li span {
+      display: none;
     }
     .st__go {
       --h-ctl-lg: var(--h-ctl);
@@ -116,10 +144,21 @@
       padding-block: var(--s-8) 0;
     }
     :global(.st__say--close) p {
-      line-height: 1.35;
+      line-height: 1.2;
+    }
+    :global(.st__say--close) ul {
+      grid-template-columns: auto auto;
     }
     :global(.st__say--close) h2 {
-      margin-block: 0;
+      display: none;
+    }
+    :global(.st__say--close .patches) {
+      margin-top: var(--s-8);
+      margin-bottom: var(--s-8);
+    }
+    /* The row says by itself how many there are. */
+    :global(.st__say--close) p.st__patches {
+      display: none;
     }
     :global(.st__say--close) ul {
       line-height: 1.1;

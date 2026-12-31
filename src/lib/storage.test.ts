@@ -92,7 +92,9 @@ describe('saved settings', () => {
 
   it('a saved avatar from the art deco version is migrated by meaning, not replaced by a random one', () => {
     stored(OLD_SAVE);
-    expect(loadSettings().avatar).toEqual({ skin: 3, hair: 'rodete', hairColor: 5, hat: 'boina', extra: 'escarbadientes', bg: 1 });
+    expect(loadSettings().avatar).toEqual({
+      face: 'clasico', skin: 7, hair: 'rodete', hairColor: 8, beard: 'ninguno', hat: 'boina', glasses: 'ninguno', extra: 'escarbadientes', body: 'camisa', cloth: 1, bg: 'vino',
+    });
   });
 
   it('a returning player keeps name, language, volume, options and the tutorial mark', () => {
@@ -120,7 +122,7 @@ describe('saved settings', () => {
     expect(writes).toEqual([]);
     saveSettings(s);
     expect(writes).toEqual(['chin-grand-hotel:settings']);
-    expect(JSON.parse(data.get('chin-grand-hotel:settings')!)).toEqual(s);
+    expect(JSON.parse(data.get('chin-grand-hotel:settings')!)).toEqual({ ...s, avatar: OLD_SAVE.avatar, avatar64: s.avatar });
     expect(loadSettings()).toEqual(s);
   });
 
@@ -146,26 +148,43 @@ describe('saved settings', () => {
     expect(loadSettings().avatar).toEqual(first);
     stored({ avatar: { hat: 'boina', skin: 99 } });
     expect(loadSettings().avatar.hat).toBe('boina');
-    expect(loadSettings().avatar.skin).toBeLessThan(6);
+    expect(loadSettings().avatar.skin).toBeLessThan(10);
   });
 
-  it('an avatar saved before the face piece loads as it was, and loading writes nothing', () => {
+  it('an avatar saved at 32 x 32 loads with its new pieces, and loading writes nothing', () => {
     const before = { skin: 1, hair: 'largo', hairColor: 3, hat: 'gorro', extra: 'anteojos', bg: 2 };
     const { writes } = stored({ avatar: before });
-    expect(loadSettings().avatar).toEqual(before);
+    const now = {
+      face: 'clasico', skin: 2, hair: 'largo_lacio', hairColor: 4, beard: 'ninguno', hat: 'gorro', glasses: 'redondos', extra: 'ninguno', body: 'camisa', cloth: 2, bg: 'verde',
+    };
+    expect(loadSettings().avatar).toEqual(now);
     expect(writes).toEqual([]);
+    saveSettings(loadSettings());
+    expect(loadSettings().avatar).toEqual(now);
   });
 
   it('a chosen face survives saving and loading', () => {
     store();
     const s = loadSettings();
-    saveSettings({ ...s, avatar: { ...s.avatar, face: 'femenino' } });
-    expect(loadSettings().avatar.face).toBe('femenino');
+    saveSettings({ ...s, avatar: { ...s.avatar, face: 'decidida' } });
+    expect(loadSettings().avatar.face).toBe('decidida');
   });
 
   it('a saved avatar that is already in the new shape is not touched', () => {
     const mine = randomAvatar('mine');
-    stored({ avatar: mine });
+    stored({ avatar64: mine });
+    expect(loadSettings().avatar).toEqual(mine);
+  });
+
+  it('the version before this one, which shares the browser with it, keeps its Avatar and does not break the new one', () => {
+    const before = { skin: 1, hair: 'largo', hairColor: 3, hat: 'gorro', extra: 'anteojos', bg: 2 };
+    const { data } = stored({ name: 'Ana', avatar: before });
+    const saved = () => JSON.parse(data.get('chin-grand-hotel:settings')!);
+    const mine = randomAvatar('mine');
+    saveSettings({ ...loadSettings(), avatar: mine });
+    expect(saved().avatar).toEqual(before);
+    // That version writes back everything it read, with its own Avatar changed.
+    data.set('chin-grand-hotel:settings', JSON.stringify({ ...saved(), avatar: { ...before, hat: 'boina' } }));
     expect(loadSettings().avatar).toEqual(mine);
   });
 });
@@ -198,6 +217,24 @@ describe('own picture', () => {
   });
 });
 
+describe('the power ups chosen', () => {
+  it('none is chosen until the person does, also for saves from before there was a choice', () => {
+    store();
+    expect(loadSettings().loadout).toEqual([]);
+    stored(OLD_SAVE);
+    expect(loadSettings().loadout).toEqual([]);
+  });
+
+  it('keeps up to three that exist, without repeating', () => {
+    stored({ ...OLD_SAVE, loadout: ['ojo', 'ojo', 'galera', 'barajar'] });
+    expect(loadSettings().loadout).toEqual(['ojo', 'barajar']);
+    stored({ ...OLD_SAVE, loadout: ['barajar', 'ojo', 'escudo', 'niebla'] });
+    expect(loadSettings().loadout).toHaveLength(3);
+    stored({ ...OLD_SAVE, loadout: 'ojo' });
+    expect(loadSettings().loadout).toEqual([]);
+  });
+});
+
 describe('the Dorso of the cards', () => {
   it('is red until another one is chosen, also for saves from before there was a choice', () => {
     store();
@@ -207,7 +244,7 @@ describe('the Dorso of the cards', () => {
   });
 
   it('keeps every colour of La Vuelta and drops one that does not exist', () => {
-    for (const back of ['verde', 'mostaza', 'turquesa', 'violeta', 'terracota', 'azul']) {
+    for (const back of ['verde', 'mostaza', 'turquesa', 'violeta', 'terracota', 'azul', 'celeste']) {
       stored({ ...OLD_SAVE, back });
       expect(loadSettings().back).toBe(back);
     }

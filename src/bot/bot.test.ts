@@ -163,6 +163,24 @@ describe('estilos', () => {
     expect(at(as('guardador'))).toBe(Infinity);
   });
 
+  it('keeps the Escudo until the Montones are worth it', () => {
+    const uses = (piles: string[][]) => {
+      const deck = Array.from({ length: 30 }, () => '1o');
+      const g = tableFrom(
+        { players: [{ hand: ['5b', '5o', '5c', '5e'], deck }, { hand: ['3b', '3o', '3c', '3e'], deck, powers: ['escudo'] }], piles },
+        { powerUps: true, refill: 'auto' },
+      );
+      const bot = new Bot(as('gastador'), 1, seeded(9));
+      for (let t = 0; t < 30_000; t += 16) {
+        g.t = t;
+        if (bot.update(g).some((c) => c.type === 'power')) return true;
+      }
+      return false;
+    };
+    expect(uses([['8c'], ['10e']])).toBe(false);
+    expect(uses([['8c', '8o', '8e'], ['10e', '10c', '10o']])).toBe(true);
+  });
+
   it('a nervioso slows down when losing', () => {
     const time = (p: RivalProfile) => {
       const deck = Array.from({ length: 20 }, () => '1o');

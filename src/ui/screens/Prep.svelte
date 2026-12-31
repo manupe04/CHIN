@@ -25,6 +25,7 @@
   import Btn from '../Btn.svelte';
   import Card from '../Card.svelte';
   import PowerIcon from '../PowerIcon.svelte';
+  import Loadout from './match/Loadout.svelte';
   import Seg from '../atoms/Seg.svelte';
   import Versus from '../atoms/Versus.svelte';
   import Shell from '../scene/Shell.svelte';
@@ -77,7 +78,7 @@
       <Versus
         bare
         size="sm"
-        you={{ name: app.name, recipe: app.settings.avatar, photo: app.photo }}
+        you={{ name: app.name, recipe: app.avatar, photo: app.photo }}
         rival={{ name: rival.name, recipe: rival.avatar }}
         word={t.vs}
       />
@@ -125,6 +126,7 @@
       {#if current}
         <div class="pp__pick">
           <h2 class="pp__label pp__board-title" id="{uid}-dealt">{copy.yourPowers}</h2>
+          {#if !phone.current}<Loadout />{/if}
           <div class="pp__icons">
             {#each dealt as pw, i (i)}
               <button
@@ -170,7 +172,10 @@
     </section>
 
     {#if phone.current}
-      <div class="pp__start">{@render start()}</div>
+      <div class="pp__start">
+        {#if current}<Loadout size="lg" />{/if}
+        {@render start()}
+      </div>
     {/if}
   </div>
 </Shell>
@@ -263,6 +268,12 @@
       var(--pix-outline),
       inset 0 0 0 1px var(--ink-0),
       4px 4px 0 0 var(--c-shadow);
+  }
+  .pp__pick {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-16);
   }
   .pp__board-title {
     color: var(--gold-500);
@@ -510,7 +521,14 @@
       max-width: none;
     }
     .pp__start {
+      display: flex;
+      gap: var(--s-12);
       align-self: end;
+    }
+    .pp__start > :global(.btn--block) {
+      flex: 1 1 0;
+      width: auto;
+      min-width: 0;
     }
   }
 
