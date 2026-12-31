@@ -145,7 +145,7 @@ The canvas stays the size it is; `wall` and `counter` are tiles, with no empty p
 
 Open a file of `design/pixel/sources/avatars/`, change it, save it and run `npm run avatares`. Files: `rostros`, `pelo`,
 `sombreros`, `anteojos`, `barba`, `accesorios`, `ropa`, `fondos`, `campera`, `parches`. Each frame is a piece and its tag is its name; a new one
-also goes in the `order` of `catalogue.json`. The locked layer `guia` is a head to draw over and is never exported.
+also goes in the `order` of `catalogue.json`, except those of `parches`, which go in its `parches` list. The locked layer `guia` is a head to draw over and is never exported.
 `npm run avatares -- --preview out.png` draws all the pieces and mixed Avatares on a sheet. A new piece also needs its id in
 `src/avatar/avatar.ts` and its name in `src/lib/i18n.svelte.ts`; the tests say which one is missing. `campera` is the jacket
 and its gold version, then what is sewn on it: a small Parche per Región and the star that comes with all of them.

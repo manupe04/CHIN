@@ -116,7 +116,7 @@ if (problems.length) {
       }
   });
   writeFileSync(at('src/assets/pixel/avatars/parches.png'), encodePng(strip));
-  /** The three tones of felt of a Parche are its most used colours: the rest is the motif. */
+  /** The felt of a Parche is the three most used colours of the ring just inside its rim: the rest is the motif. */
   function felt(name, c) {
     const cel = layers[0].cels[tags[name][0]];
     felt.of ??= {};
@@ -129,7 +129,7 @@ if (problems.length) {
           const key = cel.data.subarray((y * cel.w + x) * 4, (y * cel.w + x) * 4 + 3).join();
           n.set(key, (n.get(key) ?? 0) + 1);
         }
-      return new Set(n.keys());
+      return new Set([...n].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([key]) => key));
     })();
     return felt.of[name].has(c.slice(0, 3).join());
   }
