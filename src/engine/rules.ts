@@ -70,12 +70,26 @@ export function canPlay(card: Card, pile: Card[]): boolean {
   return needed === null || needed.includes(card.v);
 }
 
+/** Todas las cartas de un montón: las que están boca arriba y las que quedan por salir si se dio vuelta. */
+export const pileSize = (state: GameState, i: 0 | 1) => state.piles[i].length + state.turned[i].length;
+
 /** Cartas que debe haber entre los dos montones para que un Chin valga. */
 export const CHIN_MIN_CARDS = 4;
 
 /** Con los montones recién abiertos todavía no se puede cantar Chin. */
 export const chinOpen = (state: GameState) =>
-  state.piles[0].length + state.piles[1].length >= CHIN_MIN_CARDS;
+  pileSize(state, 0) + pileSize(state, 1) >= CHIN_MIN_CARDS;
+
+/** Un montón se puede dar vuelta si tiene cartas debajo de la de arriba, una sola vez hasta que alguien tire. */
+export const canTurn = (state: GameState, i: 0 | 1) =>
+  !state.turned[i].length && state.piles[i].length > 1 && !state.lapped[i];
+
+/** Cuántos montones se van a dar vuelta si el bloqueo termina ahora: los que se quedan sin carta de un mazo. */
+export function turningPiles(state: GameState): number {
+  const [a, b] = state.players.map((pl) => pl.deck.length);
+  const short = a + b > 1 ? [] : a ? [1 as const] : b ? [0 as const] : [0 as const, 1 as const];
+  return short.filter((i) => canTurn(state, i)).length;
+}
 
 export function isChin(state: GameState): boolean {
   const a = state.piles[0].at(-1);
@@ -108,6 +122,18 @@ export function canDraw(state: GameState, p: PlayerIndex): boolean {
 }
 
 /**
+ * Montones que un Espejismo puede falsear: los que tienen enfrente un valor para copiar, si todavía no
+ * coinciden y ya se puede cantar Chin.
+ */
+export function mirageTargets(state: GameState): (0 | 1)[] {
+  if (isChin(state) || !chinOpen(state)) return [];
+  return ([0, 1] as const).filter((i) => {
+    const src = state.piles[other(i)].at(-1);
+    return !!state.piles[i].length && !!src && !isJoker(src);
+  });
+}
+
+/**
  * Carta que ve `viewer` arriba de cada montón. Solo difiere de la real mientras sufre un
  * Espejismo: uno de los montones aparenta tener el valor del otro.
  */
@@ -115,9 +141,8 @@ export function visibleTops(state: GameState, viewer: PlayerIndex): (Card | unde
   const tops = [state.piles[0].at(-1), state.piles[1].at(-1)];
   const m = state.players[viewer].mirage;
   if (!m || state.t >= m.until || state.phase !== 'playing') return tops;
-  const real = tops[m.pile];
-  const src = tops[m.pile === 0 ? 1 : 0];
-  if (!real || !src || isJoker(src) || isChin(state) || !chinOpen(state)) return tops;
+  if (!mirageTargets(state).includes(m.pile)) return tops;
+  const src = tops[other(m.pile)]!;
   const suits = ['oro', 'copa', 'espada', 'basto'] as const;
   const s = suits[(suits.indexOf(src.s as (typeof suits)[number]) + 1 + m.pile) % 4];
   tops[m.pile] = { id: -1 - m.pile, v: src.v, s };

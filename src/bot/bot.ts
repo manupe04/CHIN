@@ -1,4 +1,4 @@
-import { canDraw, canPlay, canStack, cardCount, chinOpen, isChin, isJoker, other, visibleTops } from '../engine/rules';
+import { canDraw, canPlay, canStack, cardCount, chinOpen, isChin, isJoker, other, pileSize, visibleTops } from '../engine/rules';
 import type { Card, Command, GameState, PlayerIndex, PowerId } from '../engine/types';
 import type { RivalProfile, Style } from './rivals';
 
@@ -9,7 +9,7 @@ export { RIVALS, type RivalProfile } from './rivals';
  * compite por el mismo camino que el jugador humano.
  */
 export class Bot {
-  private plan: { key: string; at: number; cmd: Command } | null = null;
+  private plan: { key: string; at: number; cmd: Command; fogged: boolean } | null = null;
   private chinKey = '';
   private chinAt = Infinity;
   private powerAt: number[] = [];
@@ -82,7 +82,8 @@ export class Bot {
     const seen = visibleTops(state, this.p);
     const fake = !real && chinOpen(state) && !!seen[0] && !!seen[1] && seen[0].v === seen[1].v && !isJoker(seen[0]);
     const eye = t < me.eyeUntil;
-    const key = real || fake ? `${real}:${seen[0]!.id}:${seen[1]!.id}` : '';
+    // Con el Ojo se vuelve a mirar lo que ya estaba en la mesa.
+    const key = real || fake ? `${real}:${eye}:${seen[0]!.id}:${seen[1]!.id}` : '';
     if (key !== this.chinKey) {
       this.chinKey = key;
       this.chinAt = Infinity;
@@ -100,13 +101,16 @@ export class Bot {
 
     // Tirar o reponer.
     const options: { key: string; cmd: Command; delay: [number, number]; worth: number }[] = [];
-    if (t >= me.lockedUntil) {
+    // Una carta suya en el centro terminaría el Espejismo que acaba de usar.
+    const mirage = state.players[other(this.p)].mirage;
+    const luring = !!mirage && t < mirage.until;
+    if (t >= me.lockedUntil && !luring) {
       me.hand.forEach((card, slot) => {
         if (!card) return;
         for (const pile of [0, 1] as const) {
           if (canPlay(card, state.piles[pile])) {
             options.push({
-              key: `p${card.id}:${pile}:${state.piles[pile].at(-1)?.id}`,
+              key: `p${card.id}:${slot}:${pile}:${state.piles[pile].at(-1)?.id}`,
               cmd: { t, type: 'play', p: this.p, slot, pile },
               delay: this.profile.play,
               worth: this.worth(state, card, slot, pile),
@@ -121,7 +125,7 @@ export class Bot {
         for (let to = 0; to < from; to++) {
           if (canStack(me, from, to)) {
             options.push({
-              key: `s${me.hand[from]!.id}:${me.hand[to]!.id}`,
+              key: `s${me.hand[from]!.id}:${from}:${me.hand[to]!.id}:${to}`,
               cmd: { t, type: 'stack', p: this.p, from, to },
               delay: this.profile.play,
               // It frees a place for another card: worth about one more Jugada.
@@ -134,13 +138,14 @@ export class Bot {
     if (!options.length && canDraw(state, this.p)) {
       options.push({ key: `d${me.deck.length}`, cmd: { t, type: 'draw', p: this.p }, delay: this.profile.draw, worth: 0 });
     }
-    if (this.plan && !options.some((o) => o.key === this.plan!.key)) this.plan = null;
+    const fogged = t < me.fogUntil;
+    if (this.plan && (!options.some((o) => o.key === this.plan!.key) || (fogged && !this.plan.fogged))) this.plan = null;
     if (!this.plan && options.length) {
       const best = Math.max(...options.map((o) => o.worth));
       const good = options.filter((o) => o.worth === best);
       const pick = good[Math.floor(this.rnd() * good.length)];
-      const fog = t < me.fogUntil ? 1.8 : 1;
-      this.plan = { key: pick.key, cmd: pick.cmd, at: t + this.between(pick.delay) * fog * this.nerves(state) };
+      const at = t + this.between(pick.delay) * (fogged ? 1.8 : 1) * this.nerves(state);
+      this.plan = { key: pick.key, cmd: pick.cmd, at, fogged };
     }
     if (this.plan && t >= this.plan.at) {
       out.push({ ...this.plan.cmd, t });
@@ -178,14 +183,16 @@ export class Bot {
     if (this.is('guardador') && Math.min(cardCount(me), cardCount(foe)) > 15) return false;
     switch (id) {
       case 'estocada':
-        return Math.max(state.piles[0].length, state.piles[1].length) >= this.profile.estocadaMin;
+        return Math.max(pileSize(state, 0), pileSize(state, 1)) >= this.profile.estocadaMin;
       case 'escudo':
         // It lasts a while and no more: there has to be something on the table worth saving itself from.
-        return state.t >= me.shieldUntil && state.piles[0].length + state.piles[1].length >= 6;
+        return state.t >= me.shieldUntil && pileSize(state, 0) + pileSize(state, 1) >= 6;
       case 'servicio':
         return me.deck.length > 0 && me.hand.filter((c) => !c).length >= 2;
       case 'cerrojo':
         return foe.hand.some((c) => c && (canPlay(c, state.piles[0]) || canPlay(c, state.piles[1])));
+      case 'niebla':
+        return !state.stallUntil && foe.hand.some(Boolean);
       case 'espejismo':
         return !isChin(state) && chinOpen(state) && tops.every((c) => c && !isJoker(c));
       default:

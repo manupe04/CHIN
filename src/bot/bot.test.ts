@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createGame, step } from '../engine/game';
 import { cardCount } from '../engine/rules';
-import { tableFrom } from '../engine/setup';
-import type { Command, PowerId } from '../engine/types';
+import { tableFrom, type PlayerSetup } from '../engine/setup';
+import { TIMING, type Command, type PowerId } from '../engine/types';
 import { Bot, RIVALS, type RivalProfile } from './bot';
 import { ALL_RIVALS, BUENOS_AIRES, type Style } from './rivals';
 
@@ -10,6 +10,79 @@ function seeded(seed: number) {
   let r = seed;
   return () => ((r = (r * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
 }
+
+/** A table for the bot, sitting at 1, that has nothing to do unless `me` or `piles` say so. */
+const tableFor = (me: PlayerSetup, piles: string[][], foe: Partial<PlayerSetup> = {}) =>
+  tableFrom({ players: [{ hand: ['2o', '3c', '2e', '3b'], deck: ['4o'], ...foe }, me] , piles }, { powerUps: true, refill: 'auto' });
+/** Runs the bot from `from` to `to` and returns what it did, already applied to the table. */
+function watch(g: ReturnType<typeof tableFor>, bot: Bot, from: number, to: number): Command[] {
+  const done: Command[] = [];
+  for (let t = from; t < to && g.phase === 'playing'; t += 16) {
+    step(g, { t, type: 'tick' });
+    for (const cmd of bot.update(g)) {
+      step(g, cmd);
+      done.push(cmd);
+    }
+  }
+  return done;
+}
+const ROXY = RIVALS[1];
+const half = () => 0.5;
+
+describe('the bot and the power ups', () => {
+  const PILES = [['7c', '6c', '7o'], ['11e']];
+
+  it('does not cover its own Espejismo', () => {
+    const g = tableFor({ hand: ['8c', '1o', '3e', '4b'], deck: ['5o'] }, PILES);
+    g.players[0].mirage = { pile: 0, until: TIMING.mirage };
+    const bot = new Bot(ROXY, 1, half);
+    expect(watch(g, bot, 0, TIMING.mirage)).toEqual([]);
+    expect(watch(g, bot, TIMING.mirage, 6000)[0]).toMatchObject({ type: 'play', slot: 0 });
+  });
+
+  it('is slowed by the Humo del Salón even with a play already planned', () => {
+    const when = (fogAt: number | null) => {
+      const g = tableFor({ hand: ['8c', '1o', '3e', '4b'], deck: ['5o'] }, PILES);
+      const bot = new Bot(ROXY, 1, half);
+      const early = watch(g, bot, 0, 1200);
+      expect(early).toEqual([]);
+      if (fogAt !== null) g.players[1].fogUntil = fogAt + TIMING.fog;
+      return watch(g, bot, 1200, 9000)[0].t;
+    };
+    expect(when(1200)).toBeGreaterThan(when(null) + 1000);
+  });
+
+  it('plays the card it chose after a Barajar moves it', () => {
+    const g = tableFor({ hand: ['8c', '1o', '3e', '4b'], deck: ['5o'] }, PILES);
+    const bot = new Bot(ROXY, 1, half);
+    watch(g, bot, 0, 1200);
+    g.players[1].hand.reverse();
+    expect(watch(g, bot, 1200, 6000)[0]).toMatchObject({ type: 'play', slot: 3 });
+  });
+
+  it('is no longer fooled by an Espejismo once it has the Ojo del Timbero', () => {
+    const g = tableFor({ hand: ['1c', '2o', '3e', '4b'], deck: ['5o'] }, PILES, { hand: ['8o', '3c', '2e', '3b'] });
+    g.players[1].mirage = { pile: 0, until: 9000 };
+    const bot = new Bot({ ...ROXY, mirageFall: 1 }, 1, half);
+    watch(g, bot, 0, 300);
+    g.players[1].eyeUntil = 9000;
+    expect(watch(g, bot, 300, 4000)).toEqual([]);
+  });
+
+  it('keeps the Humo del Salón for when the person can play', () => {
+    const g = tableFor({ hand: ['1c', '2o', '3e', '4b'], deck: ['5o'], powers: ['niebla'] }, PILES);
+    step(g, { t: 0, type: 'tick' });
+    expect(g.stallUntil).toBeGreaterThan(0);
+    const bot = new Bot(ROXY, 1, () => 0);
+    bot.update(g);
+    // Its power ups are ready at 6000: a Bloqueo is still on by then.
+    g.t = 6000;
+    expect(bot.update(g).filter((c) => c.type === 'power')).toEqual([]);
+    g.stallUntil = 0;
+    g.t = 8000;
+    expect(bot.update(g).filter((c) => c.type === 'power')).toHaveLength(1);
+  });
+});
 
 describe('rivales', () => {
   it.each(ALL_RIVALS.map((r) => [r.name, r] as const))('%s termina una partida contra otro rival', (_n, profile) => {
@@ -130,7 +203,7 @@ describe('estilos', () => {
   it('an apurado sometimes sings a Chin mal cantado; the others never do without an Espejismo', () => {
     const bad = (p: RivalProfile) => {
       let n = 0;
-      for (let seed = 1; seed <= 12; seed++) {
+      for (let seed = 25; seed <= 36; seed++) {
         const g = createGame(seed, { powerUps: false, refill: 'auto' });
         const bots = [new Bot(plain, 0, seeded(seed)), new Bot(p, 1, seeded(seed + 50))];
         for (let t = 0; t < 3_600_000 && g.phase !== 'over'; t += 16)

@@ -80,11 +80,17 @@ export interface GameState {
   options: Options;
   players: [PlayerState, PlayerState];
   piles: [Card[], Card[]];
+  /** Lo que queda boca abajo de cada montón después de darlo vuelta; la próxima en salir es la última. */
+  turned: [Card[], Card[]];
+  /** Montones que ya se dieron vuelta desde la última vez que alguien tiró una carta. */
+  lapped: [boolean, boolean];
   /** Momento en que termina la fase actual (cuenta regresiva o pausa de Chin). */
   phaseUntil: number;
   /** Momento en que se resuelve el bloqueo en curso; 0 si no hay bloqueo. */
   stallUntil: number;
   pendingChin: { taker: PlayerIndex; shielded: boolean } | null;
+  /** El último que tiró una carta: si un volteo deja a los dos sin cartas, gana el otro, que llegó antes. */
+  lastPlayer: PlayerIndex | null;
   winner: PlayerIndex | null;
 }
 

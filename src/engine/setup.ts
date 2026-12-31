@@ -47,9 +47,12 @@ export function tableFrom(setup: TableSetup, options: Options): GameState {
     options,
     players: [player(setup.players[0]), player(setup.players[1])],
     piles: [setup.piles[0].map((c) => parse(c)!), setup.piles[1].map((c) => parse(c)!)],
+    turned: [[], []],
+    lapped: [false, false],
     phaseUntil: 0,
     stallUntil: 0,
     pendingChin: null,
+    lastPlayer: null,
     winner: null,
   };
 }

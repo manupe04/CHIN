@@ -37,9 +37,11 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith('.json'))) {
           stacks: state.players.map((p) => p.hand.map((c, i) => (c ? 1 : 0) + p.under[i].length)),
           deckSizes: state.players.map((p) => p.deck.length),
           pileSizes: state.piles.map((p) => p.length),
+          turnedSizes: state.turned.map((p) => p.length),
           phase: state.phase,
           winner: state.winner,
           shields: state.players.map((p) => state.t < p.shieldUntil),
+          mirages: state.players.map((p) => !!p.mirage),
           powersLeft: state.players.map((p) => p.powers.filter((x) => !x.used).map((x) => x.id)),
         };
         for (const key of Object.keys(sc.expect)) {
@@ -142,14 +144,15 @@ describe('partidas completas', () => {
                 : kind < 14
                   ? { t, type: 'stack', p, from: rnd(4), to: rnd(4) }
                 : { t, type: 'play', p, slot: rnd(4), pile: rnd(2) as 0 | 1 };
+        const centre = () => [...g.piles, ...g.turned].reduce((n, pile) => n + pile.length, 0);
         for (const e of step(g, cmd)) {
-          if (e.type === 'chin' && e.shielded) pending = g.piles[0].length + g.piles[1].length;
+          if (e.type === 'chin' && e.shielded) pending = centre();
           if (e.type === 'flip' && e.reason === 'chin') {
             removed += pending;
             pending = 0;
           }
         }
-        const total = cardCount(g.players[0]) + cardCount(g.players[1]) + g.piles[0].length + g.piles[1].length;
+        const total = cardCount(g.players[0]) + cardCount(g.players[1]) + centre();
         expect(total + removed).toBe(50 * decks);
       }
       expect(g.phase).toBe('over');

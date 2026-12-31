@@ -210,6 +210,21 @@
     }
   },
   {
+    "name": "barajar: contra una mano vacía no se puede usar y no se gasta",
+    "options": { "powerUps": true, "refill": "manual" },
+    "setup": {
+      "players": [
+        { "hand": ["8o", "2c", "2e", "2b"], "deck": ["3o"], "powers": ["barajar"] },
+        { "hand": [null, null, null, null], "deck": ["5o"] }
+      ],
+      "piles": [["7c", "6c", "7o"], ["11e"]]
+    },
+    "commands": [
+      { "t": 100, "type": "power", "p": 0, "index": 0 }
+    ],
+    "expect": { "events": ["reject:no-effect"], "powersLeft": [["barajar"], []] }
+  },
+  {
     "name": "espejismo: tienta al rival a un Chin mal cantado",
     "options": { "powerUps": true, "refill": "auto" },
     "setup": {
@@ -217,14 +232,109 @@
         { "hand": ["2o", "2c", "2e", "2b"], "deck": ["3o"], "powers": ["espejismo"] },
         { "hand": ["8c", "4o", "4e", "4b"], "deck": ["5o"] }
       ],
-      "piles": [["7c", "6c"], ["11e"]]
+      "piles": [["7c", "6c", "7o"], ["11e"]]
     },
     "commands": [
       { "t": 100, "type": "power", "p": 0, "index": 0 },
       { "t": 900, "type": "chin", "p": 1 },
       { "t": 4000, "type": "tick" }
     ],
-    "expect": { "events": ["power", "chin", "take", "flip"], "deckSizes": [0, 3] }
+    "expect": { "events": ["power", "chin", "take", "flip"], "deckSizes": [0, 4] }
+  },
+  {
+    "name": "espejismo: termina apenas quien lo sufre tira una carta",
+    "options": { "powerUps": true, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["2o", "2c", "2e", "2b"], "deck": ["3o"], "powers": ["espejismo"] },
+        { "hand": ["8c", "4o", "4e", "4b"], "deck": ["5o"] }
+      ],
+      "piles": [["7c", "6c", "7o"], ["11e"]]
+    },
+    "commands": [
+      { "t": 100, "type": "power", "p": 0, "index": 0 },
+      { "t": 500, "type": "play", "p": 1, "slot": 0, "pile": 0 }
+    ],
+    "expect": { "events": ["power", "play", "draw"], "mirages": [false, false] }
+  },
+  {
+    "name": "espejismo: termina también si la carta la tira quien lo usó",
+    "options": { "powerUps": true, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["8o", "2c", "2e", "2b"], "deck": ["3o"], "powers": ["espejismo"] },
+        { "hand": ["8c", "4o", "4e", "4b"], "deck": ["5o"] }
+      ],
+      "piles": [["7c", "6c", "7o"], ["11e"]]
+    },
+    "commands": [
+      { "t": 100, "type": "power", "p": 0, "index": 0 },
+      { "t": 500, "type": "play", "p": 0, "slot": 0, "pile": 0 }
+    ],
+    "expect": { "events": ["power", "play", "draw"], "mirages": [false, false] }
+  },
+  {
+    "name": "espejismo: una jugada rechazada no lo termina",
+    "options": { "powerUps": true, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["2o", "2c", "2e", "2b"], "deck": ["3o"], "powers": ["espejismo"] },
+        { "hand": ["8c", "4o", "4e", "4b"], "deck": ["5o"] }
+      ],
+      "piles": [["7c", "6c", "7o"], ["11e"]]
+    },
+    "commands": [
+      { "t": 100, "type": "power", "p": 0, "index": 0 },
+      { "t": 500, "type": "play", "p": 1, "slot": 1, "pile": 0 }
+    ],
+    "expect": { "events": ["power", "reject:no-fit"], "mirages": [false, true] }
+  },
+  {
+    "name": "espejismo: termina cuando un bloqueo voltea cartas nuevas",
+    "options": { "powerUps": true, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["2o", "2c", "2e", "2b"], "deck": ["3o"], "powers": ["espejismo"] },
+        { "hand": ["3c", "4o", "4e", "4b"], "deck": ["5o"] }
+      ],
+      "piles": [["7c", "6c", "7o"], ["11e"]]
+    },
+    "commands": [
+      { "t": 1, "type": "tick" },
+      { "t": 2500, "type": "power", "p": 0, "index": 0 },
+      { "t": 3100, "type": "tick" }
+    ],
+    "expect": { "events": ["stall", "power", "flip"], "mirages": [false, false] }
+  },
+  {
+    "name": "espejismo: sin cartas para un Chin no se puede usar y no se gasta",
+    "options": { "powerUps": true, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["2o", "2c", "2e", "2b"], "deck": ["3o"], "powers": ["espejismo"] },
+        { "hand": ["8c", "4o", "4e", "4b"], "deck": ["5o"] }
+      ],
+      "piles": [["7c"], ["11e"]]
+    },
+    "commands": [
+      { "t": 100, "type": "power", "p": 0, "index": 0 }
+    ],
+    "expect": { "events": ["reject:no-effect"], "powersLeft": [["espejismo"], []], "mirages": [false, false] }
+  },
+  {
+    "name": "espejismo: si los montones ya coinciden no se puede usar y no se gasta",
+    "options": { "powerUps": true, "refill": "auto" },
+    "setup": {
+      "players": [
+        { "hand": ["2o", "2c", "2e", "2b"], "deck": ["3o"], "powers": ["espejismo"] },
+        { "hand": ["8c", "4o", "4e", "4b"], "deck": ["5o"] }
+      ],
+      "piles": [["7c", "6c", "11o"], ["11e"]]
+    },
+    "commands": [
+      { "t": 100, "type": "power", "p": 0, "index": 0 }
+    ],
+    "expect": { "events": ["reject:no-effect"], "powersLeft": [["espejismo"], []], "mirages": [false, false] }
   },
   {
     "name": "chin: bien cantado devuelve un power up gastado",

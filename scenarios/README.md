@@ -20,11 +20,14 @@ Un escenario tiene:
     Los eventos `stall` solo se comparan si el escenario espera alguno.
   - `tops`: carta de arriba de cada montón.
   - `stacks`: cuántas cartas hay en cada posición de cada mano.
+  - `turnedSizes`: de cada montón, las cartas que quedan boca abajo después de darlo vuelta.
+    `pileSizes` cuenta solo las que están boca arriba.
   - `hands`, `deckSizes`, `pileSizes`, `phase`, `winner`, `shields`.
+  - `mirages`: por jugador, si está sufriendo un Espejismo.
   - `powersLeft`: por jugador, los power ups que le quedan sin gastar, en orden.
 
 Notación de cartas: valor más inicial del palo (`7o` oro, `7c` copa, `7e` espada, `7b` basto) y
 `J` para el comodín.
 
-Tiempos del motor: pausa de Chin 2400 ms, bloqueo 3000 ms, Cerrojo y Niebla 3000 ms,
+Tiempos del motor: pausa de Chin 1500 ms, bloqueo 3000 ms, Cerrojo y Niebla 3000 ms,
 Espejismo 2000 ms, Escudo del Mozo 15000 ms, Ojo del Croupier 10000 ms.

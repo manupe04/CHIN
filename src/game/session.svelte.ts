@@ -42,7 +42,7 @@ export interface Regain {
 
 /**
  * Power ups que engañan: si los usa el rival no se anuncian, porque el aviso arruinaría la trampa.
- * La mesa los delata apenas, con un gesto rápido sobre lo que tocan.
+ * Se los puede pescar por su sonido, por un gesto rápido sobre lo que tocan y porque el botón de Chin sigue rojo.
  */
 const SLY: PowerId[] = ['espejismo'];
 
@@ -186,7 +186,8 @@ export const session = new (class {
     }
     const done = tu.step + 1 >= tu.lesson.steps.length;
     this.tutor = { ...tu, step: tu.step + 1, done };
-    if (done) this.#settle(2800);
+    // Long enough for a Cerrojo or a Humo del Salón to run out on screen.
+    if (done) this.#settle(TIMING.lock + 200);
   }
 
   /** Deja correr el reloj un rato, sin rival, para que termine lo que quedó en marcha. */
@@ -308,6 +309,7 @@ export const session = new (class {
         break;
       case 'power':
         if (mine) this.#stats.powers++;
+        // The sound of a sly one is played as well: with the Chin button at rest, it is how it can be caught.
         powerSfx(e.id);
         if (!mine && SLY.includes(e.id)) break;
         sfx('power');
