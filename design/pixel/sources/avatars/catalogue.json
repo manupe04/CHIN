@@ -45,11 +45,13 @@
  "order": {
   "rostros": ["fresca", "picara", "serena", "decidida", "dulce", "sabia", "risueno", "sonador", "clasico", "recio", "curtido", "bonachon"],
   "pelo": ["calvo", "rapado", "engominado", "raya", "jopo", "rulos_cortos", "afro", "entradas", "carre", "ondas", "rodete", "largo_lacio", "largo_rulos", "trenza", "dos_trenzas", "cola"],
-  "sombreros": ["boina", "gorra", "gorro", "vincha", "paja", "visera", "panuelo_cabeza", "piluso", "colectivero", "casco_moto", "ala_ancha", "flor", "funyi", "chambergo", "comparsa", "vendimia", "norteno", "corderito"],
+  "sombreros": ["boina", "gorra", "gorro", "vincha", "paja", "visera", "panuelo_cabeza", "piluso", "colectivero", "casco_moto", "ala_ancha", "flor", "funyi", "chambergo", "comparsa", "vendimia", "norteno", "corderito", "bombin"],
   "anteojos": ["redondos", "cuadrados", "ojo_de_gato", "de_sol", "aviador", "de_leer"],
   "barba": ["bigote_fino", "bigoton", "manubrio", "barba_de_dias", "candado", "barba_corta", "barba_larga", "patillas"],
   "accesorios": ["aros", "argollas", "panuelo", "escarbadientes", "bufanda", "collar", "cadenita", "auriculares", "lapiz", "curita"],
   "ropa": ["camisa", "buzo", "cardigan", "chaleco", "delantal", "remera", "rayas", "pulover", "campera_jean", "poncho", "mozo"],
-  "fondos": ["pared", "vino", "verde", "azul", "mostaza", "pizarra", "azulejos", "estanteria", "ventana", "pizarron", "empapelado", "fileteado", "obelisco", "molino", "cataratas", "aconcagua", "cerro", "faro"]
- }
+  "fondos": ["pared", "vino", "verde", "azul", "mostaza", "pizarra", "azulejos", "estanteria", "ventana", "pizarron", "empapelado", "fileteado", "obelisco", "molino", "cataratas", "aconcagua", "cerro", "faro", "islas"],
+  "campera": ["campera", "oro", "obelisco", "molino", "yacare", "racimo", "cardon", "ballena", "pinguino", "estrella"]
+ },
+ "parches": ["obelisco", "molino", "yacare", "racimo", "cardon", "ballena", "pinguino"]
 }

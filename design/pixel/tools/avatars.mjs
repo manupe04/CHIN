@@ -3,7 +3,9 @@
  *
  *   design/pixel/sources/avatars/<category>.pxo   one frame per piece, named by its tag
  *   design/pixel/sources/avatars/catalogue.json   colour ramps, order of the pieces and how they overlap
- *   src/assets/pixel/avatars/pieces.json          what comes out
+ *   design/pixel/sources/avatars/parches.pxo      the seven Parches of the Campera de La Vuelta, one frame each
+ *   src/assets/pixel/avatars/pieces.json          what comes out of the pieces
+ *   src/assets/pixel/avatars/parches.png          the Parches in a row, and under them their empty silhouettes
  *
  *   npm run avatares -- --preview out.png         also draws every piece, and mixed Avatares, on a sheet
  *
@@ -14,7 +16,7 @@
  * a letter per colour (`.` is empty) followed by how many times it repeats when it is more than one.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
-import { encodePng, image, readPxo } from './pxo.mjs';
+import { encodePng, image, paste, readPxo } from './pxo.mjs';
 
 const at = (path) => new URL(`../../../${path}`, import.meta.url);
 const SOURCES = 'design/pixel/sources/avatars/';
@@ -91,6 +93,46 @@ for (const [category, order] of Object.entries(catalogue.order)) {
 if (problems.length) {
   console.error([...new Set(problems)].slice(0, 20).join('\n'));
   process.exit(1);
+}
+
+/* Parches: those won on top, and under each one the place it leaves empty. */
+{
+  const { w, h, tags, layers } = readPxo(at(`${SOURCES}parches.pxo`));
+  const [SHADOW, STITCH, MOTIF] = ['1a100c', '8a5f45', '4a332a'].map((hex) => [...Buffer.from(hex, 'hex'), 255]);
+  const strip = image(w * catalogue.parches.length, h * 2);
+  catalogue.parches.forEach((name, i) => {
+    const cel = layers[0].cels[tags[name][0]];
+    const full = image(w, h);
+    paste(full, cel);
+    const set = (x, y, rgba) => strip.data.set(rgba, (y * strip.w + i * w + x) * 4);
+    const get = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? [0, 0, 0, 0] : [...full.data.subarray((y * w + x) * 4, (y * w + x) * 4 + 4)]);
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        const c = get(x, y);
+        if (!c[3]) continue;
+        set(x, y, c);
+        const rim = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => !get(x + dx, y + dy)[3]);
+        set(x, y + h, rim ? ((x + y) % 4 < 2 ? STITCH : SHADOW) : Math.hypot(x - 13.5, y - 13.5) < 10.4 && !felt(name, c) ? MOTIF : SHADOW);
+      }
+  });
+  writeFileSync(at('src/assets/pixel/avatars/parches.png'), encodePng(strip));
+  /** The three tones of felt of a Parche are its most used colours: the rest is the motif. */
+  function felt(name, c) {
+    const cel = layers[0].cels[tags[name][0]];
+    felt.of ??= {};
+    felt.of[name] ??= (() => {
+      const n = new Map();
+      for (let y = 0; y < cel.h; y++)
+        for (let x = 0; x < cel.w; x++) {
+          const d = Math.hypot(cel.x + x - 13.5, cel.y + y - 13.5);
+          if (d <= 11.8 || d > 12.5) continue;
+          const key = cel.data.subarray((y * cel.w + x) * 4, (y * cel.w + x) * 4 + 3).join();
+          n.set(key, (n.get(key) ?? 0) + 1);
+        }
+      return new Set(n.keys());
+    })();
+    return felt.of[name].has(c.slice(0, 3).join());
+  }
 }
 
 const { skin, hair, cloth, hatsOverHair, neckAccessories } = catalogue;
