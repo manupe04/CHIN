@@ -114,7 +114,7 @@ Component classes (`.sign`, `.panel`, `.panel--chalk`, `.seg`, `.input`, `.tag`,
 | Pieces of the Avatares (64 x 64), one frame each | `design/pixel/sources/avatars/<category>.pxo` | `src/assets/pixel/avatars/pieces.json`, written by `npm run avatares` |
 | Parches of the Campera de La Vuelta (28 x 28), one frame each | `design/pixel/sources/avatars/parches.pxo` | `src/assets/pixel/avatars/parches.png`, with their empty silhouettes, written by `npm run avatares` |
 | Pictures won in La Vuelta (56 x 72): `frame-obelisco`, `frame-molino`, `frame-cataratas`, `frame-aconcagua`, `frame-cerro`, `frame-faro`, `frame-islas` | `design/pixel/sources/wall/` | `src/assets/pixel/scenery/wall/`, written by `npm run premios` |
-| Logros, one cap each and `oculto` for the hidden ones: sizes in `design/pixel/tools/logros.mjs` | `design/pixel/sources/logros/` | `src/assets/pixel/logros/`, written by `npm run logros` |
+| Logros (48 x 48), one cap each and `oculto` for the hidden ones; the layer `tapita` is the cap, gold and green, or silver and blue for the hidden ones once won | `design/pixel/sources/logros/` | `src/assets/pixel/logros/`, written by `npm run logros` |
 | Dorsos, one frame per colour | `design/cartas-pixel/pixelorama/dorsos.pxo` | `src/ui/pixel/deck.ts`, written by `npm run cartas:importar` |
 | Power up badges (`marks.svg`), props, lamp | the SVG itself, edited by hand | `src/assets/pixel/` |
 | Light on the edges during a Chin (72 x 72, slices of 24) | `design/pixel/sources/table/chin-edge.pxo`, one frame each | `scenery/table/chin-edge-bad.png` (red, the person takes the Montones), `-good.png` (gold, the Rival does), `-saved.png` (blue, an Escudo stopped it) |

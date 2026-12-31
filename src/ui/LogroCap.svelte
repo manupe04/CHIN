@@ -1,5 +1,5 @@
 <!--
-  LogroCap: the bottle cap of a Logro, 32 x 32 art pixels (design/pixel/sources/logros/, `npm run logros`). One that is
+  LogroCap: the bottle cap of a Logro, 48 x 48 art pixels (design/pixel/sources/logros/, `npm run logros`). One that is
   hidden shows a question mark; one still to be won is in shadow. It is decoration: whoever shows it says the rest.
 
   Props
@@ -16,7 +16,7 @@
   const secret = $derived(!won && !!logroOf(id).hidden);
 </script>
 
-<img src={art[`../assets/pixel/logros/${secret ? 'oculto' : id}.png`]} class:shut={!won && !secret} width={32 * scale} height={32 * scale} alt="" />
+<img src={art[`../assets/pixel/logros/${secret ? 'oculto' : id}.png`]} class:shut={!won && !secret} width={48 * scale} height={48 * scale} alt="" />
 
 <style>
   img {
@@ -25,6 +25,6 @@
     image-rendering: pixelated;
   }
   .shut {
-    filter: brightness(0.45) saturate(0.35);
+    filter: grayscale(1) brightness(0.55);
   }
 </style>
