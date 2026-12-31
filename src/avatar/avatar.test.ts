@@ -18,7 +18,6 @@ import {
   PATCHES,
   PRIZE_BACKDROPS,
   PRIZE_HATS,
-  RECIPE_VERSION,
   SKINS,
   type AvatarRecipe,
   type Portrait,
@@ -131,7 +130,7 @@ describe('avatars', () => {
 
     it('every piece becomes its new version and nothing is taken at random', () => {
       expect(now(old)).toEqual({
-        face: 'clasico', skin: 4, hair: 'ondas', hairColor: 4, beard: 'ninguno', hat: 'gorra', glasses: 'ninguno', extra: 'aros', body: 'camisa', cloth: 5, bg: 'pizarra',
+        face: 'clasico', skin: 6, hair: 'ondas', hairColor: 4, beard: 'ninguno', hat: 'gorra', glasses: 'ninguno', extra: 'aros', body: 'camisa', cloth: 5, bg: 'pizarra',
       });
     });
 
@@ -182,12 +181,6 @@ describe('avatars', () => {
       expect(new Set([0, 1, 2, 3, 4, 5].map((hairColor) => now({ ...old, hairColor }).hairColor)).size).toBe(6);
     });
 
-    it('leaves a recipe of this version alone, even one whose Collar meant something else before', () => {
-      const mine = { ...PARROQUIANO, skin: 1, extra: 'collar', v: RECIPE_VERSION };
-      expect(migrateAvatar(mine)).toBe(mine);
-      expect(cleanAvatar(migrateAvatar(mine))).toEqual({ ...PARROQUIANO, skin: 1, extra: 'collar' });
-    });
-
     it('does not change the saved object and tolerates anything that is not a recipe', () => {
       const saved = { ...old };
       migrateAvatar(saved);
@@ -197,7 +190,7 @@ describe('avatars', () => {
     });
   });
 
-  it('every Rival has a valid portrait, different from the others, and nobody wears what is the Mozo’s or the person’s', () => {
+  it('every Rival has a valid portrait, different from the others, and nobody wears the Campera de La Vuelta', () => {
     for (const r of RIVALS) {
       expect(cleanAvatar(r.avatar), r.id).toEqual(r.avatar);
       expect(r.avatar.body, r.id).not.toBe('campera');

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PARROQUIANO, RECIPE_VERSION, randomAvatar } from '../avatar/avatar';
+import { PARROQUIANO, randomAvatar } from '../avatar/avatar';
 import { loadHistory, loadPhoto, loadSettings, savePhoto, saveSettings } from './storage';
 
 /** A fake browser store that records every write, so a test can tell what loading touched. */
@@ -93,7 +93,7 @@ describe('saved settings', () => {
   it('a saved avatar from the art deco version is migrated by meaning, not replaced by a random one', () => {
     stored(OLD_SAVE);
     expect(loadSettings().avatar).toEqual({
-      face: 'clasico', skin: 6, hair: 'rodete', hairColor: 8, beard: 'ninguno', hat: 'boina', glasses: 'ninguno', extra: 'escarbadientes', body: 'camisa', cloth: 1, bg: 'vino',
+      face: 'clasico', skin: 7, hair: 'rodete', hairColor: 8, beard: 'ninguno', hat: 'boina', glasses: 'ninguno', extra: 'escarbadientes', body: 'camisa', cloth: 1, bg: 'vino',
     });
   });
 
@@ -122,7 +122,7 @@ describe('saved settings', () => {
     expect(writes).toEqual([]);
     saveSettings(s);
     expect(writes).toEqual(['chin-grand-hotel:settings']);
-    expect(JSON.parse(data.get('chin-grand-hotel:settings')!)).toEqual({ ...s, avatar: { ...s.avatar, v: RECIPE_VERSION } });
+    expect(JSON.parse(data.get('chin-grand-hotel:settings')!)).toEqual({ ...s, avatar: OLD_SAVE.avatar, avatar64: s.avatar });
     expect(loadSettings()).toEqual(s);
   });
 
@@ -172,7 +172,19 @@ describe('saved settings', () => {
 
   it('a saved avatar that is already in the new shape is not touched', () => {
     const mine = randomAvatar('mine');
-    stored({ avatar: { ...mine, v: RECIPE_VERSION } });
+    stored({ avatar64: mine });
+    expect(loadSettings().avatar).toEqual(mine);
+  });
+
+  it('the version before this one, which shares the browser with it, keeps its Avatar and does not break the new one', () => {
+    const before = { skin: 1, hair: 'largo', hairColor: 3, hat: 'gorro', extra: 'anteojos', bg: 2 };
+    const { data } = stored({ name: 'Ana', avatar: before });
+    const saved = () => JSON.parse(data.get('chin-grand-hotel:settings')!);
+    const mine = randomAvatar('mine');
+    saveSettings({ ...loadSettings(), avatar: mine });
+    expect(saved().avatar).toEqual(before);
+    // That version writes back everything it read, with its own Avatar changed.
+    data.set('chin-grand-hotel:settings', JSON.stringify({ ...saved(), avatar: { ...before, hat: 'boina' } }));
     expect(loadSettings().avatar).toEqual(mine);
   });
 });

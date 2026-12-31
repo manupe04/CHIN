@@ -191,7 +191,7 @@ if (to > 0) {
       });
     }));
   const cell = SIDE + 4;
-  const sheet = image(18 * cell + 4, rows.length * cell + 4);
+  const sheet = image(Math.max(...rows.map((row) => row.length)) * cell + 4, rows.length * cell + 4);
   for (let k = 0; k < sheet.w * sheet.h; k++) sheet.data.set([51, 26, 21, 255], k * 4);
   rows.forEach((row, j) => row.forEach((img, i) => {
     for (let y = 0; y < SIDE; y++) sheet.data.set(img.data.subarray(y * SIDE * 4, (y + 1) * SIDE * 4), ((j * cell + 4 + y) * sheet.w + i * cell + 4) * 4);

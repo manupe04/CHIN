@@ -124,16 +124,13 @@ export function randomAvatar(seed: string): AvatarRecipe {
   };
 }
 
-/** What a saved recipe carries to say it is made of these pieces. Without it, it is from an older version. */
-export const RECIPE_VERSION = 2;
-
 /** Pieces of the art deco version and the bodegón piece that means the same. Pieces not listed kept their id. */
 const DECO_HATS: Record<string, string> = { galera: 'boina', fedora: 'gorra', cloche: 'gorro', botones: 'paja' };
 const DECO_EXTRAS: Record<string, string> = { monoculo: 'anteojos', collar: 'panuelo', boquilla: 'escarbadientes' };
 /** Pieces of the 32 x 32 version, and the ones drawn again at 64 that took their place. */
 const OLD_FACES: Record<string, Face> = { clasico: 'clasico', femenino: 'serena' };
 const OLD_HAIRS: Record<string, Hair> = { bob: 'carre', largo: 'largo_lacio' };
-const OLD_SKINS = [0, 2, 4, 6, 7, 8];
+const OLD_SKINS = [0, 2, 6, 7, 8, 9];
 const OLD_HAIR_COLORS = [0, 2, 3, 4, 7, 8];
 const OLD_BACKDROPS = BACKDROPS.slice(0, 6);
 
@@ -145,13 +142,12 @@ const at = (list: readonly unknown[], n: unknown) => (typeof n === 'number' ? li
  * Translates a saved recipe of an older version to these pieces, by meaning. Run it on what was saved BEFORE
  * `cleanAvatar`, which replaces every unknown piece with a random one. The single Extra of before could be glasses, a
  * moustache or an accessory, and each goes to its own place now. The shirt used to follow the backdrop unless the
- * recipe said otherwise, so it keeps that colour. Returns a new object; a recipe of this version, and anything that
- * is not a recipe, is returned as is.
+ * recipe said otherwise, so it keeps that colour. Returns a new object; anything that is not a recipe is
+ * returned as is.
  */
 export function migrateAvatar(saved: unknown): unknown {
   if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return saved;
   const old = saved as Record<string, unknown>;
-  if (old.v === RECIPE_VERSION) return saved;
   const extra = swap(old.extra, DECO_EXTRAS);
   const moved = extra === 'anteojos' || extra === 'bigote';
   return {
