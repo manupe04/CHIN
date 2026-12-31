@@ -125,15 +125,18 @@ describe('cardLayout', () => {
   });
 
   it('no drawing paints in the air kept around the corner numbers', () => {
+    // Asserted once for all the cards: an assertion per pixel takes seconds.
+    const inTheAir: string[] = [];
     for (const c of cards.filter((c) => c.v > 0)) {
       const clear = c.v >= 10 ? INDEX_CLEAR.two : INDEX_CLEAR.one;
       for (const p of cardLayout(c).parts.filter((p) => p.role !== 'index'))
         for (const { x, y } of placedPixels(p)) {
           const topLeft = x < clear.w && y < clear.h;
           const bottomRight = x >= CARD_W - clear.w && y >= CARD_H - clear.h;
-          expect(topLeft || bottomRight, `${c.v} ${c.s}: ${p.id} paints ${x},${y}`).toBe(false);
+          if (topLeft || bottomRight) inTheAir.push(`${c.v} ${c.s}: ${p.id} paints ${x},${y}`);
         }
     }
+    expect(inTheAir).toEqual([]);
   });
 
   it('the ace is one large drawing, figures show their rank and suit, and the jester stands alone', () => {
