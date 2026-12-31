@@ -180,7 +180,8 @@ export class Bot {
       case 'estocada':
         return Math.max(state.piles[0].length, state.piles[1].length) >= this.profile.estocadaMin;
       case 'escudo':
-        return !me.shield;
+        // It lasts a while and no more: there has to be something on the table worth saving itself from.
+        return state.t >= me.shieldUntil && state.piles[0].length + state.piles[1].length >= 6;
       case 'servicio':
         return me.deck.length > 0 && me.hand.filter((c) => !c).length >= 2;
       case 'cerrojo':

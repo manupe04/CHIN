@@ -11,7 +11,7 @@ import { encodePng, image, paste, readPxo, tokens } from './pxo.mjs';
 
 const at = (path) => new URL(`../../../${path}`, import.meta.url);
 const PIECES = at('src/assets/pixel/avatars/pieces.svg');
-const WALL = ['obelisco', 'molino', 'cataratas', 'aconcagua', 'cerro', 'faro'];
+const WALL = ['obelisco', 'molino', 'cataratas', 'aconcagua', 'cerro', 'faro', 'islas'];
 
 /** The layers that can be seen, one over the other. */
 function flat(source) {

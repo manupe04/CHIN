@@ -51,7 +51,8 @@ export interface PlayerState {
   /** El tope del mazo es el final del arreglo. */
   deck: Card[];
   powers: { id: PowerId; used: boolean }[];
-  shield: boolean;
+  /** Hasta cuándo protege el Escudo del Mozo; 0 si no hay ninguno. */
+  shieldUntil: number;
   lockedUntil: number;
   fogUntil: number;
   eyeUntil: number;
@@ -67,6 +68,8 @@ export interface Options {
 }
 
 export const MAX_DECKS = 3;
+/** Power ups que recibe cada jugador en una partida. */
+export const POWERS_DEALT = 3;
 
 export type Phase = 'countdown' | 'playing' | 'chin' | 'over';
 
@@ -120,6 +123,7 @@ export const TIMING = {
   chinPause: 1500,
   stall: 3000,
   eye: 10000,
+  shield: 15000,
   lock: 3000,
   fog: 3000,
   mirage: 2000,

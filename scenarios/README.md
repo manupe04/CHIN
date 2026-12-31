@@ -12,7 +12,7 @@ Un escenario tiene:
 - `setup`: la mesa inicial, ya en juego en `t = 0`.
   - `players`: dos jugadores con `hand` (4 posiciones, `null` para un hueco), `deck` (el tope
     es el último) y opcionalmente `under` (por posición, las cartas apiladas debajo de la visible),
-    `powers` y `shield`.
+    `powers` y `shield` (el Escudo del Mozo recién puesto).
   - `piles`: los dos montones (el tope es el último).
 - `commands`: comandos en orden, con `t` en milisegundos y `p` el jugador (0 o 1).
 - `expect`: lo que debe cumplirse al final. Todos los campos son opcionales.
@@ -27,4 +27,4 @@ Notación de cartas: valor más inicial del palo (`7o` oro, `7c` copa, `7e` espa
 `J` para el comodín.
 
 Tiempos del motor: pausa de Chin 2400 ms, bloqueo 3000 ms, Cerrojo y Niebla 3000 ms,
-Espejismo 2000 ms, Ojo del Croupier 10000 ms.
+Espejismo 2000 ms, Escudo del Mozo 15000 ms, Ojo del Croupier 10000 ms.

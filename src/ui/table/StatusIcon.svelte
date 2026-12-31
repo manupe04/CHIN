@@ -1,12 +1,11 @@
 <!--
   StatusIcon: a power up that is acting on the table, small and off the cards. Its icon stands in a ring that empties
-  as its time runs out, with the seconds under it; one with no clock, the Escudo del Mozo, keeps the whole ring and
-  says it is on. The ring comes from Pixelorama (sources/powerups/status.pxo, powerStrip.ts). It is 44 art pixels a
+  as its time runs out, with the seconds under it. The ring comes from Pixelorama (sources/powerups/status.pxo, powerStrip.ts). It is 44 art pixels a
   side, `--px` CSS pixels each.
 
   Props
     id      the power up.
-    left    share of its time still to go, from 1 to 0; null when it has no clock.
+    left    share of its time still to go, from 1 to 0.
     label   what is written under it.
     name    what it says to a screen reader.
 -->
@@ -15,7 +14,7 @@
   import { clip, stripStyle } from '../powerStrip';
   import { ringFrame } from './powerFx';
 
-  let { id, left = null, label, name }: { id: PowerId; left?: number | null; label: string; name: string } = $props();
+  let { id, left, label, name }: { id: PowerId; left: number; label: string; name: string } = $props();
 
   const icon = $derived(clip(id, 'ready'));
   const ring = $derived(clip('status', POWER_KIND[id]));

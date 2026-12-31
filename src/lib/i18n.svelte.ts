@@ -1,5 +1,6 @@
 import type { RivalId } from '../bot/rivals';
 import type { PowerId } from '../engine/types';
+import type { LogroId } from '../logros/logros';
 import type { RegionId } from '../torneo/regions';
 import { rivalsEn, rivalsEs, type RivalText } from './rivals-copy';
 
@@ -60,9 +61,9 @@ const es = {
       },
       escudo: {
         what: 'Anula el próximo Montón que te iba a llevar una Estocada o un Chin bien cantado por el Rival. No te cubre de tu propio Chin mal cantado.',
-        when: 'Activalo antes de que el Rival ataque: queda esperando hasta que lo necesites.',
+        when: 'Cuando los Montones están cargados y ves venir un Chin o una Estocada. Con pocas cartas en la mesa se desperdicia.',
         blocks: 'El Rival no lo puede desarmar, pero cualquier Chin que no anule lo termina.',
-        lasts: 'Hasta que anula un Montón o hasta el próximo Chin, bien o mal cantado, de cualquiera de los dos. No se puede activar mientras ya hay uno.',
+        lasts: '15 segundos. Se termina antes si anula un Montón o si alguien canta Chin, bien o mal. No se puede activar mientras ya hay uno.',
         notCovers: 'El Cerrojo, el Humo del Salón, el Espejismo ni Barajar.',
       },
       ojo: {
@@ -78,6 +79,39 @@ const es = {
         lasts: 'Instantánea.',
       },
     } as Record<PowerId, { what: string; when: string; blocks: string; lasts: string; notCovers?: string }>,
+  },
+  /* The Logros (ui/screens/Logros.svelte and ui/LogroNotice.svelte). */
+  logros: {
+    title: 'Logros',
+    list: 'Lista de Logros',
+    count: (got: number, all: number) => `${got} de ${all}`,
+    won: 'Ganado',
+    pending: 'Todavía no',
+    progress: (have: number, goal: number) => `Vas ${have} de ${goal}`,
+    news: '¡Nuevo Logro!',
+    secret: { name: 'Logro oculto', text: 'Se descubre jugando.' },
+    of: {
+      primera: { name: 'La primera va por la casa', text: 'Ganá tu primera Partida.' },
+      cliente: { name: 'Cliente de la casa', text: 'Ganá 10 Partidas.' },
+      mesa: { name: 'Mesa reservada', text: 'Ganá 50 Partidas.' },
+      chin: { name: '¡Salud!', text: 'Cantá bien tu primer Chin.' },
+      garganta: { name: 'Garganta de oro', text: 'Cantá bien 100 Chines.' },
+      bolso: { name: 'El bolso listo', text: 'Ganá una Región de La Vuelta.' },
+      entera: { name: 'La Vuelta entera', text: 'Ganá las siete Regiones.' },
+      conocido: { name: 'Te conocen en todos lados', text: 'Ganales a 28 Rivales en La Vuelta.' },
+      antigua: { name: 'A la antigua', text: 'Ganá una Partida clásica, sin power ups.' },
+      larga: { name: 'Sobremesa larga', text: 'Ganá una Partida con 3 Barajas.' },
+      estrellas: { name: 'Cinco estrellas', text: 'Ganale a un Rival de 5 estrellas.' },
+      cortito: { name: 'Cortito y al pie', text: 'Ganá una Partida en menos de 2 minutos.' },
+      pelo: { name: 'Por un pelo', text: 'Ganaste cuando al Rival le quedaba una sola carta.' },
+      callado: { name: 'Calladito', text: 'Ganaste una Partida sin cantar ni un Chin.' },
+      limpias: { name: 'Manos limpias', text: 'Ganaste sin usar ninguno de tus power ups.' },
+      humo: { name: 'Vendedor de humo', text: 'Un Rival cantó mal un Chin por culpa de tu Espejismo.' },
+      bandeja: { name: 'La casa te cuida', text: 'El Escudo del Mozo te salvó de llevarte cartas.' },
+      pava: { name: 'Se te hirvió la pava', text: 'Cantaste mal tres Chines en la misma Partida.' },
+      te: { name: 'La hora del té', text: 'Le ganaste a un Rival de Malvinas entre las 5 y las 6 de la tarde.' },
+      cierre: { name: 'Hasta que cierre', text: 'Ganaste una Partida entre la medianoche y las 5.' },
+    } as Record<LogroId, { name: string; text: string }>,
   },
   options: 'Opciones',
   settings: 'Ajustes',
@@ -104,7 +138,7 @@ const es = {
   photoError: 'No se pudo usar esa imagen. Probá con otra.',
   avatarParts: { skin: 'Piel', hair: 'Peinado', hairColor: 'Tinte', hat: 'Sombrero', extra: 'Accesorio', bg: 'Fondo' },
   hairs: { calvo: 'Calvo', engominado: 'Engominado', bob: 'Carré', ondas: 'Ondas', rodete: 'Rodete', largo: 'Largo' },
-  hats: { ninguno: 'Ninguno', boina: 'Boina', gorra: 'Gorra', gorro: 'Gorro de lana', vincha: 'Vincha', paja: 'Sombrero de paja', funyi: 'Funyi', chambergo: 'Chambergo', comparsa: 'Tocado de comparsa', vendimia: 'Corona de la Vendimia', norteno: 'Gorro norteño', corderito: 'Gorro de corderito' },
+  hats: { ninguno: 'Ninguno', boina: 'Boina', gorra: 'Gorra', gorro: 'Gorro de lana', vincha: 'Vincha', paja: 'Sombrero de paja', funyi: 'Funyi', chambergo: 'Chambergo', comparsa: 'Tocado de comparsa', vendimia: 'Corona de la Vendimia', norteno: 'Gorro norteño', corderito: 'Gorro de corderito', bombin: 'Bombín' },
   extras: {
     ninguno: 'Ninguno',
     anteojos: 'Anteojos',
@@ -116,7 +150,7 @@ const es = {
   custom: {
     face: 'Rostro',
     back: 'Dorso',
-    backs: { rojo: 'Rojo', verde: 'Verde', mostaza: 'Mostaza', turquesa: 'Turquesa', violeta: 'Violeta', terracota: 'Terracota', azul: 'Azul' },
+    backs: { rojo: 'Rojo', verde: 'Verde', mostaza: 'Mostaza', turquesa: 'Turquesa', violeta: 'Violeta', terracota: 'Terracota', azul: 'Azul', celeste: 'Celeste' },
     faces: { clasico: 'Clásico', femenino: 'Femenino' },
     preview: 'Vista previa',
     name: 'Nombre',
@@ -343,6 +377,17 @@ const es = {
     plusWin: '+1 victoria',
     plusLoss: '+1 derrota',
     changeRival: 'Cambiar de Rival',
+    /** Choosing the power ups (ui/screens/match/Loadout). */
+    loadout: {
+      change: 'Cambiar',
+      changeWhat: 'Cambiar power ups',
+      title: 'Elegí tus power ups',
+      state: (chosen: number) =>
+        ['Los tres salen al azar.', 'Los otros dos salen al azar.', 'El que falta sale al azar.', 'Ya tenés los tres. Sacá uno para cambiarlo.'][chosen],
+      random: 'Todos al azar',
+      done: 'Listo',
+      manualOnly: 'Solo sirve con Reposición manual.',
+    },
   },
   /** The profile of a Rival (ui/screens/Profile). */
   profileOf: {
@@ -365,6 +410,7 @@ const es = {
       cuyo: 'Cuyo',
       noroeste: 'Noroeste',
       patagonia: 'Patagonia',
+      malvinas: 'Malvinas',
     } as Record<RegionId, string>,
     map: (name: string) => `Mapa de la Argentina. Región elegida: ${name}`,
     choose: 'Elegí la Región',
@@ -417,11 +463,15 @@ const es = {
       },
       noroeste: {
         open: ['Respirá hondo y caminá tranquilo, que acá arriba el aire viene en porciones chicas.', 'Nélida ya hizo la cuenta de cuántos puntos necesitás para llegar a la Final. Está segura de que no te da.'],
-        close: ['Nélida revisó la cuenta tres veces. Te puso un diez, con lapicera roja.', 'Queda la última parada, y es la más fría. Buscá un abrigo.'],
+        close: ['Nélida revisó la cuenta tres veces. Te puso un diez, con lapicera roja.', 'Ahora bajamos hasta la Patagonia. Buscá un abrigo.'],
       },
       patagonia: {
-        open: ['Hasta acá llega el país. Más allá hay viento, y después más viento.', 'Aurelio espera junto a la salamandra. No te va a decir nada, así que no lo tomes a mal.'],
-        close: ['Aurelio dijo «bien jugado». Son dos palabras más de las que le escuché en veinte años.', 'Diste la vuelta entera. Volvamos a casa, que tu mesa te está esperando.'],
+        open: ['Acá el viento es un parroquiano más, y es el único que nunca se calla.', 'Aurelio espera junto a la salamandra. No te va a decir nada, así que no lo tomes a mal.'],
+        close: ['Aurelio dijo «bien jugado». Son dos palabras más de las que le escuché en veinte años.', 'Nos queda cruzar el mar. Vamos a las Malvinas, así que repasá el inglés.'],
+      },
+      malvinas: {
+        open: ['Llegamos a las islas. Vas a ver ovejas, pingüinos y un bodegón que se cree pub.', 'La Final es con Sir Reginaldo. Nadie lo nombró Sir, pero vos seguile la corriente.'],
+        close: ['Sir Reginaldo te dio la mano y dijo «well jugado». Le habrá dolido en los dos idiomas.', 'Ahora sí, diste la vuelta entera. Volvamos a casa, que tu mesa te está esperando.'],
       },
     } as Record<RegionId, { open: string[]; close: string[] }>,
     letsGo: 'A jugar',
@@ -433,6 +483,7 @@ const es = {
       cuyo: { hat: 'Corona de la Vendimia', back: 'Dorso: Violeta', wall: 'Cuadro del Aconcagua' },
       noroeste: { hat: 'Gorro norteño', back: 'Dorso: Terracota', wall: 'Cuadro del cerro' },
       patagonia: { hat: 'Gorro de corderito', back: 'Dorso: Azul', wall: 'Cuadro del faro' },
+      malvinas: { hat: 'Sombrero: Bombín', back: 'Dorso: Celeste', wall: 'Cuadro del pingüino' },
     } as Record<RegionId, { hat: string; back: string; wall: string }>,
     prizeWhere: { hat: 'En tu Avatar', back: 'En Personalización', wall: 'En el Bodegón' },
     thanks: 'Gracias, Mozo',
@@ -459,7 +510,6 @@ const es = {
     emptySlot: 'Lugar vacío',
     ready: 'Listo',
     spent: 'Usado',
-    active: 'Activo',
     startsIn: 'La Partida empieza en',
     noPlay: (s: number) => `Sin tirar: ${s} s`,
     secondsLeft: (s: number) => `Quedan ${s} segundos`,
@@ -526,9 +576,9 @@ const en: Dict = {
       },
       escudo: {
         what: 'Cancels the next pile that a Lunge or a correct Chin call by the rival would make you take. It does not cover your own wrong call.',
-        when: 'Turn it on before the rival attacks: it waits until you need it.',
+        when: 'When the piles are loaded and you see a Chin or a Lunge coming. With few cards on the table it goes to waste.',
         blocks: 'The rival cannot disarm it, but any Chin it does not cancel ends it.',
-        lasts: 'Until it cancels a pile or until the next Chin, right or wrong, by either player. It cannot be turned on while one is already up.',
+        lasts: '15 seconds. It ends sooner if it cancels a pile or if anyone calls Chin, right or wrong. It cannot be turned on while one is already up.',
         notCovers: 'The Deadbolt, the Dining Room Smoke, the Mirage or the Shuffle.',
       },
       ojo: {
@@ -544,6 +594,38 @@ const en: Dict = {
         lasts: 'Instant.',
       },
     } as Record<PowerId, { what: string; when: string; blocks: string; lasts: string; notCovers?: string }>,
+  },
+  logros: {
+    title: 'Achievements',
+    list: 'List of achievements',
+    count: (got, all) => `${got} of ${all}`,
+    won: 'Earned',
+    pending: 'Not yet',
+    progress: (have, goal) => `${have} of ${goal} so far`,
+    news: 'New achievement!',
+    secret: { name: 'Hidden achievement', text: 'You find it by playing.' },
+    of: {
+      primera: { name: 'First one is on the house', text: 'Win your first match.' },
+      cliente: { name: 'A regular', text: 'Win 10 matches.' },
+      mesa: { name: 'Reserved table', text: 'Win 50 matches.' },
+      chin: { name: 'Cheers!', text: 'Call your first Chin right.' },
+      garganta: { name: 'Golden throat', text: 'Call 100 Chins right.' },
+      bolso: { name: 'Bag packed', text: 'Win one region of La Vuelta.' },
+      entera: { name: 'All the way round', text: 'Win the seven regions.' },
+      conocido: { name: 'They know you everywhere', text: 'Beat 28 rivals in La Vuelta.' },
+      antigua: { name: 'The old way', text: 'Win a classic match, with no power ups.' },
+      larga: { name: 'A long evening', text: 'Win a match with 3 decks.' },
+      estrellas: { name: 'Five stars', text: 'Beat a 5 star rival.' },
+      cortito: { name: 'Short and sweet', text: 'Win a match in under 2 minutes.' },
+      pelo: { name: 'By a hair', text: 'You won when the rival had a single card left.' },
+      callado: { name: 'Not a word', text: 'You won a match without calling a single Chin.' },
+      limpias: { name: 'Clean hands', text: 'You won without using any of your power ups.' },
+      humo: { name: 'Smoke seller', text: 'A rival called a wrong Chin because of your Mirage.' },
+      bandeja: { name: 'The house looks after you', text: "The Waiter's Shield saved you from taking cards." },
+      pava: { name: 'Boiling over', text: 'You called three wrong Chins in the same match.' },
+      te: { name: 'Tea time', text: 'You beat a rival from Malvinas between 5 and 6 in the afternoon.' },
+      cierre: { name: 'Until closing time', text: 'You won a match between midnight and 5.' },
+    },
   },
   options: 'Options',
   settings: 'Settings',
@@ -570,7 +652,7 @@ const en: Dict = {
   photoError: 'That picture could not be used. Try another one.',
   avatarParts: { skin: 'Skin', hair: 'Hair', hairColor: 'Hair tint', hat: 'Hat', extra: 'Accessory', bg: 'Backdrop' },
   hairs: { calvo: 'Bald', engominado: 'Slicked back', bob: 'Bob', ondas: 'Waves', rodete: 'Bun', largo: 'Long' },
-  hats: { ninguno: 'None', boina: 'Beret', gorra: 'Cap', gorro: 'Wool hat', vincha: 'Headband', paja: 'Straw hat', funyi: 'Funyi', chambergo: 'Gaucho hat', comparsa: 'Carnival headdress', vendimia: 'Harvest crown', norteno: 'Andean hat', corderito: 'Sheepskin hat' },
+  hats: { ninguno: 'None', boina: 'Beret', gorra: 'Cap', gorro: 'Wool hat', vincha: 'Headband', paja: 'Straw hat', funyi: 'Funyi', chambergo: 'Gaucho hat', comparsa: 'Carnival headdress', vendimia: 'Harvest crown', norteno: 'Andean hat', corderito: 'Sheepskin hat', bombin: 'Bowler' },
   extras: {
     ninguno: 'None',
     anteojos: 'Glasses',
@@ -582,7 +664,7 @@ const en: Dict = {
   custom: {
     face: 'Face',
     back: 'Card back',
-    backs: { rojo: 'Red', verde: 'Green', mostaza: 'Mustard', turquesa: 'Turquoise', violeta: 'Violet', terracota: 'Terracotta', azul: 'Blue' },
+    backs: { rojo: 'Red', verde: 'Green', mostaza: 'Mustard', turquesa: 'Turquoise', violeta: 'Violet', terracota: 'Terracotta', azul: 'Blue', celeste: 'Light blue' },
     faces: { clasico: 'Classic', femenino: 'Feminine' },
     preview: 'Preview',
     name: 'Name',
@@ -802,6 +884,16 @@ const en: Dict = {
     plusWin: '+1 win',
     plusLoss: '+1 loss',
     changeRival: 'Change Rival',
+    loadout: {
+      change: 'Change',
+      changeWhat: 'Change power ups',
+      title: 'Choose your power ups',
+      state: (chosen) =>
+        ['All three are dealt at random.', 'The other two are dealt at random.', 'The missing one is dealt at random.', 'You have all three. Remove one to swap it.'][chosen],
+      random: 'All at random',
+      done: 'Done',
+      manualOnly: 'Only useful with manual refill.',
+    },
   },
   profileOf: {
     seeWho: (name) => `See the profile of ${name}`,
@@ -822,6 +914,7 @@ const en: Dict = {
       cuyo: 'Cuyo',
       noroeste: 'Northwest',
       patagonia: 'Patagonia',
+      malvinas: 'Malvinas',
     },
     map: (name) => `Map of Argentina. Chosen region: ${name}`,
     choose: 'Choose the region',
@@ -873,11 +966,15 @@ const en: Dict = {
       },
       noroeste: {
         open: ['Take a deep breath and walk slowly. Up here the air comes in small portions.', 'Nélida has already worked out how many points you need to reach the Final. She is sure you will not make it.'],
-        close: ['Nélida checked her sums three times. She gave you full marks, in red pen.', 'One stop left, and it is the coldest. Find a coat.'],
+        close: ['Nélida checked her sums three times. She gave you full marks, in red pen.', 'Now we go down to Patagonia. Find a coat.'],
       },
       patagonia: {
-        open: ['The country ends here. Beyond it there is wind, and then more wind.', 'Aurelio is waiting by the stove. He will not say a word, so do not take it badly.'],
-        close: ['Aurelio said “well played”. That is two more words than I have heard from him in twenty years.', 'You have gone all the way round. Let us go home, your table is waiting.'],
+        open: ['The wind is one more regular here, and the only one who never stops talking.', 'Aurelio is waiting by the stove. He will not say a word, so do not take it badly.'],
+        close: ['Aurelio said “well played”. That is two more words than I have heard from him in twenty years.', 'Only the sea is left to cross. We are going to Malvinas, so brush up your English.'],
+      },
+      malvinas: {
+        open: ['Here we are, the islands. You will see sheep, penguins and a bodegón that thinks it is a pub.', 'Sir Reginaldo is in the Final. Nobody made him a Sir, but play along.'],
+        close: ['Sir Reginaldo shook your hand and said «bien played». It must have hurt in both languages.', 'Now you have gone all the way round. Let us go home, your table is waiting.'],
       },
     },
     letsGo: 'Let us play',
@@ -889,6 +986,7 @@ const en: Dict = {
       cuyo: { hat: 'Harvest crown', back: 'Card back: Violet', wall: 'Aconcagua picture' },
       noroeste: { hat: 'Andean hat', back: 'Card back: Terracotta', wall: 'Painted hill picture' },
       patagonia: { hat: 'Sheepskin hat', back: 'Card back: Blue', wall: 'Lighthouse picture' },
+      malvinas: { hat: 'Hat: Bowler', back: 'Card back: Light blue', wall: 'Penguin picture' },
     },
     prizeWhere: { hat: 'In your Avatar', back: 'In Personalize', wall: 'In the bodegón' },
     thanks: 'Thanks, Mozo',
@@ -914,7 +1012,6 @@ const en: Dict = {
     emptySlot: 'Empty spot',
     ready: 'Ready',
     spent: 'Used',
-    active: 'Active',
     startsIn: 'The match starts in',
     noPlay: (s) => `No plays: ${s} s`,
     secondsLeft: (s) => `${s} seconds left`,
@@ -937,8 +1034,8 @@ const powersEs: Record<PowerId, PowerText> = {
   },
   escudo: {
     name: 'Escudo del Mozo',
-    short: 'Anula el próximo Montón que el Rival te hace llevar. Dura hasta el próximo Chin.',
-    long: 'El Mozo siempre cuida a sus parroquianos. Si te toca recibir cartas por una Estocada o por un Chin que te ganaron, las anula. Se termina con el próximo Chin, lo cante quien lo cante, y no te cubre de tu propio Chin mal cantado.',
+    short: 'Durante 15 segundos, anula el próximo Montón que el Rival te hace llevar.',
+    long: 'El Mozo siempre cuida a sus parroquianos. Si te toca recibir cartas por una Estocada o por un Chin que te ganaron, las anula. Dura 15 segundos o hasta el próximo Chin, lo cante quien lo cante, y no te cubre de tu propio Chin mal cantado.',
   },
   ojo: {
     name: 'Ojo del Timbero',
@@ -980,8 +1077,8 @@ const powersEn: Record<PowerId, PowerText> = {
   },
   escudo: {
     name: "Waiter's Shield",
-    short: 'Cancels the next pile the rival would make you take. Lasts until the next Chin.',
-    long: 'The Waiter always looks after the regulars. If you would receive cards from a Lunge or from a Chin you lost, it cancels them. It ends with the next Chin, whoever calls it, and it does not cover your own wrong call.',
+    short: 'For 15 seconds, cancels the next pile the rival would make you take.',
+    long: 'The Waiter always looks after the regulars. If you would receive cards from a Lunge or from a Chin you lost, it cancels them. It lasts 15 seconds or until the next Chin, whoever calls it, and it does not cover your own wrong call.',
   },
   ojo: {
     name: "Gambler's Eye",

@@ -12,7 +12,7 @@ export const HAIRS = ['calvo', 'engominado', 'bob', 'ondas', 'rodete', 'largo'] 
 export const FACES = ['clasico', 'femenino'] as const;
 export const HATS = ['ninguno', 'boina', 'gorra', 'gorro', 'vincha', 'paja'] as const;
 /** Hats won in La Vuelta. They are never given at random; the builder offers them once they are won. */
-export const PRIZE_HATS = ['funyi', 'chambergo', 'comparsa', 'vendimia', 'norteno', 'corderito'] as const;
+export const PRIZE_HATS = ['funyi', 'chambergo', 'comparsa', 'vendimia', 'norteno', 'corderito', 'bombin'] as const;
 export const EXTRAS = ['ninguno', 'anteojos', 'bigote', 'panuelo', 'aros', 'escarbadientes'] as const;
 /** Clothes are not offered in the builder: they belong to the Rivals and the Mozo. */
 export const BODIES = ['camisa', 'buzo', 'cardigan', 'chaleco', 'delantal', 'mozo'] as const;

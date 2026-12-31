@@ -76,12 +76,15 @@ describe('gridToRects', () => {
       const painted = new Map<string, string>();
       s.grid.forEach((row, y) => [...row].forEach((k, x) => k !== CLEAR && painted.set(`${x},${y}`, k)));
       const covered = new Map<string, string>();
+      // Asserted once per drawing: an assertion per pixel takes seconds.
+      const twice: string[] = [];
       for (const r of gridToRects(s.grid))
         for (let y = r.y; y < r.y + r.h; y++)
           for (let x = r.x; x < r.x + r.w; x++) {
-            expect(covered.has(`${x},${y}`), `${s.id} ${x},${y} twice`).toBe(false);
+            if (covered.has(`${x},${y}`)) twice.push(`${x},${y}`);
             covered.set(`${x},${y}`, r.key);
           }
+      expect(twice, s.id).toEqual([]);
       expect(covered, s.id).toEqual(painted);
     }
   });

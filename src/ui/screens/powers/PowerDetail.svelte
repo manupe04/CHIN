@@ -1,5 +1,5 @@
 <!--
-  PowerDetail: the chalkboard of one power up. The icon, the name and whom it affects, then what it does, when to
+  PowerDetail: the chalkboard of one power up. The icon and the name, then what it does, when to
   use it, how long it lasts and what stops it. All of it is on the board at once: where the board is wide the head
   stands in its own column, and where it is short (a phone: smaller icon and type) only the board scrolls, with an
   arrow at its bottom edge while there is more.
@@ -9,7 +9,7 @@
 -->
 <script lang="ts">
   import { MediaQuery } from 'svelte/reactivity';
-  import { POWER_KIND, type PowerId } from '../../../engine/types';
+  import type { PowerId } from '../../../engine/types';
   import { i18n } from '../../../lib/i18n.svelte';
   import PowerIcon from '../../PowerIcon.svelte';
   import MoreBelow from './MoreBelow.svelte';
@@ -19,7 +19,6 @@
   const phone = new MediaQuery('(max-height: 560px)');
   const t = $derived(i18n.t);
   const sheet = $derived(t.catalog.sheets[id]);
-  const kind = $derived(POWER_KIND[id]);
 
   let board = $state<HTMLElement>();
 
@@ -39,7 +38,6 @@
           <span class="power__icon"><PowerIcon {id} size={phone.current ? 'sm' : 'lg'} /></span>
           <div class="power__title">
             <h2 class="power__name" id="power-name">{i18n.power(id).name}</h2>
-            <p class="power__kind power__kind--{kind}"><b>{t.kinds[kind]}.</b> {t.kindHelp[kind]}.</p>
           </div>
         </header>
 
@@ -125,20 +123,6 @@
     color: var(--bone-100);
     text-wrap: balance;
   }
-  .power__kind {
-    margin: var(--s-4) 0 0;
-    color: var(--bone-100);
-    text-wrap: pretty;
-  }
-  .power__kind--ataque b {
-    color: var(--red-100);
-  }
-  .power__kind--defensa b {
-    color: var(--blue-300);
-  }
-  .power__kind--ventaja b {
-    color: var(--gold-500);
-  }
   .power__text {
     display: grid;
     gap: var(--s-12);
@@ -178,11 +162,6 @@
     .power__name {
       font-size: var(--fs-h2);
       line-height: var(--lh-h2);
-    }
-    .power__kind {
-      margin-top: var(--s-2);
-      font-size: var(--fs-small);
-      line-height: 1.15;
     }
     h3 {
       font-size: var(--fs-body);

@@ -11,7 +11,7 @@ export type Palette = Record<string, string>;
 export const PIP_SUITS = ['oro', 'copa', 'espada', 'basto'] as const;
 export type PipSuit = (typeof PIP_SUITS)[number];
 
-export const BACK_COLOURS = ['rojo', 'verde', 'violeta', 'mostaza', 'turquesa', 'terracota', 'azul'] as const;
+export const BACK_COLOURS = ['rojo', 'verde', 'violeta', 'mostaza', 'turquesa', 'terracota', 'azul', 'celeste'] as const;
 export type BackColour = (typeof BACK_COLOURS)[number];
 
 /** Colores fijos. Cada familia va del tono más claro al más oscuro. */
@@ -63,7 +63,7 @@ export const PALETTE: Palette = {
   u: '#45276e',
   // Sombra de contacto en el piso.
   z: '#b8a06f',
-  // Dorsos: brillo, base y sombra del rojo, del verde, del violeta, del mostaza, del turquesa, del terracota y del azul.
+  // Dorsos: brillo, base y sombra del rojo, del verde, del violeta, del mostaza, del turquesa, del terracota, del azul y del celeste.
   r: '#c2414c',
   R: '#8e2232',
   q: '#5c1220',
@@ -85,4 +85,7 @@ export const PALETTE: Palette = {
   H: '#5c9ad8',
   J: '#2a5c9c',
   Q: '#152f5c',
+  T: '#a9dcf2',
+  U: '#5a9fc4',
+  X: '#2b5f80',
 };

@@ -198,6 +198,24 @@ describe('own picture', () => {
   });
 });
 
+describe('the power ups chosen', () => {
+  it('none is chosen until the person does, also for saves from before there was a choice', () => {
+    store();
+    expect(loadSettings().loadout).toEqual([]);
+    stored(OLD_SAVE);
+    expect(loadSettings().loadout).toEqual([]);
+  });
+
+  it('keeps up to three that exist, without repeating', () => {
+    stored({ ...OLD_SAVE, loadout: ['ojo', 'ojo', 'galera', 'barajar'] });
+    expect(loadSettings().loadout).toEqual(['ojo', 'barajar']);
+    stored({ ...OLD_SAVE, loadout: ['barajar', 'ojo', 'escudo', 'niebla'] });
+    expect(loadSettings().loadout).toHaveLength(3);
+    stored({ ...OLD_SAVE, loadout: 'ojo' });
+    expect(loadSettings().loadout).toEqual([]);
+  });
+});
+
 describe('the Dorso of the cards', () => {
   it('is red until another one is chosen, also for saves from before there was a choice', () => {
     store();
@@ -207,7 +225,7 @@ describe('the Dorso of the cards', () => {
   });
 
   it('keeps every colour of La Vuelta and drops one that does not exist', () => {
-    for (const back of ['verde', 'mostaza', 'turquesa', 'violeta', 'terracota', 'azul']) {
+    for (const back of ['verde', 'mostaza', 'turquesa', 'violeta', 'terracota', 'azul', 'celeste']) {
       stored({ ...OLD_SAVE, back });
       expect(loadSettings().back).toBe(back);
     }
